@@ -197,7 +197,7 @@ function InterviewFeedbackContent() {
       </div>
 
       <div className="mx-auto w-full max-w-4xl p-4 sm:p-8">
-        <div className="mb-8 flex items-center justify-between gap-3">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/mock-interview")}
@@ -212,7 +212,7 @@ function InterviewFeedbackContent() {
             </div>
           </div>
           {feedback && (
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-soft/70 px-4 py-2">
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-soft/70 px-4 py-2 max-[420px]:w-full max-[420px]:justify-center">
               <Sparkles className="h-4 w-4 text-brand-600" />
               <span className="text-sm text-muted">Clarity</span>
               <span className="text-lg font-bold text-ink">{feedback.clarity_score}</span>

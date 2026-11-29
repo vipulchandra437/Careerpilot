@@ -80,9 +80,9 @@
 
 ## 5. Responsive Behavior
 
-- **Mobile:** single-column, bottom tab nav for the 4 primary sections (Dashboard, Roadmap, Practice, Interviews); Coding Practice stacks prompt above editor instead of side-by-side.
+- **Mobile:** single-column, bottom tab nav for the 4 primary sections (Dashboard, Roadmap, Practice, Interviews) plus a "More" sheet for Career target, Resume Builder/Analyzer, Mentor, Profile and Log out; Coding Practice stacks prompt above editor instead of side-by-side.
 - **Desktop:** left sidebar nav, multi-column dashboard, side-by-side coding practice layout.
-- **Admin Console:** desktop-first (data-table heavy) but must remain usable (not broken) on tablet width — mobile admin is not required for v1.
+- **Admin Console:** desktop-first (data-table heavy). The dark header stays, with a horizontal light-theme nav and horizontally scrollable tables/chart so every section and action stays reachable on a phone.
 
 ## 6. Accessibility
 

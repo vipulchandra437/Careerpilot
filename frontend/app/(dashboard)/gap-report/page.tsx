@@ -351,7 +351,7 @@ function GapReportContent() {
                     </span>
                   </div>
 
-                  <div className="mb-3 flex items-center gap-2">
+                  <div className="mb-3 flex items-center gap-2 pr-24">
                     {severityIcons[gap.severity]}
                     <h3 className="text-base font-semibold text-ink capitalize">
                       {gap.skill}

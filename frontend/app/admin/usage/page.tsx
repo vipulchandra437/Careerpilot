@@ -132,17 +132,19 @@ export default function AdminUsagePage() {
             {data.signups_over_time.length === 0 ? (
               <p className="text-sm text-muted">No signups recorded yet.</p>
             ) : (
-              <div className="flex items-end gap-2" style={{ height: 160 }} role="img" aria-label="Bar chart of signups by month">
-                {data.signups_over_time.map((p) => (
-                  <div key={p.period} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="text-[10px] text-muted">{p.count}</span>
-                    <div
-                      className="w-full rounded-t-md bg-gradient-brand"
-                      style={{ height: `${Math.max(4, (p.count / maxSignups) * 110)}px` }}
-                    />
-                    <span className="text-[10px] text-muted">{p.period}</span>
-                  </div>
-                ))}
+              <div className="overflow-x-auto">
+                <div className="flex min-w-[30rem] items-end gap-2" style={{ height: 160 }} role="img" aria-label="Bar chart of signups by month">
+                  {data.signups_over_time.map((p) => (
+                    <div key={p.period} className="flex flex-1 flex-col items-center gap-1">
+                      <span className="text-xs text-muted">{p.count}</span>
+                      <div
+                        className="w-full rounded-t-md bg-gradient-brand"
+                        style={{ height: `${Math.max(4, (p.count / maxSignups) * 110)}px` }}
+                      />
+                      <span className="text-xs text-muted">{p.period}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

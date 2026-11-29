@@ -17,13 +17,13 @@ export function WeeklyPractice({ days }: { days: readonly WeeklyDay[] }) {
       >
         {days.map((day) => (
           <div key={day.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-[10px] text-muted">{day.count}</span>
+            <span className="text-xs text-muted">{day.count}</span>
             <div
               className="w-full rounded-t-md bg-brand-500/80"
               style={{ height: `${day.count ? Math.max(8, (day.count / max) * 72) : 4}px` }}
               aria-hidden="true"
             />
-            <span className="text-[10px] text-muted">{day.label}</span>
+            <span className="text-xs text-muted">{day.label}</span>
           </div>
         ))}
       </div>

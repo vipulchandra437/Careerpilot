@@ -208,7 +208,7 @@ export default function SignupPage() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted transition-colors hover:text-muted"
+                className="absolute right-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:text-muted"
               >
                 {showPassword ? (
                   <EyeOff aria-hidden="true" className="h-5 w-5" />

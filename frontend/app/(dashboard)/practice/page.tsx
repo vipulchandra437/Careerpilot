@@ -241,18 +241,18 @@ function PracticeContent() {
               </div>
             </div>
             <div className="overflow-auto">
-              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_8rem_7rem] px-4 py-3 text-xs font-medium text-muted border-b border-line">
-                <span>Status</span><span>Title</span><span>Topic</span><span className="text-right">Difficulty</span>
+              <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_4.5rem] sm:grid-cols-[3.5rem_minmax(0,1fr)_8rem_7rem] px-4 py-3 text-xs font-medium text-muted border-b border-line">
+                <span>Status</span><span>Title</span><span className="hidden sm:block">Topic</span><span className="text-right">Difficulty</span>
               </div>
               {loading ? (
                 <div className="flex items-center gap-3 p-6 text-muted"><Loader2 className="h-4 w-4 animate-spin" />Loading questions...</div>
               ) : filtered.length === 0 ? (
                 <p className="p-8 text-sm text-muted text-center">No questions found.</p>
               ) : filtered.map((c, i) => (
-                <button key={c.id} onClick={() => void openChallenge(c.id)} className={`grid w-full grid-cols-[3.5rem_minmax(0,1fr)_8rem_7rem] items-center px-4 py-3 text-left border-b border-line hover:bg-soft ${i % 2 === 1 ? "bg-soft/60" : ""}`}>
+                <button key={c.id} onClick={() => void openChallenge(c.id)} className={`grid w-full grid-cols-[2.75rem_minmax(0,1fr)_4.5rem] items-center px-4 py-3 text-left border-b border-line hover:bg-soft sm:grid-cols-[3.5rem_minmax(0,1fr)_8rem_7rem] ${i % 2 === 1 ? "bg-soft/60" : ""}`}>
                   <span className="flex items-center">{statusIcon(c.status)}</span>
                   <span className="min-w-0 pr-3 text-sm text-muted truncate">{c.title}</span>
-                  <span className="text-xs text-muted truncate">{c.skill}</span>
+                  <span className="hidden truncate text-xs text-muted sm:block">{c.skill}</span>
                   <span className={`text-right text-sm ${diffTone(c.difficulty)}`}>{diffLabel(c.difficulty)}</span>
                 </button>
               ))}
@@ -262,7 +262,7 @@ function PracticeContent() {
           <div className={`${cardClass} !p-0 overflow-hidden`}>
             <div className="border-b border-line px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <button onClick={() => { setChallenge(null); setResults(null); setError(""); }} className="rounded-md p-1.5 text-muted hover:bg-soft hover:text-ink"><ChevronLeft className="h-4 w-4" /></button>
+                <button onClick={() => { setChallenge(null); setResults(null); setError(""); }} aria-label="Back to questions" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-ink"><ChevronLeft className="h-4 w-4" /></button>
                 <div className="min-w-0"><h2 className="font-medium text-muted truncate">{challenge.title}</h2><div className="text-xs text-muted">{challenge.skill} • <span className={diffTone(challenge.difficulty)}>{diffLabel(challenge.difficulty)}</span></div></div>
               </div>
               <div className="flex items-center gap-2 shrink-0">

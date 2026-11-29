@@ -125,13 +125,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Top bar for small screens (DESIGN §5: admin must stay usable, not broken, on tablet) */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/10 bg-surface/80 px-4 py-3 backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/10 bg-surface/80 px-4 py-3 text-white backdrop-blur-xl md:hidden">
         <ShieldCheck className="h-5 w-5 text-brand-300" />
         <span className="text-sm font-bold">Admin Console</span>
-        <span className="ml-auto text-xs text-slate-500">{role}</span>
+        <span className="ml-auto text-xs text-slate-300">{role}</span>
         <button
           onClick={logout}
-          className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white"
+          className="rounded-lg p-2 text-slate-200 hover:bg-white/5 hover:text-white"
           aria-label="Log out"
         >
           <LogOut className="h-4 w-4" />
@@ -151,7 +151,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               key={item.href}
               href={item.href}
               className={`flex flex-shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-                active ? "bg-brand-500/15 text-brand-300" : "text-slate-400 hover:bg-white/5"
+                active ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-soft hover:text-ink"
               }`}
             >
               <Icon className="h-4 w-4" />

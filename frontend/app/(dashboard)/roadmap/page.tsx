@@ -519,7 +519,7 @@ function RoadmapContent() {
             </section>
           ) : roadmap ? (
             <>
-              <section className="mb-6 flex items-center gap-5 rounded-2xl border border-[#e2e8f0] bg-white p-6 max-[560px]:gap-3.5">
+              <section className="mb-6 flex items-center gap-5 rounded-2xl border border-[#e2e8f0] bg-white p-6 max-[560px]:flex-wrap max-[560px]:gap-3.5">
                 <div
                   className="relative grid h-[94px] w-[94px] shrink-0 place-items-center rounded-full"
                   style={{ background: `conic-gradient(${brand} ${progress}%, #e2e8f0 0)` }}
@@ -541,7 +541,7 @@ function RoadmapContent() {
                 <button
                   onClick={() => generateRoadmap(roadmap.gap_report_id)}
                   disabled={generating}
-                  className={`${lightBtn} ml-auto shrink-0 max-[560px]:ml-0`}
+                  className={`${lightBtn} ml-auto shrink-0 max-[560px]:ml-0 max-[560px]:w-full max-[560px]:justify-center`}
                 >
                   {generating ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />}
                   {generating ? "Regenerating..." : "Regenerate"}
@@ -648,7 +648,7 @@ function RoadmapContent() {
         <aside ref={detailRef} aria-live="polite" className="order-first rounded-2xl border border-[#e2e8f0] bg-white p-6 min-[900px]:sticky min-[900px]:top-[84px] min-[900px]:order-none">
           {activeMilestone ? (
             <>
-              <p className="text-xs font-extrabold uppercase tracking-[.1em]" style={{ color: brand }}>
+              <p className="text-xs font-extrabold uppercase tracking-[.1em]" style={{ color: "#5f61eb" }}>
                 Stage {selectedLevel! + 1} · {activeMilestone.estimated_hours ?? 0}h
               </p>
               <h2 className="mt-3 text-[21px] font-bold tracking-tight">{activeMilestone.title}</h2>
@@ -709,7 +709,7 @@ function RoadmapContent() {
             </>
           ) : (
             <>
-              <h2 className="text-xs font-extrabold uppercase tracking-[.1em]" style={{ color: brand }}>Topic details</h2>
+              <h2 className="text-xs font-extrabold uppercase tracking-[.1em]" style={{ color: "#5f61eb" }}>Topic details</h2>
               <p className="py-7 text-center text-sm text-[#64748b]">Select a topic on the roadmap to see what you will cover.</p>
             </>
           )}
