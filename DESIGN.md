@@ -23,7 +23,7 @@
 - Feature grid: one card per feature with its name, one-line description, 0–100 score, progress bar, status text and a link.
 - Bottom: one "Suggested next step" panel with a single CTA. With no data it tells the student what to do first (for example, "Upload your resume to get your first score.").
 - Charts use inline SVG/CSS (no chart library); each chart has an `aria-label` containing the numbers. Status is always text plus colour, never colour alone.
-- Light tokens come from `app/globals.css` and `tailwind.config.js`: canvas `#f8fafc`, panel `#ffffff`, soft `#f1f5f9`, border `#e2e8f0`, primary text `#0f172a`, muted text `#64748b`, indigo accent `#6366f1`, card radius `0.875rem`. The fixed student/admin sidebars deliberately keep the separate dark `surface` ramp (`#0b0f1a`–`#212a44`) unchanged.
+- Light tokens come from `app/globals.css` and `tailwind.config.js`: canvas `#f8fafc`, panel `#ffffff`, soft `#f1f5f9`, border `#e2e8f0`, primary text `#0f172a`, muted text `#64748b`, indigo accent `#6366f1`, navy sidebar `#0b1f3a`, card radius `0.875rem`. The fixed student/admin sidebars are solid deep navy; the older dark `surface` ramp remains for other dark chrome.
 
 ### 2.3 Skill Gap Report
 

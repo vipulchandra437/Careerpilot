@@ -34,6 +34,7 @@ module.exports = {
         ink: "rgb(var(--ink-rgb) / <alpha-value>)",
         muted: "rgb(var(--muted-rgb) / <alpha-value>)",
         accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        navy: "#0b1f3a",
         // Dark "midnight" ramp retained for the fixed sidebar.
         surface: {
           DEFAULT: "#0b0f1a",

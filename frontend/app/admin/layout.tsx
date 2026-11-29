@@ -70,14 +70,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Left sidebar nav (DESIGN §2.9 — separate layout from student app) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-surface-800/60 backdrop-blur-xl md:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-navy md:flex">
         <div className="flex items-center gap-2.5 px-5 py-5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-brand text-sm font-black text-white shadow-glow-indigo">
             <ShieldCheck className="h-4.5 w-4.5 h-[18px] w-[18px]" />
           </span>
           <div>
             <p className="text-sm font-bold leading-tight text-white">Admin Console</p>
-            <p className="text-xs text-slate-500">Role: {role}</p>
+            <p className="text-xs text-slate-300">Role: {role}</p>
           </div>
         </div>
         <nav className="flex-1 space-y-1 px-3" aria-label="Admin navigation">
