@@ -120,9 +120,11 @@ JUDGE0_BASE_URL=http://<VM_IP_OR_HOST>:2358
 JUDGE0_AUTH_HEADERS={"X-Judge0-Token": "<AUTHN_TOKEN>"}
 ```
 
-That's it. `JUDGE0_LANGUAGE_ID_PYTHON` (71) and the resource limits in
-`backend/config.py` already match the `judge0.conf` values above, so no other
-change is required.
+That's it. The default `JUDGE0_LANGUAGE_IDS` JSON (Python 71, JavaScript 63,
+Java 62, C++ 54) and the resource limits in `backend/config.py` already match
+the `judge0.conf` values above, so no other change is required. If you override
+the language map, use the JSON form, e.g.
+`JUDGE0_LANGUAGE_IDS={"python":71,"javascript":63,"java":62,"cpp":54}`.
 
 ## 7. Backups & upgrades
 

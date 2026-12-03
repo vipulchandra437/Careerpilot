@@ -1,3 +1,4 @@
+import os
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
 from functools import lru_cache
@@ -53,17 +54,28 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secrets(self):
+        # Vercel sets VERCEL_ENV=production. Check core secrets there even though
+        # ENVIRONMENT=production stays off until the HTTPS S3 endpoint and
+        # self-hosted Judge0 are available (MEMORY.md P8-2).
+        deployed = self.environment.lower() == "production" or os.getenv("VERCEL_ENV") == "production"
+        if not deployed:
+            return self
+
+        if not self.jwt_secret_key or self.jwt_secret_key == "replace-with-a-random-secret":
+            raise ValueError("JWT_SECRET_KEY must be set to a unique secret in production")
+        if not self.github_token_encryption_key:
+            raise ValueError("GITHUB_TOKEN_ENCRYPTION_KEY must be set in production")
+        if self.database_url.startswith("sqlite"):
+            raise ValueError("DATABASE_URL must not use SQLite in production")
+        if self.openrouter_api_key == "":
+            raise ValueError("OPENROUTER_API_KEY must be set in production")
+
+        # Full infrastructure checks require the S3/Judge0 prerequisites above.
         if self.environment.lower() == "production":
-            if not self.jwt_secret_key or self.jwt_secret_key == "replace-with-a-random-secret":
-                raise ValueError("JWT_SECRET_KEY must be set to a unique secret in production")
-            if not self.github_token_encryption_key:
-                raise ValueError("GITHUB_TOKEN_ENCRYPTION_KEY must be set in production")
             if not self.s3_endpoint_url.startswith("https://"):
                 raise ValueError("S3_ENDPOINT_URL must use HTTPS in production")
             if self.s3_access_key == "minioadmin" or self.s3_secret_key == "minioadmin":
                 raise ValueError("S3 credentials must not use MinIO defaults in production")
-            if self.openrouter_api_key == "":
-                raise ValueError("OPENROUTER_API_KEY must be set in production")
             if self.judge0_base_url.startswith("https://ce.judge0.com"):
                 raise ValueError("Production must use an authenticated self-hosted Judge0 endpoint")
             if not self.judge0_auth_headers:

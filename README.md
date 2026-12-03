@@ -150,6 +150,10 @@ For production, the example also lists the `JUDGE0_BASE_URL` and
 `JUDGE0_AUTH_HEADERS` overrides needed by the self-hosted setup in
 `deploy/judge0/README.md`.
 
+All app-owned variables are listed in `.env.example` and
+`frontend/.env.example`. Production storage, versions, and the rotation
+runbook are in [`SECRETS.md`](SECRETS.md).
+
 ### 3) Run the backend
 
 ```bash
@@ -200,9 +204,9 @@ This repository is a production-style MVP architecture with working backend patt
 
 ## Project status
 
-The project is in a healthy state from the 2026-11-27 validation pass:
+The project is in a healthy state from the 2026-12-03 validation pass:
 
-- Backend: 217 tests pass and `ruff check backend/` is clean
+- Backend: 226 tests pass and `ruff check backend/` is clean
 - Frontend: lint and TypeScript validation pass, 27 tests pass, production build succeeds on 28 routes
 - Graph knowledge artifacts are refreshed in the project output folder
 - The landing page and app shell are styled in a professional SaaS aesthetic
