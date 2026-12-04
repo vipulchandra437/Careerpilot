@@ -116,9 +116,9 @@ async def lifespan(app: FastAPI):
     access_logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, RedactSensitiveQueryParams) for f in access_logger.filters):
         access_logger.addFilter(RedactSensitiveQueryParams())
-    # Mangum (Vercel) runs this lifespan once per request, so a schema check
-    # here used to cost a full table-introspection round trip on every API
-    # call. Run it once per process instead; the DDL is idempotent.
+    # The Vercel runtime can enter this lifespan more than once per process, so a
+    # schema check here used to cost a full table-introspection round trip on
+    # API calls. Run it once per process instead; the DDL is idempotent.
     global _db_ready
     if not _db_ready:
         try:
