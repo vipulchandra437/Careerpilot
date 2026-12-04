@@ -24,6 +24,7 @@
 - Bottom: one "Suggested next step" panel with a single CTA. With no data it tells the student what to do first (for example, "Upload your resume to get your first score.").
 - Charts use inline SVG/CSS (no chart library); each chart has an `aria-label` containing the numbers. Status is always text plus colour, never colour alone.
 - Light tokens come from `app/globals.css` and `tailwind.config.js`: canvas `#f8fafc`, panel `#ffffff`, soft `#f1f5f9`, border `#e2e8f0`, primary text `#0f172a`, muted text `#64748b`, indigo accent `#6366f1`, navy sidebar `#0b1f3a`, card radius `0.875rem`. The fixed student/admin sidebars are solid deep navy; the older dark `surface` ramp remains for other dark chrome.
+- Buttons use the shared `.btn-primary` / `.btn-secondary` / `.btn-danger` classes. Primary is a dark indigo→violet gradient with white text (≥7:1 contrast at every gradient stop), secondary is dark slate text on a tinted surface with a slate-400 border (13:1), and danger is solid `#b91c1c` with white text (5.9:1). All three have a visible focus outline.
 
 ### 2.3 Skill Gap Report
 

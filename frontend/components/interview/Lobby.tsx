@@ -107,7 +107,7 @@ export function Lobby({ onStart, starting = false }: Props) {
               type="button"
               disabled={!consent}
               onClick={() => void enableMedia()}
-              className="focus-ring inline-flex items-center gap-2 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary focus-ring !px-3 !py-2 !text-sm disabled:opacity-60"
             >
               <Camera className="h-4 w-4" /> {stream ? "Restart devices" : "Turn on devices"}
             </button>
@@ -115,7 +115,7 @@ export function Lobby({ onStart, starting = false }: Props) {
               <button
                 type="button"
                 onClick={stopMedia}
-                className="focus-ring inline-flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm text-muted"
+                className="btn-secondary focus-ring !px-3 !py-2 !text-sm"
               >
                 <VideoOff className="h-4 w-4" /> Turn off
               </button>
@@ -153,7 +153,7 @@ export function Lobby({ onStart, starting = false }: Props) {
         type="button"
         disabled={!consent || starting}
         onClick={() => onStart(type, difficulty, stream)}
-        className="focus-ring w-full rounded-xl bg-gradient-brand px-5 py-3 text-sm font-semibold text-white shadow-glow-indigo disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-primary focus-ring w-full !py-3 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {starting ? "Starting interview…" : "Start voice interview"}
       </button>

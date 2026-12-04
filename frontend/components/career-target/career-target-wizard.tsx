@@ -77,7 +77,7 @@ export function CareerTargetWizard() {
               aria-hidden="true"
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                 index < step
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-indigo-700 text-white"
                   : index === step
                     ? "bg-indigo-100 text-indigo-700"
                     : "bg-slate-100 text-muted"
@@ -125,7 +125,7 @@ export function CareerTargetWizard() {
               type="button"
               onClick={() => setStep(step - 1)}
               disabled={saving}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl border border-slate-400 bg-slate-100 px-5 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ArrowLeft className="h-4 w-4" /> Back
             </button>
@@ -142,7 +142,7 @@ export function CareerTargetWizard() {
             type="button"
             onClick={() => setStep(step + 1)}
             disabled={!canContinue}
-            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-700 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next <ArrowRight className="h-4 w-4" />
           </button>
@@ -151,7 +151,7 @@ export function CareerTargetWizard() {
             type="button"
             onClick={() => void finish()}
             disabled={saving}
-            className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-indigo-700 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving…" : "Finish"}
           </button>

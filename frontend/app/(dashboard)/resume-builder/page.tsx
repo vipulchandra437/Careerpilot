@@ -145,7 +145,7 @@ export default function ResumeBuilderPage() {
               <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-ink">Experience</h2><button className="btn-secondary !px-3 !py-1.5 !text-xs" onClick={() => setResume(r => ({ ...r, experience: [...r.experience, { title: "", company: "", duration: "", description: "" }] }))}><Plus className="h-3.5 w-3.5" />Add</button></div>
               <div className="space-y-4">{resume.experience.map((e, i) => (
                 <div key={i} className="rounded-lg border border-line p-3">
-                  <div className="mb-2 flex justify-end"><button type="button" aria-label="Remove experience" onClick={() => setResume(r => ({ ...r, experience: r.experience.filter((_, j) => j !== i) }))} className="text-muted hover:text-red-700"><Trash2 className="h-4 w-4" /></button></div>
+                  <div className="mb-2 flex justify-end"><button type="button" aria-label="Remove experience" onClick={() => setResume(r => ({ ...r, experience: r.experience.filter((_, j) => j !== i) }))} className="text-slate-600 hover:text-red-700"><Trash2 className="h-4 w-4" /></button></div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input className={input} placeholder="Title" value={e.title} onChange={ev => { const x=[...resume.experience]; x[i]={...x[i], title:ev.target.value}; setResume({ ...resume, experience:x }); }} />
                     <input className={input} placeholder="Company" value={e.company} onChange={ev => { const x=[...resume.experience]; x[i]={...x[i], company:ev.target.value}; setResume({ ...resume, experience:x }); }} />
@@ -162,7 +162,7 @@ export default function ResumeBuilderPage() {
                 <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-3">
                   <input className={input} placeholder="Degree" value={e.degree} onChange={ev => { const x=[...resume.education]; x[i]={...x[i], degree:ev.target.value}; setResume({ ...resume, education:x }); }} />
                   <input className={input} placeholder="Institution" value={e.institution} onChange={ev => { const x=[...resume.education]; x[i]={...x[i], institution:ev.target.value}; setResume({ ...resume, education:x }); }} />
-                  <div className="flex gap-2"><input aria-label="Graduation year" className={input} placeholder="Year" value={e.year} onChange={ev => { const x=[...resume.education]; x[i]={...x[i], year:ev.target.value}; setResume({ ...resume, education:x }); }} /><button type="button" aria-label="Remove education" onClick={() => setResume(r => ({ ...r, education: r.education.filter((_, j) => j !== i) }))} className="text-muted hover:text-red-700"><Trash2 className="h-4 w-4" /></button></div>
+                  <div className="flex gap-2"><input aria-label="Graduation year" className={input} placeholder="Year" value={e.year} onChange={ev => { const x=[...resume.education]; x[i]={...x[i], year:ev.target.value}; setResume({ ...resume, education:x }); }} /><button type="button" aria-label="Remove education" onClick={() => setResume(r => ({ ...r, education: r.education.filter((_, j) => j !== i) }))} className="text-slate-600 hover:text-red-700"><Trash2 className="h-4 w-4" /></button></div>
                 </div>
               ))}</div>
             </section>
@@ -171,7 +171,7 @@ export default function ResumeBuilderPage() {
               <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-ink">Projects</h2><button className="btn-secondary !px-3 !py-1.5 !text-xs" onClick={() => setResume(r => ({ ...r, projects: [...r.projects, { name: "", description: "", technologies: [] }] }))}><Plus className="h-3.5 w-3.5" />Add</button></div>
               <div className="space-y-4">{resume.projects.map((p, i) => (
                 <div key={i} className="rounded-lg border border-line p-3">
-                  <div className="mb-2 flex justify-end"><button type="button" aria-label="Remove project" onClick={() => setResume(r => ({ ...r, projects: r.projects.filter((_, j) => j !== i) }))} className="text-muted hover:text-red-700"><Trash2 className="h-4 w-4" /></button></div>
+                  <div className="mb-2 flex justify-end"><button type="button" aria-label="Remove project" onClick={() => setResume(r => ({ ...r, projects: r.projects.filter((_, j) => j !== i) }))} className="text-slate-600 hover:text-red-700"><Trash2 className="h-4 w-4" /></button></div>
                   <div className="grid gap-2">
                     <input className={input} placeholder="Project name" value={p.name} onChange={ev => { const x=[...resume.projects]; x[i]={...x[i], name:ev.target.value}; setResume({ ...resume, projects:x }); }} />
                     <input className={input} placeholder="Technologies (comma separated)" value={p.technologies.join(", ")} onChange={ev => { const x=[...resume.projects]; x[i]={...x[i], technologies: ev.target.value.split(",").map(s=>s.trim()).filter(Boolean)}; setResume({ ...resume, projects:x }); }} />

@@ -201,7 +201,7 @@ function InterviewFeedbackContent() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/mock-interview")}
-              className="rounded-lg p-2 text-muted transition-colors hover:bg-soft hover:text-ink"
+              className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-ink"
               aria-label="Back"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -295,7 +295,7 @@ function InterviewFeedbackContent() {
 
             <div className="mb-6 space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">Per-question scores</p>
-              {feedback.question_scores.map((item) => <button key={item.turn_id} onClick={() => jumpToTurn(item.turn_id)} className="w-full rounded-lg border border-line bg-soft/60 p-3 text-left text-sm text-muted hover:border-brand-300"><span className="font-semibold text-ink">{item.score}/5</span><span className="ml-3">{item.justification}</span></button>)}
+              {feedback.question_scores.map((item) => <button key={item.turn_id} onClick={() => jumpToTurn(item.turn_id)} className="w-full rounded-lg border border-slate-300 bg-slate-100/80 p-3 text-left text-sm text-slate-700 hover:border-brand-400"><span className="font-semibold text-ink">{item.score}/5</span><span className="ml-3">{item.justification}</span></button>)}
             </div>
 
             {feedback.remedial_actions.length > 0 && (

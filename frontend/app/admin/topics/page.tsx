@@ -323,7 +323,7 @@ export default function AdminTopicsPage() {
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
-                          className="rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted hover:bg-soft"
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                         >
                           Cancel
                         </button>
@@ -354,7 +354,7 @@ export default function AdminTopicsPage() {
                       <div className="inline-flex gap-2">
                         <button
                           onClick={() => startEdit(topic)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted hover:bg-soft"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                           aria-label={`Edit ${topic.name}`}
                         >
                           <Pencil className="h-3.5 w-3.5" />

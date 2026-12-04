@@ -31,7 +31,7 @@ export function TypeStep({
               className={`flex items-start justify-between gap-3 rounded-2xl border p-5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
                 selected
                   ? "border-indigo-400 bg-indigo-50/70"
-                  : "border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50"
+                  : "border-slate-300 bg-white hover:border-indigo-400 hover:bg-slate-100"
               }`}
             >
               <span>
@@ -41,7 +41,7 @@ export function TypeStep({
               <span
                 aria-hidden="true"
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${
-                  selected ? "border-indigo-500 bg-indigo-500 text-white" : "border-slate-300 bg-white"
+                  selected ? "border-indigo-700 bg-indigo-700 text-white" : "border-slate-300 bg-white"
                 }`}
               >
                 {selected ? <Check className="h-4 w-4" /> : null}

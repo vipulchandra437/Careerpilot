@@ -303,7 +303,7 @@ export function VoiceInterview({ onExit }: Props) {
     return (
       <main className="relative flex min-h-screen flex-col bg-canvas text-ink">
         <div className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-8">
-          <button type="button" onClick={onExit} className="focus-ring mb-5 flex items-center gap-2 text-sm text-muted hover:text-ink">
+          <button type="button" onClick={onExit} className="focus-ring mb-5 flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-ink">
             <ArrowLeft className="h-4 w-4" /> Back to interview options
           </button>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Voice interview</h1>

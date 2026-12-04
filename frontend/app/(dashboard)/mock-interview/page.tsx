@@ -173,7 +173,7 @@ function MockInterviewContent() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
-              className="rounded-lg p-2 text-muted transition-colors hover:bg-soft hover:text-ink"
+              className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-ink"
               aria-label="Back"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -201,7 +201,7 @@ function MockInterviewContent() {
               <button
                 onClick={finishInterview}
                 disabled={ending}
-                className="inline-flex items-center gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-soft hover:text-ink disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 hover:text-ink disabled:pointer-events-none disabled:opacity-50"
               >
                 {ending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}
                 {ending ? "Closing..." : "Finish interview"}

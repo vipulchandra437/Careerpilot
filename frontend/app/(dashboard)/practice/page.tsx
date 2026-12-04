@@ -262,7 +262,7 @@ function PracticeContent() {
           <div className={`${cardClass} !p-0 overflow-hidden`}>
             <div className="border-b border-line px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <button onClick={() => { setChallenge(null); setResults(null); setError(""); }} aria-label="Back to questions" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-ink"><ChevronLeft className="h-4 w-4" /></button>
+                <button onClick={() => { setChallenge(null); setResults(null); setError(""); }} aria-label="Back to questions" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-ink"><ChevronLeft className="h-4 w-4" /></button>
                 <div className="min-w-0"><h2 className="font-medium text-muted truncate">{challenge.title}</h2><div className="text-xs text-muted">{challenge.skill} • <span className={diffTone(challenge.difficulty)}>{diffLabel(challenge.difficulty)}</span></div></div>
               </div>
               <div className="flex items-center gap-2 shrink-0">

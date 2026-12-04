@@ -41,7 +41,7 @@ export function RoleStep({
       </p>
 
       {roles.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
+        <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
           <p className="text-sm font-medium text-slate-700">No roles matched that word.</p>
           <p className="mt-1 text-sm text-muted">Try a shorter word, like web or data.</p>
         </div>
@@ -58,13 +58,13 @@ export function RoleStep({
                 className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
                   selected
                     ? "border-indigo-400 bg-indigo-50/70"
-                    : "border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50"
+                    : "border-slate-300 bg-white hover:border-indigo-400 hover:bg-slate-100"
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                    selected ? "border-indigo-500 bg-indigo-500" : "border-slate-300"
+                    selected ? "border-indigo-700 bg-indigo-700" : "border-slate-300"
                   }`}
                 >
                   {selected ? <span className="h-2 w-2 rounded-full bg-white" /> : null}

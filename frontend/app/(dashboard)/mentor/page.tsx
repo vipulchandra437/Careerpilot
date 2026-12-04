@@ -136,7 +136,7 @@ export default function MentorPage() {
                   <MessageSquare className="h-4 w-4 shrink-0 text-muted" />
                   <span className="truncate">{c.title || "New chat"}</span>
                 </button>
-                <button onClick={() => void removeConversation(c.id)} aria-label="Delete chat" className="mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted opacity-100 hover:text-red-700 md:opacity-0 md:group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button onClick={() => void removeConversation(c.id)} aria-label="Delete chat" className="mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded text-slate-600 opacity-100 hover:text-red-700 md:opacity-0 md:group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             ))}
           </div>

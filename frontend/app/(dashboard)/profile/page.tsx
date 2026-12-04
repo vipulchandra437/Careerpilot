@@ -202,7 +202,7 @@ function ProfileContent() {
                   {avatarUploading && <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/60"><Loader2 className="h-5 w-5 animate-spin text-white" /></div>}
                 </label>
                 {personal.avatar_url && !avatarUploading && (
-                  <button onClick={removeAvatar} aria-label="Remove profile picture" className="absolute -top-1 -right-1 rounded-full bg-brand-600 border border-line p-0.5 text-white hover:text-red-100" >
+                  <button onClick={removeAvatar} aria-label="Remove profile picture" className="absolute -top-1 -right-1 rounded-full bg-brand-800 border border-brand-900 p-0.5 text-white hover:bg-brand-900" >
                     <X className="h-3 w-3" />
                   </button>
                 )}

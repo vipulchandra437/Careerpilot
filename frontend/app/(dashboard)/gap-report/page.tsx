@@ -265,7 +265,7 @@ function GapReportContent() {
           <div className="flex min-w-0 items-center gap-4">
             <button
               onClick={() => router.back()}
-              className="rounded-lg p-2 text-muted hover:text-ink hover:bg-soft transition-colors"
+              className="rounded-lg p-2 text-slate-600 hover:text-ink hover:bg-slate-100 transition-colors"
               aria-label="Back"
             >
               <ChevronLeft className="h-5 w-5" />
