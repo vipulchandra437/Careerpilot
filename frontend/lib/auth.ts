@@ -18,9 +18,13 @@ export function clearTokens(): void {
   localStorage.removeItem("refresh_token");
 }
 
-/** Drop stale tokens before the expired-session refresh path on /login. */
+/**
+ * Drop the expired access token but KEEP the refresh token: /login?reason=expired
+ * exchanges it for a fresh pair, so deleting it here forced a manual re-login
+ * every 30 minutes.
+ */
 export function redirectExpired(redirect: (path: string) => void): void {
-  clearTokens();
+  if (typeof window !== "undefined") localStorage.removeItem("access_token");
   redirect("/login?reason=expired");
 }
 

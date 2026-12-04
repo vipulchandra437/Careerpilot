@@ -11,7 +11,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
-import { getAccessToken, clearTokens } from "@/lib/auth";
+import { getAccessToken, redirectExpired } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
 interface Topic {
@@ -42,8 +42,7 @@ export default function AdminTopicsPage() {
 
   const handleUnauthorized = useCallback((res: Response) => {
     if (res.status === 401) {
-      clearTokens();
-      router.push("/login?reason=expired");
+      redirectExpired((path) => router.push(path));
       return true;
     }
     return false;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, AlertTriangle, Users, Activity, DollarSign, FileText } from "lucide-react";
-import { getAccessToken, clearTokens } from "@/lib/auth";
+import { getAccessToken, redirectExpired } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
 interface SignupPoint {
@@ -45,8 +45,7 @@ export default function AdminUsagePage() {
         headers: { Authorization: `Bearer ${getAccessToken()}` },
       });
       if (res.status === 401) {
-        clearTokens();
-        router.push("/login?reason=expired");
+        redirectExpired((path) => router.push(path));
         return;
       }
       if (res.status === 403) {

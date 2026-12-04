@@ -12,7 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
 } from "lucide-react";
-import { getAccessToken, getRole, clearTokens, decodeToken } from "@/lib/auth";
+import { getAccessToken, getRole, clearTokens, decodeToken, redirectExpired } from "@/lib/auth";
 
 const navItems = [
   { href: "/admin/roles", label: "Target Roles", icon: Target },
@@ -41,8 +41,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
     // Expiry guard (client-side convenience; server enforces real auth).
     if (payload.exp && payload.exp * 1000 < Date.now()) {
-      clearTokens();
-      router.replace("/login?reason=expired");
+      redirectExpired((path) => router.replace(path));
       return;
     }
     setRole(payload.role ?? null);

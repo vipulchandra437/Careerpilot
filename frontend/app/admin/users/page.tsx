@@ -9,7 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { getAccessToken, clearTokens } from "@/lib/auth";
+import { getAccessToken, redirectExpired } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
 interface AdminUser {
@@ -47,8 +47,7 @@ export default function AdminUsersPage() {
 
   const handleUnauthorized = useCallback((res: Response) => {
     if (res.status === 401) {
-      clearTokens();
-      router.push("/login?reason=expired");
+      redirectExpired((path) => router.push(path));
       return true;
     }
     return false;
