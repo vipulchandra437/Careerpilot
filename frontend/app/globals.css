@@ -19,7 +19,7 @@
   --soft-rgb: 241 245 249;
   --line-rgb: 226 232 240;
   --ink-rgb: 15 23 42;
-  --muted-rgb: 100 116 139;
+  --muted-rgb: 51 65 85;
   --accent-rgb: 99 102 241;
   --brand: #6366f1;
   --radius: 0.875rem;
@@ -212,7 +212,8 @@
   }
 
   .input::placeholder {
-    color: rgb(var(--muted-rgb));
+    /* Keep placeholders lighter than typed text so the two stay distinguishable. */
+    color: rgb(100 116 139);
   }
 
   .input:focus {

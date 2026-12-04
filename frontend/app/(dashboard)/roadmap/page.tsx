@@ -80,7 +80,7 @@ const lightBtn =
 const primaryBtn =
   "focus-ring inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-50";
 
-const linkClass = "text-sm font-medium text-[#6366f1] hover:underline";
+const linkClass = "text-sm font-medium text-[#4338ca] hover:underline";
 
 // Roles stay admin-managed; these aliases only make natural queries findable.
 const roleAliases: Record<string, string[]> = {
@@ -423,7 +423,7 @@ function RoadmapContent() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas p-8 text-[#64748b]">
+      <main className="flex min-h-screen items-center justify-center bg-canvas p-8 text-[#334155]">
         <div className="flex items-center gap-3">
           <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
           <p>Loading roadmap...</p>
@@ -441,7 +441,7 @@ function RoadmapContent() {
             <span className="text-[18px] font-bold tracking-tight">Roadmap</span>
           </div>
           <div className="relative w-full max-w-[440px] max-[560px]:max-w-none">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#334155]" />
             <input
               value={domainQuery}
               onChange={onSearchChange}
@@ -466,7 +466,7 @@ function RoadmapContent() {
                 onMouseDown={(e) => e.preventDefault()}
                 className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-[430px] overflow-y-auto rounded-xl border border-[#e2e8f0] bg-white p-1 shadow-[0_18px_46px_rgba(15,23,42,.12)]"
               >
-                <p className="px-3 pb-1 pt-2 text-[10px] font-extrabold uppercase tracking-[.13em] text-[#64748b]">
+                <p className="px-3 pb-1 pt-2 text-[10px] font-extrabold uppercase tracking-[.13em] text-[#334155]">
                   {query ? "Matching domains" : "All domains"}
                 </p>
                 {options.map((role, index) => (
@@ -480,11 +480,11 @@ function RoadmapContent() {
                     className={`block w-full rounded-lg px-3 py-2 text-left transition-colors ${searchIndex === index ? "bg-[#eef2ff]" : "hover:bg-[#eef2ff]"}`}
                   >
                     <span className="block text-sm font-semibold">{role.name}</span>
-                    <span className="block text-xs text-[#64748b]">Personalized milestone roadmap</span>
+                    <span className="block text-xs text-[#334155]">Personalized milestone roadmap</span>
                   </button>
                 ))}
-                {!options.length && <p className="px-3 py-2 text-sm text-[#64748b]">No domain matches. Domains are managed by your admin.</p>}
-                <p className="mt-1 border-t border-[#e2e8f0] px-3 py-2 text-[11px] text-[#64748b]">↑↓ move · Enter select · Tab / → accept · Esc close</p>
+                {!options.length && <p className="px-3 py-2 text-sm text-[#334155]">No domain matches. Domains are managed by your admin.</p>}
+                <p className="mt-1 border-t border-[#e2e8f0] px-3 py-2 text-[11px] text-[#334155]">↑↓ move · Enter select · Tab / → accept · Esc close</p>
               </div>
             )}
           </div>
@@ -493,7 +493,7 @@ function RoadmapContent() {
 
       <div className="mx-auto grid max-w-[1240px] gap-6 px-5 py-6 min-[900px]:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
-          <button onClick={() => router.back()} className="focus-ring mb-4 inline-flex items-center gap-1 text-sm text-[#64748b] hover:text-[#6366f1]">
+          <button onClick={() => router.back()} className="focus-ring mb-4 inline-flex items-center gap-1 text-sm text-[#334155] hover:text-[#6366f1]">
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
 
@@ -506,9 +506,9 @@ function RoadmapContent() {
 
           {roadmap && milestones.length === 0 ? (
             <section className="rounded-2xl border border-[#e2e8f0] bg-white px-6 py-12 text-center">
-              <Flag aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#94a3b8]" />
+              <Flag aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#64748b]" />
               <h2 className="mb-2 text-xl font-semibold">No gaps to build a roadmap from</h2>
-              <p className="mb-6 text-sm text-[#64748b]">Your profile currently matches this role. Update your profile or re-run gap analysis, then regenerate.</p>
+              <p className="mb-6 text-sm text-[#334155]">Your profile currently matches this role. Update your profile or re-run gap analysis, then regenerate.</p>
               <div className="flex flex-wrap justify-center gap-3">
                 <button onClick={() => generateRoadmap(roadmap.gap_report_id)} disabled={generating} style={{ background: brand }} className={primaryBtn}>
                   {generating ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />}
@@ -531,8 +531,8 @@ function RoadmapContent() {
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-[23px] font-bold tracking-tight max-[560px]:text-[19px]">{gapReport?.target_role_name || "Target Role"}</h1>
-                  <p className="text-sm text-[#64748b]">Version {roadmap.version} · {hours}h estimated</p>
-                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#64748b]">
+                  <p className="text-sm text-[#334155]">Version {roadmap.version} · {hours}h estimated</p>
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#334155]">
                     <span><b className="block text-base text-[#0f172a]">{milestones.length}</b>stages</span>
                     <span><b className="block text-base text-[#0f172a]">{milestones.length}</b>topics</span>
                     <span><b className="block text-base text-[#0f172a]">{doneCount}</b>completed topics</span>
@@ -561,7 +561,7 @@ function RoadmapContent() {
                       className="absolute left-0 top-0 grid h-11 w-11 place-items-center rounded-full border-2 bg-white text-sm font-extrabold max-[560px]:h-[38px] max-[560px]:w-[38px]"
                       style={{
                         borderColor: done ? green : milestone.status === "in_progress" ? brand : "#e2e8f0",
-                        color: done ? "#fff" : milestone.status === "in_progress" ? brand : "#64748b",
+                        color: done ? "#fff" : milestone.status === "in_progress" ? brand : "#334155",
                         background: done ? green : "#fff",
                         boxShadow: firstUnfinished ? `0 0 0 5px ${brand}24` : undefined,
                       }}
@@ -577,7 +577,7 @@ function RoadmapContent() {
                       <span className="flex min-h-11 flex-wrap items-center gap-2.5">
                         <span role="heading" aria-level={2} className="text-base font-semibold">{milestone.title}</span>
                         {milestone.estimated_hours != null && (
-                          <span className="text-xs text-[#64748b]"><Clock aria-hidden="true" className="mr-1 inline h-3 w-3" />{milestone.estimated_hours}h</span>
+                          <span className="text-xs text-[#334155]"><Clock aria-hidden="true" className="mr-1 inline h-3 w-3" />{milestone.estimated_hours}h</span>
                         )}
                         <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold capitalize ${statusPills[milestone.status]}`}>
                           {milestone.status.replace("_", " ")}
@@ -596,7 +596,7 @@ function RoadmapContent() {
                           </span>
                           <span className="min-w-0">
                             <strong className="block text-sm">{milestone.linked_gap_skill || "Skill"}</strong>
-                            <small className="mt-0.5 block text-xs text-[#64748b]">{milestone.linked_action_type} · Level {index + 1}</small>
+                            <small className="mt-0.5 block text-xs text-[#334155]">{milestone.linked_action_type} · Level {index + 1}</small>
                           </span>
                         </span>
                       </span>
@@ -619,18 +619,18 @@ function RoadmapContent() {
             </>
           ) : needsAnalysis ? (
             <section className="rounded-2xl border border-[#e2e8f0] bg-white px-6 py-12 text-center">
-              <Target aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#94a3b8]" />
+              <Target aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#64748b]" />
               <h2 className="mb-2 text-xl font-semibold">Run gap analysis first</h2>
-              <p className="mb-6 text-sm text-[#64748b]">This role has no gap report yet, so there is nothing to build a roadmap from.</p>
+              <p className="mb-6 text-sm text-[#334155]">This role has no gap report yet, so there is nothing to build a roadmap from.</p>
               <button onClick={() => router.push(`/gap-report?role=${selectedRoleId}`)} style={{ background: brand }} className={primaryBtn}>
                 <Zap aria-hidden="true" className="mr-2 inline h-4 w-4" /> Run gap analysis
               </button>
             </section>
           ) : gapReport ? (
             <section className="rounded-2xl border border-[#e2e8f0] bg-white px-6 py-12 text-center">
-              <Flag aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#94a3b8]" />
+              <Flag aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#64748b]" />
               <h2 className="mb-2 text-xl font-semibold">No roadmap generated yet</h2>
-              <p className="mb-6 text-sm text-[#64748b]">Generate a personalized learning roadmap based on your skill gaps.</p>
+              <p className="mb-6 text-sm text-[#334155]">Generate a personalized learning roadmap based on your skill gaps.</p>
               <button onClick={() => generateRoadmap(gapReport.id)} disabled={generating} style={{ background: brand }} className={primaryBtn}>
                 {generating ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Layers aria-hidden="true" className="h-4 w-4" />}
                 {generating ? "Generating..." : "Generate Roadmap"}
@@ -638,9 +638,9 @@ function RoadmapContent() {
             </section>
           ) : (
             <section className="rounded-2xl border border-[#e2e8f0] bg-white px-6 py-12 text-center">
-              <Target aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#94a3b8]" />
+              <Target aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#64748b]" />
               <h2 className="mb-2 text-xl font-semibold">Select a target role</h2>
-              <p className="text-sm text-[#64748b]">Choose a role to view or generate your learning roadmap.</p>
+              <p className="text-sm text-[#334155]">Choose a role to view or generate your learning roadmap.</p>
             </section>
           )}
         </div>
@@ -652,9 +652,9 @@ function RoadmapContent() {
                 Stage {selectedLevel! + 1} · {activeMilestone.estimated_hours ?? 0}h
               </p>
               <h2 className="mt-3 text-[21px] font-bold tracking-tight">{activeMilestone.title}</h2>
-              <p className="text-sm text-[#64748b]">Addresses: {activeMilestone.linked_gap_skill}</p>
+              <p className="text-sm text-[#334155]">Addresses: {activeMilestone.linked_gap_skill}</p>
               <div className="mt-5">
-                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[.1em] text-[#64748b]">What you&apos;ll cover</p>
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[.1em] text-[#334155]">What you&apos;ll cover</p>
                 <ul className="list-disc space-y-1 pl-5 text-sm">
                   <li className={`font-medium capitalize ${severityText[getSeverityForSkill(activeMilestone.linked_gap_skill)]}`}>
                     Gap severity: {getSeverityForSkill(activeMilestone.linked_gap_skill).replace("_", " ")}
@@ -710,7 +710,7 @@ function RoadmapContent() {
           ) : (
             <>
               <h2 className="text-xs font-extrabold uppercase tracking-[.1em]" style={{ color: "#5f61eb" }}>Topic details</h2>
-              <p className="py-7 text-center text-sm text-[#64748b]">Select a topic on the roadmap to see what you will cover.</p>
+              <p className="py-7 text-center text-sm text-[#334155]">Select a topic on the roadmap to see what you will cover.</p>
             </>
           )}
         </aside>
@@ -722,7 +722,7 @@ function RoadmapContent() {
 export default function RoadmapPage() {
   return (
     <Suspense fallback={
-      <main className="flex min-h-screen items-center justify-center bg-canvas p-8 text-[#64748b]">
+      <main className="flex min-h-screen items-center justify-center bg-canvas p-8 text-[#334155]">
         <div className="flex items-center gap-3">
           <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
           <p>Loading...</p>
