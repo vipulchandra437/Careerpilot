@@ -106,6 +106,9 @@ async def _apply_lightweight_migrations(conn):
     await _ensure_column("challenges", "language", "TEXT NOT NULL DEFAULT 'python'")
 
 
+_db_ready = False
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Attach the redactor in startup, AFTER uvicorn has configured its loggers
@@ -113,32 +116,40 @@ async def lifespan(app: FastAPI):
     access_logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, RedactSensitiveQueryParams) for f in access_logger.filters):
         access_logger.addFilter(RedactSensitiveQueryParams())
-    try:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-            await _apply_lightweight_migrations(conn)
-        logger.info("Database tables created/verified")
-        # The deployed DB may predate the language column and the built-in bank.
-        # Keep startup self-healing so any database the app points at works.
+    # Mangum (Vercel) runs this lifespan once per request, so a schema check
+    # here used to cost a full table-introspection round trip on every API
+    # call. Run it once per process instead; the DDL is idempotent.
+    global _db_ready
+    if not _db_ready:
         try:
-            from backend.seed_dsa import ensure_dsa_challenges
-            added = await ensure_dsa_challenges()
-            if added:
-                logger.info("Seeded %s built-in DSA challenges", added)
-        except Exception:
-            logger.exception("Could not seed built-in DSA challenges")
-    except Exception as e:
-        # Hard-fail: never start the API without a working database. Starting
-        # without a DB causes write endpoints (signup, resume upload, etc.) to
-        # fail silently and leave users with phantom/empty accounts (e.g., a
-        # user who "registered" can never log back in). Fail loudly instead.
-        logger.error(f"CRITICAL: Database unavailable, refusing to start: {e}")
-        raise RuntimeError(
-            f"Database connection failed at startup: {e}. "
-            "Check DATABASE_URL and that the database is reachable."
-        ) from e
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+                await _apply_lightweight_migrations(conn)
+            logger.info("Database tables created/verified")
+            # The deployed DB may predate the language column and the built-in bank.
+            # Keep startup self-healing so any database the app points at works.
+            try:
+                from backend.seed_dsa import ensure_dsa_challenges
+                added = await ensure_dsa_challenges()
+                if added:
+                    logger.info("Seeded %s built-in DSA challenges", added)
+            except Exception:
+                logger.exception("Could not seed built-in DSA challenges")
+            _db_ready = True
+        except Exception as e:
+            # Hard-fail: never start the API without a working database. Starting
+            # without a DB causes write endpoints (signup, resume upload, etc.) to
+            # fail silently and leave users with phantom/empty accounts (e.g., a
+            # user who "registered" can never log back in). Fail loudly instead.
+            logger.error(f"CRITICAL: Database unavailable, refusing to start: {e}")
+            raise RuntimeError(
+                f"Database connection failed at startup: {e}. "
+                "Check DATABASE_URL and that the database is reachable."
+            ) from e
     yield
-    await engine.dispose()
+    # No engine.dispose() here: Mangum also runs shutdown after every request,
+    # and closing the pool forced a fresh DB handshake (≥1s cross-region) on
+    # the next call. The platform reclaims the container and its sockets.
 
 
 app = FastAPI(
