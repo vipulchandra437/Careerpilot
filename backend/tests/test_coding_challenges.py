@@ -246,7 +246,6 @@ def test_hidden_expected_is_stripped_from_results():
 
 
 # --- sandbox rate limit ------------------------------------------------------
-
 def test_sandbox_rate_limit_blocks_the_21st_run():
     from backend.api.challenges import _SANDBOX_RUNS_PER_MINUTE, _sandbox_attempts
 
@@ -261,3 +260,21 @@ def test_sandbox_rate_limit_blocks_the_21st_run():
     else:
         raise AssertionError("the 21st sandbox call in a minute must be refused")
     _sandbox_attempts.pop(user, None)
+
+
+# --- language selection -------------------------------------------------------
+
+def test_submit_request_accepts_only_known_languages():
+    from pydantic import ValidationError
+
+    from backend.api.challenges import SubmitRequest
+    from backend.services.coding_challenges import LANGUAGES
+
+    for language in LANGUAGES:
+        assert SubmitRequest(code="print(1)", language=language).language == language
+    try:
+        SubmitRequest(code="print(1)", language="cobol")
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError("an unconfigured language must never reach the sandbox")

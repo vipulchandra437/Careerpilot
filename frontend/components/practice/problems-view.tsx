@@ -39,7 +39,7 @@ function StatusIcon({ status }: { status: Problem["status"] }) {
   return <Circle className="h-4 w-4 text-[#CBD5E1]" aria-label="Not started" />;
 }
 
-export function ProblemsView({ onOpen }: { onOpen: (id: string) => void }) {
+export function ProblemsView({ onOpen }: { onOpen: (slug: string) => void }) {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
   const [search, setSearch] = useState("");
@@ -208,11 +208,11 @@ export function ProblemsView({ onOpen }: { onOpen: (id: string) => void }) {
             key={problem.id}
             role="button"
             tabIndex={0}
-            onClick={() => onOpen(problem.id)}
+            onClick={() => onOpen(problem.slug || problem.id)}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                onOpen(problem.id);
+                onOpen(problem.slug || problem.id);
               }
             }}
             className={`grid cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_2.5rem] items-center gap-2 border-b border-[#E2E8F0] px-4 py-3 text-left last:border-b-0 hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB]/30 sm:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_10rem_6rem_2.5rem] ${

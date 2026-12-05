@@ -72,7 +72,16 @@ class GenerateRequest(BaseModel):
 
 class SubmitRequest(BaseModel):
     code: str = Field(max_length=50_000)
+    language: str = "python"
     roadmap_milestone_id: str | None = None
+
+    @field_validator("language")
+    @classmethod
+    def known_language(cls, value: str) -> str:
+        # Only languages the sandbox is configured for may be executed.
+        if value not in LANGUAGES:
+            raise ValueError("Unsupported language")
+        return value
 
 
 class ChallengeOut(BaseModel):
@@ -231,7 +240,7 @@ async def run_without_submit(
         raise HTTPException(status_code=404, detail="Challenge not found")
     _check_sandbox_rate(user.id)
     try:
-        result = await asyncio.to_thread(check_solution, challenge, req.code, True)
+        result = await asyncio.to_thread(check_solution, challenge, req.code, True, req.language)
     except SandboxRunError as e:
         raise HTTPException(
             status_code=503,
@@ -272,6 +281,7 @@ async def submit(
             user_id=user.id,
             challenge=challenge,
             code=req.code,
+            language=req.language,
             roadmap_milestone_id=req.roadmap_milestone_id,
         )
     except SandboxRunError as e:

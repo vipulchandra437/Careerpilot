@@ -324,13 +324,15 @@ def _sanitize_results(tests: list[dict], source_tests: list[dict]) -> list[dict]
     return sanitized
 
 
-def check_solution(challenge: Challenge, code: str, public_only: bool = False) -> RunResult:
+def check_solution(
+    challenge: Challenge, code: str, public_only: bool = False, language: str | None = None
+) -> RunResult:
     """Run code through the sandbox and grade it WITHOUT persisting anything.
 
     ``public_only`` is used by Run so hidden cases never leave the server.
     """
     return run_code(
-        language=getattr(challenge, "language", "python") or "python",
+        language=language or getattr(challenge, "language", "python") or "python",
         code=code,
         tests=_visible_tests(challenge, public_only),
         timeout_seconds=float(settings.sandbox_execution_timeout),
@@ -355,6 +357,7 @@ async def submit_solution(
     user_id: str,
     challenge: Challenge,
     code: str,
+    language: str | None = None,
     roadmap_milestone_id: str | None = None,
 ) -> ChallengeAttempt:
     """Grade a submission by running it ONLY in the sandbox (never here).
@@ -373,7 +376,7 @@ async def submit_solution(
     all_tests = challenge.test_cases or []
     result: RunResult = await asyncio.to_thread(
         run_code,
-        language=getattr(challenge, "language", "python") or "python",
+        language=language or getattr(challenge, "language", "python") or "python",
         code=code,
         tests=all_tests,
         timeout_seconds=float(settings.sandbox_execution_timeout),
