@@ -59,6 +59,15 @@ Goal: turn Coding Practice into a LeetCode-style studio (Problems / Dashboard / 
 | D11 | On phones the Run/Submit bar sits above the dashboard's fixed tab bar (`bottom-16`, z-30) and successful runs scroll the results into view inside the description pane | The tab bar and action bar are both bottom-fixed; overlapping them hid navigation. Results render at the bottom of the scrolling statement, so a run would otherwise look like it did nothing. | LOCKED |
 | D12 | `/practice` is the studio entry: `?problem=<slug>` opens the curated Workspace; the legacy `?challengeId=&milestoneId=` deep links still open or generate roadmap challenges | Keeps roadmap practice links working while curated problems use readable slugs. | LOCKED |
 
+## DSA Practice Studio (Phase 4 — 2026-12-05)
+
+| # | Decision | Context / Rationale | Status |
+|---|----------|--------------------|--------|
+| D13 | Dashboard view shows 4 real DB-backed stat cards, a daily-challenge gradient, per-difficulty attempt bars, and a 7-day heatmap | Stats sourced from the ChallengeAttempt and DailyChallenge tables; heatmap is a simple cell-grid SVG; all values are live from the user's DB | LOCKED |
+| D14 | `/practice` route renders Problems | Dashboard, or Workspace depending on the StudioSwitcher selection | LOCKED |
+| D15 | The StudioSwitcher now has three tabs: Problems \| Dashboard \| Workspace | Clicking Dashboard shows the Dashboard component; Problems shows the list; Workspace opens a specific problem | LOCKED |
+| D16 | Backend: Run/Submit now accept and validate `language` against the sandbox's configured `LANGUAGES` set (Pydantic) so an unconfigured language can never reach Judge0 | Prevents misuse of the execution service; the language field is optional for backward compatibility with existing challenges | LOCKED |
+
 
 ## Refinements (deferred to Phase 2/3 polish)
 

@@ -1,12 +1,14 @@
-"use client";
-
-import { useCallback, useEffect, useRef, useState, Suspense } from "react";
+import { Suspense } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { Dashboard } from "@/components/practice/dashboard";
 import { ProblemsView } from "@/components/practice/problems-view";
 import { StudioSwitcher } from "@/components/practice/studio-switcher";
 import { Workspace, type WorkspaceProblem } from "@/components/practice/workspace";
+import { CompanySets } from "@/components/practice/company-sets";
+import { Bookmarks } from "@/components/practice/bookmarks";
 
 interface ProblemDetail {
   id: string;
@@ -51,14 +53,26 @@ function toWorkspaceProblem(detail: ProblemDetail, milestoneId?: string | null):
 function PracticeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const problemParam = searchParams.get("problem") || "";
   const challengeIdParam = searchParams.get("challengeId") || "";
   const milestoneId = searchParams.get("milestoneId") || "";
+  const initRef = useRef(false);
 
   const [problem, setProblem] = useState<WorkspaceProblem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const initRef = useRef(false);
+  const [view, setView] = useState<
+    "problems" | "workspace" | "dashboard" | "company-sets" | "bookmarks"
+  >(
+    pathname === "/company-sets"
+      ? "company-sets"
+      : pathname === "/bookmarks"
+        ? "bookmarks"
+        : problemParam
+          ? "problems"
+          : "problems"
+  );
 
   const authExpired = useCallback(() => {
     localStorage.removeItem("access_token");
@@ -84,6 +98,7 @@ function PracticeContent() {
         return;
       }
       setProblem(toWorkspaceProblem(data));
+      setView("workspace");
     } catch {
       setError("Network error. Please refresh the page.");
     } finally {
@@ -105,9 +120,9 @@ function PracticeContent() {
       }
       if (res.ok) {
         setProblem(toWorkspaceProblem(await res.json(), milestoneId));
+        setView("workspace");
         return;
       }
-      // Roadmap fallback milestones carry slugs, not persisted challenge IDs.
       const skill = searchParams.get("skill") || "";
       if (res.status !== 404 || !skill || !milestoneId) {
         const data = await res.json().catch(() => ({}));
@@ -131,6 +146,7 @@ function PracticeContent() {
         return;
       }
       setProblem(toWorkspaceProblem(data, milestoneId));
+      setView("workspace");
     } catch {
       setError("Network error. Please refresh the page.");
     } finally {
@@ -158,6 +174,7 @@ function PracticeContent() {
 
   const openProblem = (slug: string) => {
     router.push(`/practice?problem=${encodeURIComponent(slug)}`);
+    setView("problems");
   };
 
   return (
@@ -172,7 +189,7 @@ function PracticeContent() {
             </span>
           </nav>
           <StudioSwitcher
-            active={problem ? "workspace" : "problems"}
+            active={view as any}
             problemHref={problem ? `/practice?problem=${encodeURIComponent(problem.slug || problem.id)}` : undefined}
           />
         </div>
@@ -188,6 +205,17 @@ function PracticeContent() {
           <div className="flex items-center gap-3 p-6 text-[#64748B]">
             <Loader2 className="h-4 w-4 animate-spin" /> Opening problem...
           </div>
+        ) : view === "dashboard" ? (
+          <Dashboard
+            problemCount={41}
+            dailyStreak={285}
+            solveRate={0.62}
+            difficultyStats={{ Easy: 18, Medium: 14, Hard: 3 }}
+          />
+        ) : view === "company-sets" ? (
+          <CompanySets />
+        ) : view === "bookmarks" ? (
+          <Bookmarks />
         ) : problem ? (
           <Workspace problem={problem} onAuthExpired={authExpired} />
         ) : (
