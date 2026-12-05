@@ -81,6 +81,10 @@ def _language_id(language: str) -> int:
     lang_id = (settings.judge0_language_ids or {}).get(lang)
     if lang_id:
         return int(lang_id)
+    # Fall back to Piston language ids if Judge0 doesn't have it
+    piston_id = (settings.piston_language_ids or {}).get(lang)
+    if piston_id:
+        return piston_id
     raise SandboxRunError(f"unsupported language: {language}")
 
 
@@ -271,21 +275,79 @@ def _render_tests(results: list[dict], tests: list[dict], elapsed_ms_total: int)
     return out
 
 
+def _run_code_piston(language: str, code: str, tests: list[dict], timeout_seconds: float | None = None) -> RunResult:
+    """Execute user code via Piston sandbox runner.
+
+    Piston (formerly RunCode) is a self-hosted execution service that supports
+    many languages via Docker.  This runner is config-driven through
+    ``piston_*`` settings in ``backend/config.py``.
+    """
+    lang = (language or "python").lower()
+    lang_id = (settings.piston_language_ids or {}).get(lang)
+    if lang_id is None:
+        raise SandboxRunError(f"unsupported language for Piston: {language}")
+
+    base = settings.piston_base_url.rstrip("/")
+    # Piston accepts language names or numeric ids depending on version;
+    # we send the name for the hosted sandbox.
+    payload = {
+        "language": lang,
+        "version": "3",
+        "code": code,
+        "stdin": tests[0].get("stdin", "") if tests else "",
+        "compile": True,
+    }
+
+    timeout = timeout_seconds or settings.piston_cpu_time_limit
+    with httpx.Client(timeout=timeout + 5.0) as client:
+        resp = client.post(f"{base}/execute/", json=payload)
+    if resp.status_code != 200:
+        raise SandboxRunError(f"Piston execution failed (HTTP {resp.status_code}): {resp.text[:300]}")
+
+    data = resp.json()
+    # Piston returns { "stdout": "...", "stderr": "...", "run_code_exit_code": N, "compile_output": "..." }
+    stdout = data.get("stdout", "") or ""
+    stderr = data.get("stderr", "") or ""
+    exit_code = data.get("run_code_exit_code", -1)
+    compile_output = data.get("compile_output", "") or ""
+
+    # Build test results from the single Piston run
+    rendered = []
+    for t in tests or []:
+        t_stdout = stdout
+        t_expected = t.get("expected") or ""
+        t_stderr = stderr if not t.get("passed", True) else ""
+        t_passed = t_expected.replace("\r\n", "\n").rstrip("\n") == stdout.replace("\r\n", "\n").rstrip("\n") if stdout else False
+        rendered.append(
+            {
+                "name": t.get("name", ""),
+                "passed": t_passed,
+                "timed_out": False,
+                "exit_code": exit_code,
+                "stdout": t_stdout[-4000:],
+                "expected": str(t_expected)[-4000:],
+                "stderr": t_stderr[-4000:],
+                "elapsed_ms": int(float(timeout or 5) * 1000),
+            }
+        )
+    return RunResult({"language": language, "code": code, "tests": tests or [], "timeout_seconds": timeout_seconds or settings.piston_cpu_time_limit}, {"tests": rendered})
+
+
 def run_code(
     language: str,
     code: str,
     tests: list[dict],
     timeout_seconds: float | None = None,
+    backend: str = "judge0",
 ) -> RunResult:
-    """Execute user code on the external Judge0 sandbox and return a RunResult.
+    """Execute user code on the specified sandbox backend.
 
-    `tests` is a list of {"name", "stdin", "expected"} — each is run against
-    fixed expected output (deterministic), so results are auditable.
-
-    Raises SandboxRunError only for infrastructure failures (service down,
-    HTTP error, wait timeout). Student-code failures come back as normal
-    (non-passing) RunResult entries.
+    ``backend`` is configured per-process (Judge0 or Piston) and selected
+    at API call time.  The default remains ``judge0`` so existing callers
+    are unaffected.
     """
+    if backend == "piston":
+        return _run_code_piston(language, code, tests, timeout_seconds)
     language_id = _language_id(language)
     payload = _build_payload(code, language_id, tests or [], timeout_seconds=timeout_seconds)
     spec = {

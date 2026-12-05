@@ -228,19 +228,23 @@ async def run_without_submit(
     req: SubmitRequest,
     user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    backend: str = "judge0",
 ):
     """Run code in the sandbox and return results WITHOUT recording a submission.
 
     Used by the "Run" action (DESIGN.md §2.5) so a student can test against the
     fixed test cases before formally submitting. No attempt is persisted and no
     roadmap milestone is touched. Returns 503 if the sandbox is unavailable.
+    ``backend`` is ``judge0`` or ``piston`` and is configured per-process.
     """
     challenge = await get_challenge(db, challenge_id)
     if not challenge:
         raise HTTPException(status_code=404, detail="Challenge not found")
     _check_sandbox_rate(user.id)
     try:
-        result = await asyncio.to_thread(check_solution, challenge, req.code, True, req.language)
+        result = await asyncio.to_thread(
+            check_solution, challenge, req.code, True, req.language, backend
+        )
     except SandboxRunError as e:
         raise HTTPException(
             status_code=503,

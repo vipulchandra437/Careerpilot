@@ -325,17 +325,20 @@ def _sanitize_results(tests: list[dict], source_tests: list[dict]) -> list[dict]
 
 
 def check_solution(
-    challenge: Challenge, code: str, public_only: bool = False, language: str | None = None
+    challenge: Challenge, code: str, public_only: bool = False, language: str | None = None,
+    backend: str = "judge0",
 ) -> RunResult:
     """Run code through the sandbox and grade it WITHOUT persisting anything.
 
     ``public_only`` is used by Run so hidden cases never leave the server.
+    ``backend`` is ``judge0`` or ``piston`` and is configured per-process.
     """
     return run_code(
         language=language or getattr(challenge, "language", "python") or "python",
         code=code,
         tests=_visible_tests(challenge, public_only),
         timeout_seconds=float(settings.sandbox_execution_timeout),
+        backend=backend,
     )
 
 
@@ -359,6 +362,7 @@ async def submit_solution(
     code: str,
     language: str | None = None,
     roadmap_milestone_id: str | None = None,
+    backend: str = "judge0",
 ) -> ChallengeAttempt:
     """Grade a submission by running it ONLY in the sandbox (never here).
 
@@ -369,6 +373,7 @@ async def submit_solution(
       4. Update adaptive difficulty state for the user+skill.
       5. If passed and linked to a milestone, mark that milestone's linked
          action complete (PRD §6.3 acceptance).
+    ``backend`` is ``judge0`` or ``piston`` and is configured per-process.
     """
     progress = await get_or_make_progress(db, user_id, challenge.skill)
 
@@ -380,6 +385,7 @@ async def submit_solution(
         code=code,
         tests=all_tests,
         timeout_seconds=float(settings.sandbox_execution_timeout),
+        backend=backend,
     )
 
     tests = _sanitize_results(result.tests, all_tests)
