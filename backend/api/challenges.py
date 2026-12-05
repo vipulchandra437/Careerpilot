@@ -124,6 +124,59 @@ async def difficulties(user=Depends(get_current_user)):
     return {"difficulties": list(DIFFICULTIES), "languages": list(LANGUAGES)}
 
 
+@router.get("/practice/stats")
+async def practice_stats(
+    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch user's coding practice statistics."""
+    # Total attempts (submissions)
+    total_attempts = (
+        await db.execute(
+            select(ChallengeAttempt).where(ChallengeAttempt.user_id == user.id)
+        )
+    ).scalars().all()
+    total = len(total_attempts)
+
+    # Passed attempts
+    passed = sum(1 for a in total_attempts if a.status == "passed")
+
+    # Solve rate
+    solve_rate = passed / total if total > 0 else 0.0
+
+    # Difficulty distribution from attempts
+    difficulty_counts: dict[str, int] = {"beginner": 0, "intermediate": 0, "advanced": 0}
+    for a in total_attempts:
+        # Get the challenge to find its difficulty
+        challenge = (
+            await db.execute(select(Challenge).where(Challenge.id == a.challenge_id))
+        ).scalar_one_or_none()
+        if challenge and challenge.difficulty in difficulty_counts:
+            difficulty_counts[challenge.difficulty] += 1
+
+    # Current streak from progress (per-skill aggregated)
+    progress_rows = (
+        await db.execute(
+            select(ChallengeProgress).where(ChallengeProgress.user_id == user.id)
+        )
+    ).scalars().all()
+
+    # Overall consecutive_correct: take the max across all skills
+    overall_streak = 0
+    if progress_rows:
+        overall_streak = max(
+            (p.consecutive_correct for p in progress_rows if p.consecutive_correct is not None),
+            default=0,
+        )
+
+    return {
+        "problemCount": total,
+        "dailyStreak": overall_streak,
+        "solveRate": round(solve_rate, 2),
+        "difficultyStats": difficulty_counts,
+    }
+
+
 @router.get("")
 async def browse_challenges(
     skill: str | None = None,

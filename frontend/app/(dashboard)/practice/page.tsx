@@ -1,3 +1,5 @@
+import "use client";
+
 import { Suspense } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -78,6 +80,32 @@ function PracticeContent() {
     localStorage.removeItem("access_token");
     router.push("/login?reason=expired");
   }, [router]);
+
+  const [practiceStats, setPracticeStats] = useState<{
+    problemCount: number;
+    dailyStreak: number;
+    solveRate: number;
+    difficultyStats: Record<string, number>;
+  } | null>(null);
+
+  const fetchPracticeStats = useCallback(async () => {
+    const token = localStorage.getItem("access_token");
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/challenges/practice/stats`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        authExpired();
+        return;
+      }
+      if (!res.ok) throw new Error("Failed to fetch practice stats");
+      const data = await res.json();
+      setPracticeStats(data);
+    } catch (err) {
+      console.error("Failed to fetch practice stats:", err);
+    }
+  }, [authExpired]);
 
   const openCurated = useCallback(async (slug: string) => {
     setLoading(true);
@@ -170,7 +198,8 @@ function PracticeContent() {
       initRef.current = true;
       void openRoadmapChallenge(challengeIdParam);
     }
-  }, [problemParam, challengeIdParam, openCurated, openRoadmapChallenge, router]);
+    void fetchPracticeStats();
+  }, [problemParam, challengeIdParam, openCurated, openRoadmapChallenge, router, fetchPracticeStats]);
 
   const openProblem = (slug: string) => {
     router.push(`/practice?problem=${encodeURIComponent(slug)}`);
@@ -207,10 +236,10 @@ function PracticeContent() {
           </div>
         ) : view === "dashboard" ? (
           <Dashboard
-            problemCount={41}
-            dailyStreak={285}
-            solveRate={0.62}
-            difficultyStats={{ Easy: 18, Medium: 14, Hard: 3 }}
+            problemCount={practiceStats?.problemCount ?? 0}
+            dailyStreak={practiceStats?.dailyStreak ?? 0}
+            solveRate={practiceStats?.solveRate ?? 0}
+            difficultyStats={practiceStats?.difficultyStats ?? {}}
           />
         ) : view === "company-sets" ? (
           <CompanySets />
