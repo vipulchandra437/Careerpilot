@@ -7,6 +7,8 @@ unavailable the endpoint returns 503 cleanly and NEVER executes the code here.
 
 import asyncio
 import re
+import time
+from collections import defaultdict, deque
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -30,6 +32,25 @@ from backend.services.coding_challenges import (
 )
 
 router = APIRouter(prefix="/challenges", tags=["coding-challenges"])
+
+# shortcut: in-memory limiter is per process; use a shared store when running
+# several API instances, or one user can exceed the cap by hitting each replica.
+_sandbox_attempts: dict[str, deque[float]] = defaultdict(deque)
+_SANDBOX_RUNS_PER_MINUTE = 20
+
+
+def _check_sandbox_rate(user_id: str) -> None:
+    """Cap sandbox calls per user so one account cannot hammer the execution service."""
+    attempts = _sandbox_attempts[user_id]
+    now = time.monotonic()
+    while attempts and attempts[0] <= now - 60:
+        attempts.popleft()
+    if len(attempts) >= _SANDBOX_RUNS_PER_MINUTE:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many runs. Wait a minute and try again.",
+        )
+    attempts.append(now)
 
 
 class GenerateRequest(BaseModel):
@@ -208,8 +229,9 @@ async def run_without_submit(
     challenge = await get_challenge(db, challenge_id)
     if not challenge:
         raise HTTPException(status_code=404, detail="Challenge not found")
+    _check_sandbox_rate(user.id)
     try:
-        result = await asyncio.to_thread(check_solution, challenge, req.code)
+        result = await asyncio.to_thread(check_solution, challenge, req.code, True)
     except SandboxRunError as e:
         raise HTTPException(
             status_code=503,
@@ -243,6 +265,7 @@ async def submit(
         milestone = await _owned_milestone(db, user.id, req.roadmap_milestone_id)
         _ensure_milestone_matches_skill(milestone, challenge.skill)
 
+    _check_sandbox_rate(user.id)
     try:
         attempt = await submit_solution(
             db,

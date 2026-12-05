@@ -306,12 +306,33 @@ async def list_challenges(
     } for c in challenges]
 
 
-def check_solution(challenge: Challenge, code: str) -> RunResult:
-    """Run code through the sandbox and grade it WITHOUT persisting anything."""
+def _visible_tests(challenge: Challenge, public_only: bool) -> list[dict]:
+    tests = challenge.test_cases or []
+    if not public_only:
+        return tests
+    return [test for test in tests if not test.get("hidden")]
+
+
+def _sanitize_results(tests: list[dict], source_tests: list[dict]) -> list[dict]:
+    """Drop expected output for hidden cases before it leaves the server."""
+    sanitized = []
+    for index, result in enumerate(tests):
+        source = source_tests[index] if index < len(source_tests) else {}
+        if source.get("hidden"):
+            result = {k: v for k, v in result.items() if k != "expected"}
+        sanitized.append(result)
+    return sanitized
+
+
+def check_solution(challenge: Challenge, code: str, public_only: bool = False) -> RunResult:
+    """Run code through the sandbox and grade it WITHOUT persisting anything.
+
+    ``public_only`` is used by Run so hidden cases never leave the server.
+    """
     return run_code(
         language=getattr(challenge, "language", "python") or "python",
         code=code,
-        tests=challenge.test_cases or [],
+        tests=_visible_tests(challenge, public_only),
         timeout_seconds=float(settings.sandbox_execution_timeout),
     )
 
@@ -349,15 +370,16 @@ async def submit_solution(
     progress = await get_or_make_progress(db, user_id, challenge.skill)
 
     # -- 1 & 2: execute in the sandbox only ---------------------------------
+    all_tests = challenge.test_cases or []
     result: RunResult = await asyncio.to_thread(
         run_code,
         language=getattr(challenge, "language", "python") or "python",
         code=code,
-        tests=challenge.test_cases or [],
+        tests=all_tests,
         timeout_seconds=float(settings.sandbox_execution_timeout),
     )
 
-    tests = result.tests
+    tests = _sanitize_results(result.tests, all_tests)
     passed = result.all_passed
     status = "passed" if passed else ("timeout" if any(t.get("timed_out") for t in tests) else "failed")
 

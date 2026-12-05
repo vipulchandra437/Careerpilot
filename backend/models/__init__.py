@@ -5,7 +5,14 @@ from backend.models.github import GitHubToken
 from backend.models.target_role import TargetRoleProfile
 from backend.models.gap import GapReport
 from backend.models.roadmap import Roadmap, RoadmapMilestone
-from backend.models.challenge import Challenge, ChallengeAttempt, ChallengeProgress
+from backend.models.challenge import (
+    Challenge,
+    ChallengeAttempt,
+    ChallengeProgress,
+    Bookmark,
+    UserProblemProgress,
+    DailyChallenge,
+)
 from backend.models.interview import InterviewSession, InterviewTurn
 from backend.models.weak_topic import InterviewWeakTopic
 from backend.models.feedback import InterviewFeedback
@@ -25,6 +32,9 @@ __all__ = [
     "Challenge",
     "ChallengeAttempt",
     "ChallengeProgress",
+    "Bookmark",
+    "UserProblemProgress",
+    "DailyChallenge",
     "InterviewSession",
     "InterviewTurn",
     "InterviewWeakTopic",

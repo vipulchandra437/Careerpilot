@@ -25,7 +25,7 @@ const sideItems = [
   { href: "/resume-builder", label: "Resume Builder", icon: FileText },
   { href: "/resume-analyzer", label: "Resume Analyzer", icon: FileSearch },
   { href: "/roadmap", label: "Roadmap", icon: Map },
-  { href: "/practice", label: "Practice", icon: Code2 },
+  { href: "/practice", label: "DSA Studio", icon: Code2 },
   { href: "/mock-interview", label: "Interviews", icon: MessagesSquare, matches: ["/mock-interview", "/interview-feedback", "/interview"] },
   { href: "/mentor", label: "Mentor", icon: Bot },
   { href: "/profile", label: "Profile", icon: User },
@@ -65,23 +65,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {sideItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(pathname, item);
+            const blue = item.href === "/practice";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={`focus-ring relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-brand-500/15 text-brand-100"
+                    ? blue
+                      ? "bg-[#2563EB]/15 text-[#93C5FD]"
+                      : "bg-brand-500/15 text-brand-100"
                     : "text-slate-400 hover:bg-white/5 hover:text-white"
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-brand"
+                    className={`absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full ${blue ? "bg-[#2563EB]" : "bg-gradient-brand"}`}
                   />
                 )}
-                <Icon className={`h-[18px] w-[18px] ${active ? "text-brand-300" : ""}`} />
+                <Icon className={`h-[18px] w-[18px] ${active ? (blue ? "text-[#60A5FA]" : "text-brand-300") : ""}`} />
                 {item.label}
               </Link>
             );

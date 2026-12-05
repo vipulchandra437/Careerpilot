@@ -15,6 +15,7 @@ from backend.api.admin_usage import router as admin_usage_router
 from backend.api.gap import router as gap_router
 from backend.api.roadmap import router as roadmap_router
 from backend.api.challenges import router as challenges_router
+from backend.api.dsa import router as dsa_router
 from backend.api.interviews import router as interviews_router
 from backend.api.mentor import router as mentor_router
 from backend.database import engine, Base
@@ -69,7 +70,7 @@ async def _apply_lightweight_migrations(conn):
       - users.is_active (added for PRD §6.7 enable/disable)
       - roadmap_milestones.linked_action_id widened to TEXT (resource URLs)
     """
-    from sqlalchemy import text
+    from sqlalchemy import inspect, text
 
     # create_all cannot widen an existing Postgres VARCHAR; SQLite ignores the
     # length, so only Postgres needs the ALTER here.
@@ -83,27 +84,40 @@ async def _apply_lightweight_migrations(conn):
                 "ALTER TABLE roadmap_milestones ALTER COLUMN linked_action_id TYPE TEXT"
             ))
             logger.info("Migration: widened roadmap_milestones.linked_action_id to TEXT")
-        return
 
-    if conn.dialect.name != "sqlite":
-        return
-
-    # SQLite: inspect columns via PRAGMA.
+    # --- DSA Studio columns (both SQLite and PostgreSQL) -------------------
     def _column_exists(conn_sync, table: str, column: str) -> bool:
-        rows = conn_sync.exec_driver_sql(f"PRAGMA table_info({table})").fetchall()
-        return any(r[1] == column for r in rows)
+        return column in {c["name"] for c in inspect(conn_sync).get_columns(table)}
 
-    async def _ensure_column(table: str, column: str, ddl: str):
+    async def _ensure_generic_column(table: str, column: str, ddl: str):
         exists = await conn.run_sync(lambda c: _column_exists(c, table, column))
         if not exists:
             await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
             logger.info("Migration: added %s.%s", table, column)
 
-    await _ensure_column("users", "is_active", "BOOLEAN NOT NULL DEFAULT 1")
+    for column, ddl in (
+        ("slug", "VARCHAR(160)"),
+        ("source", "VARCHAR(20) NOT NULL DEFAULT 'generated'"),
+        ("problem_number", "INTEGER"),
+        ("hints", "JSON NOT NULL DEFAULT '[]'"),
+        ("solutions", "JSON NOT NULL DEFAULT '{}'"),
+        ("starter_templates", "JSON NOT NULL DEFAULT '{}'"),
+        ("companies", "JSON NOT NULL DEFAULT '[]'"),
+    ):
+        await _ensure_generic_column("challenges", column, ddl)
+    await conn.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS ix_challenges_slug ON challenges (slug)"
+    ))
+
+    if conn.dialect.name != "sqlite":
+        return
+
+    # SQLite-only columns.
+    await _ensure_generic_column("users", "is_active", "BOOLEAN NOT NULL DEFAULT 1")
     for col in ["full_name", "headline", "bio", "location", "phone", "website", "linkedin_url", "github_url", "avatar_key"]:
-        await _ensure_column("profile_snapshots", col, "TEXT")
-    await _ensure_column("mentor_messages", "conversation_id", "TEXT")
-    await _ensure_column("challenges", "language", "TEXT NOT NULL DEFAULT 'python'")
+        await _ensure_generic_column("profile_snapshots", col, "TEXT")
+    await _ensure_generic_column("mentor_messages", "conversation_id", "TEXT")
+    await _ensure_generic_column("challenges", "language", "TEXT NOT NULL DEFAULT 'python'")
 
 
 _db_ready = False
@@ -168,6 +182,7 @@ app.include_router(admin_usage_router, prefix="/api")
 app.include_router(gap_router, prefix="/api")
 app.include_router(roadmap_router, prefix="/api")
 app.include_router(challenges_router, prefix="/api")
+app.include_router(dsa_router, prefix="/api")
 app.include_router(interviews_router, prefix="/api")
 app.include_router(mentor_router, prefix="/api")
 

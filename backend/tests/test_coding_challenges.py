@@ -8,10 +8,12 @@ here (it requires Docker) — it is covered by the manual security test.
 
 from fastapi import HTTPException
 
-from backend.api.challenges import _ensure_milestone_matches_skill
+from backend.api.challenges import _check_sandbox_rate, _ensure_milestone_matches_skill
 from backend.services.coding_challenges import (
     DIFFICULTIES,
+    _sanitize_results,
     _validate_challenge,
+    _visible_tests,
     apply_adaptive_result,
     next_difficulty,
 )
@@ -212,3 +214,50 @@ def test_non_challenge_milestone_cannot_be_completed_by_challenge():
         assert exc.status_code == 400
     else:
         raise AssertionError("only challenge milestones can be completed by code submissions")
+
+
+# --- public/hidden test split -------------------------------------------------
+
+def _split_challenge():
+    return SimpleNamespace(test_cases=[
+        {"name": "sample", "stdin": "1", "expected": "1"},
+        {"name": "hidden", "stdin": "2", "expected": "4", "hidden": True},
+    ])
+
+
+def test_run_sees_only_public_cases():
+    tests = _visible_tests(_split_challenge(), public_only=True)
+    assert [t["name"] for t in tests] == ["sample"]
+
+
+def test_submit_sees_all_cases():
+    tests = _visible_tests(_split_challenge(), public_only=False)
+    assert [t["name"] for t in tests] == ["sample", "hidden"]
+
+
+def test_hidden_expected_is_stripped_from_results():
+    results = [
+        {"name": "sample", "expected": "1", "passed": True},
+        {"name": "hidden", "expected": "4", "passed": False},
+    ]
+    sanitized = _sanitize_results(results, _split_challenge().test_cases)
+    assert sanitized[0]["expected"] == "1"
+    assert "expected" not in sanitized[1]
+
+
+# --- sandbox rate limit ------------------------------------------------------
+
+def test_sandbox_rate_limit_blocks_the_21st_run():
+    from backend.api.challenges import _SANDBOX_RUNS_PER_MINUTE, _sandbox_attempts
+
+    user = "rate-limit-test-user"
+    _sandbox_attempts.pop(user, None)
+    for _ in range(_SANDBOX_RUNS_PER_MINUTE):
+        _check_sandbox_rate(user)
+    try:
+        _check_sandbox_rate(user)
+    except HTTPException as exc:
+        assert exc.status_code == 429
+    else:
+        raise AssertionError("the 21st sandbox call in a minute must be refused")
+    _sandbox_attempts.pop(user, None)
