@@ -27,7 +27,6 @@ const sideItems = [
   { href: "/resume-analyzer", label: "Resume Analyzer", icon: FileSearch },
   { href: "/roadmap", label: "Roadmap", icon: Map },
   { href: "/practice", label: "DSA Studio", icon: Code2 },
-  { href: "/company-sets", label: "Company Sets", icon: Bot, matches: ["/company-sets"] },
   { href: "/bookmarks", label: "Bookmarks", icon: Bookmark, matches: ["/bookmarks"] },
   { href: "/mock-interview", label: "Interviews", icon: MessagesSquare, matches: ["/mock-interview", "/interview-feedback", "/interview"] },
   { href: "/mentor", label: "Mentor", icon: Bot },
