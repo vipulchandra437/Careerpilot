@@ -27,7 +27,7 @@ async def browse_problems(
     difficulty: str = Query(default="all", max_length=20),
     topic: str = Query(default="all", max_length=60),
     status: str = Query(default="all", max_length=20),
-    limit: int = Query(default=100, ge=1, le=200),
+    limit: int = Query(default=5000, ge=1, le=5000),
     offset: int = Query(default=0, ge=0),
     user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

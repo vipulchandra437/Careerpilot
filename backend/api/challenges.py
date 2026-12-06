@@ -356,6 +356,8 @@ async def run_without_submit(
     challenge = await get_challenge(db, challenge_id)
     if not challenge:
         raise HTTPException(status_code=404, detail="Challenge not found")
+    if getattr(challenge, "source", "") != "curated" or not (challenge.test_cases or []):
+        raise HTTPException(status_code=400, detail="This problem is not runnable in the sandbox")
     _check_sandbox_rate(user.id)
     try:
         result = await asyncio.to_thread(
@@ -389,6 +391,8 @@ async def submit(
     challenge = await get_challenge(db, challenge_id)
     if not challenge:
         raise HTTPException(status_code=404, detail="Challenge not found")
+    if getattr(challenge, "source", "") != "curated" or not (challenge.test_cases or []):
+        raise HTTPException(status_code=400, detail="This problem is not runnable in the sandbox")
 
     if req.roadmap_milestone_id:
         milestone = await _owned_milestone(db, user.id, req.roadmap_milestone_id)

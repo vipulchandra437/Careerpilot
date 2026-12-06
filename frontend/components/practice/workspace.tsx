@@ -36,6 +36,9 @@ export interface WorkspaceProblem {
   samples: WorkspaceSample[];
   expectedTimeComplexity: string | null;
   milestoneId?: string | null;
+  source?: string;
+  runnable?: boolean;
+  leetcodeUrl?: string | null;
 }
 
 interface TestResult {
@@ -193,6 +196,36 @@ export function Workspace({
   };
 
   const passedCount = results?.filter((test) => test.passed).length || 0;
+
+  if (problem.runnable === false) {
+    return (
+      <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+        <section className="p-4 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            {problem.number !== null && <span className="text-sm font-medium text-[#94A3B8]">#{problem.number}</span>}
+            <h1 className="min-w-0 text-lg font-semibold text-[#0F172A]">{problem.title}</h1>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${DIFFICULTY_CLASS[problem.difficulty] || "bg-[#F1F5F9] text-[#475569]"}`}>
+              {DIFFICULTY_LABEL[problem.difficulty] || problem.difficulty}
+            </span>
+            <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-xs text-[#475569]">{problem.skill}</span>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-[#334155]">
+            This is a LeetCode catalog problem. View the full statement and solve it on LeetCode.
+          </p>
+          {problem.leetcodeUrl && (
+            <a
+              href={problem.leetcodeUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 inline-flex items-center rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8]"
+            >
+              Open on LeetCode
+            </a>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm lg:grid lg:h-[calc(100dvh-10.5rem)] lg:grid-cols-2">

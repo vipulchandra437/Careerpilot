@@ -1661,6 +1661,18 @@ async def _ensure_challenge_columns(conn) -> None:
     ))
 
 
+def _load_leetcode_catalog() -> list[dict]:
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).with_name("leetcode_catalog.json")
+    if not path.exists():
+        path = Path(__file__).with_name("data") / "leetcode_catalog.json"
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 async def ensure_dsa_challenges() -> int:
     """Make the curated bank available and up to date on whichever DB is used.
 
@@ -1704,6 +1716,45 @@ async def ensure_dsa_challenges() -> int:
             challenge.solutions = spec["solutions"]
             challenge.starter_templates = spec["starter_templates"]
             challenge.companies = spec["companies"]
+
+        # LeetCode catalog (metadata only, no copied statements). Browse-only.
+        catalog = _load_leetcode_catalog()
+        if catalog:
+            existing_slugs = {
+                row for row in (await db.execute(select(Challenge.slug))).scalars().all() if row
+            }
+            existing_titles = {t.lower() for t in (
+                await db.execute(select(Challenge.title))
+            ).scalars().all() if t}
+            for item in catalog:
+                slug = item.get("slug")
+                title = item.get("title")
+                if not slug or not title or slug in existing_slugs or title.lower() in existing_titles:
+                    continue
+                topic = (item.get("t") or ["algorithms"])[0]
+                db.add(Challenge(
+                    id=str(uuid.uuid4()),
+                    target_role_id="general",
+                    slug=slug,
+                    source="leetcode",
+                    problem_number=item.get("n"),
+                    title=title,
+                    skill=topic.lower().replace(" ", "-"),
+                    difficulty=item.get("d") or "intermediate",
+                    prompt=f"Solve \"{title}\" on LeetCode.\n\nLeetCode: https://leetcode.com/problems/{slug}/\n\nThis entry is a catalog listing. Open it on LeetCode to view the full problem and submit there.",
+                    function_signature="",
+                    starter_code="",
+                    language="python",
+                    test_cases=[],
+                    hints=[],
+                    solutions={},
+                    starter_templates={},
+                    companies=[],
+                    created_at=datetime.now(timezone.utc),
+                ))
+                existing_slugs.add(slug)
+                existing_titles.add(title.lower())
+                added += 1
         await db.commit()
         return added
 

@@ -1,8 +1,8 @@
-"""DSA Studio queries: curated problems, filters, and progress.
+"""DSA Studio queries: curated + LeetCode catalog problems, filters, and progress.
 
-Only rows from the seeded ``challenges`` table with ``source == "curated"`` are
-listed here (MEMORY D1/D2), so LLM-generated challenges never appear in the
-studio. Nothing here runs user code; execution stays on the challenge routes.
+Curated rows (source == "curated") are runnable in the sandbox. LeetCode catalog
+rows (source == "leetcode") are browse-only metadata (no copied statements) that
+link to leetCode. LLM-generated challenges never appear here.
 """
 
 from sqlalchemy import func, select
@@ -44,12 +44,8 @@ async def list_problems(
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict]:
-    """List curated problems with filters and status.
-
-    The bank is small, so status filters run in Python after the base
-    query; this keeps the join logic simple and still correct for pagination.
-    """
-    stmt = select(Challenge).where(Challenge.source == "curated")
+    """List DSA problems (curated + LeetCode catalog) with filters and status."""
+    stmt = select(Challenge).where(Challenge.source.in_(["curated", "leetcode"]))
     if query:
         stmt = stmt.where(Challenge.title.ilike(f"%{query.strip()}%"))
     if difficulty and difficulty != "all":
@@ -78,17 +74,20 @@ async def list_problems(
             "difficulty": problem.difficulty,
             "companies": problem.companies or [],
             "status": item_status,
+            "source": problem.source,
+            "runnable": problem.source == "curated",
+            "leetcode_url": f"https://leetcode.com/problems/{problem.slug}/" if problem.source == "leetcode" and problem.slug else None,
         })
 
     start = max(0, offset)
-    return rows[start:start + max(1, min(limit, 200))]
+    return rows[start:start + max(1, min(limit, 5000))]
 
 
 async def list_topics(db: AsyncSession) -> list[str]:
-    """Return distinct skills used by the curated bank (the studio's topics)."""
+    """Return distinct skills used by the DSA bank (the studio's topics)."""
     rows = (await db.execute(
         select(Challenge.skill)
-        .where(Challenge.source == "curated")
+        .where(Challenge.source.in_(["curated", "leetcode"]))
         .distinct()
         .order_by(func.lower(Challenge.skill))
     )).scalars().all()
@@ -96,21 +95,17 @@ async def list_topics(db: AsyncSession) -> list[str]:
 
 
 async def _find_problem(db: AsyncSession, slug_or_id: str) -> Challenge | None:
-    """Look up a curated problem by slug first, then by id."""
-    problem = (await db.execute(
-        select(Challenge).where(
-            Challenge.slug == slug_or_id,
-            Challenge.source == "curated",
-        )
-    )).scalar_one_or_none()
-    if problem is not None:
-        return problem
-    return (await db.execute(
-        select(Challenge).where(
-            Challenge.id == slug_or_id,
-            Challenge.source == "curated",
-        )
-    )).scalar_one_or_none()
+    """Look up a problem (curated or leetcode catalog) by slug first, then by id."""
+    for field in (Challenge.slug, Challenge.id):
+        problem = (await db.execute(
+            select(Challenge).where(
+                field == slug_or_id,
+                Challenge.source.in_(["curated", "leetcode"]),
+            )
+        )).scalar_one_or_none()
+        if problem is not None:
+            return problem
+    return None
 
 
 async def get_problem(db: AsyncSession, *, user_id: str, slug_or_id: str) -> dict | None:
@@ -128,6 +123,7 @@ async def get_problem(db: AsyncSession, *, user_id: str, slug_or_id: str) -> dic
         for test in (problem.test_cases or [])
         if not test.get("hidden")
     ]
+    runnable = problem.source == "curated" and bool(problem.test_cases)
     return {
         "id": problem.id,
         "slug": problem.slug,
@@ -144,6 +140,9 @@ async def get_problem(db: AsyncSession, *, user_id: str, slug_or_id: str) -> dic
         "starter_templates": problem.starter_templates or {},
         "samples": samples,
         "status": state.status if state else "unsolved",
+        "source": problem.source,
+        "runnable": runnable,
+        "leetcode_url": f"https://leetcode.com/problems/{problem.slug}/" if problem.source == "leetcode" and problem.slug else None,
     }
 
 

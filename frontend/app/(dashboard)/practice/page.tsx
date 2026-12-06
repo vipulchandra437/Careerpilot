@@ -24,6 +24,9 @@ interface ProblemDetail {
   companies?: string[];
   samples?: { name: string; stdin: string; expected: string }[];
   expected_time_complexity?: string | null;
+  source?: string;
+  runnable?: boolean;
+  leetcode_url?: string | null;
 }
 
 function toWorkspaceProblem(detail: ProblemDetail, milestoneId?: string | null): WorkspaceProblem {
@@ -46,6 +49,9 @@ function toWorkspaceProblem(detail: ProblemDetail, milestoneId?: string | null):
     samples: detail.samples ?? [],
     expectedTimeComplexity: detail.expected_time_complexity ?? null,
     milestoneId: milestoneId ?? null,
+    source: detail.source,
+    runnable: detail.runnable ?? true,
+    leetcodeUrl: detail.leetcode_url ?? null,
   };
 }
 
