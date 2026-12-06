@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 
 type Tab = "problems" | "dashboard" | "workspace";
 
@@ -12,24 +11,12 @@ const tabs: { id: Tab; label: string }[] = [
 ];
 
 export function StudioSwitcher({ active, problemHref }: { active: Tab; problemHref?: string }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
   // Build href for each tab
   const getHref = (tabId: Tab) => {
     if (tabId === "problems") return "/practice";
-    if (tabId === "dashboard") return undefined;
+    if (tabId === "dashboard") return "/practice?view=dashboard";
     // workspace: opens with the current problem href
     return problemHref;
-  };
-
-  const handleClick = (tabId: Tab) => {
-    if (tabId === "dashboard") {
-      router.push("/practice");
-      return;
-    }
-    const href = getHref(tabId);
-    if (href) router.push(href);
   };
 
   return (
@@ -58,7 +45,6 @@ export function StudioSwitcher({ active, problemHref }: { active: Tab; problemHr
           <Link
             key={tab.id}
             href={linkHref}
-            onClick={() => handleClick(tab.id)}
             aria-current={isActive ? "page" : undefined}
             className={cls}
           >

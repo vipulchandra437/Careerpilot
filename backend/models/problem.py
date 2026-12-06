@@ -69,8 +69,6 @@ class Problem(Base):
     solutions: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     # {"python": "starter", ...}; `starter_code` remains the default.
     starter_templates: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
-    # Curated company tags (fictional set used by the career-target wizard).
-    companies: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     # Accepted code count (how many users have solved this)
     accepted_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0

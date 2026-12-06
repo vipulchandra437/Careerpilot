@@ -1,17 +1,14 @@
-import "use client";
+"use client";
 
 import { Suspense } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
-
 import { Dashboard } from "@/components/practice/dashboard";
 import { ProblemsView } from "@/components/practice/problems-view";
 import { StudioSwitcher } from "@/components/practice/studio-switcher";
-import { Workspace } from "@/components/practice/workspace";
-import { CompanySets } from "@/components/practice/company-sets";
-import { Bookmarks } from "@/components/practice/bookmarks";
+import { Workspace, type WorkspaceProblem } from "@/components/practice/workspace";
 
 interface ProblemDetail {
   id: string;
@@ -22,152 +19,258 @@ interface ProblemDetail {
   skill: string;
   difficulty: string;
   language?: string;
-  starter_code?: string;
+  starter_code: string;
   starter_templates?: Record<string, string>;
   hints?: string[];
   companies?: string[];
   samples?: { name: string; stdin: string; expected: string }[];
   expected_time_complexity?: string | null;
+  bookmarked?: boolean;
 }
 
-interface PracticeState {
-  view: "dashboard" | "problems" | "workspace";
-  selectedProblem: { slug: string; title: string } | null;
+function toWorkspaceProblem(detail: ProblemDetail, milestoneId?: string | null): WorkspaceProblem {
+  const starters = detail.starter_templates && Object.keys(detail.starter_templates).length
+    ? detail.starter_templates
+    : { [detail.language || "python"]: detail.starter_code };
+  return {
+    id: detail.id,
+    slug: detail.slug ?? null,
+    number: detail.number ?? null,
+    title: detail.title,
+    prompt: detail.prompt,
+    skill: detail.skill,
+    difficulty: detail.difficulty,
+    starterCode: detail.starter_code,
+    starters,
+    language: detail.language || "python",
+    hints: detail.hints ?? [],
+    companies: detail.companies ?? [],
+    samples: detail.samples ?? [],
+    expectedTimeComplexity: detail.expected_time_complexity ?? null,
+    bookmarked: detail.bookmarked ?? false,
+    milestoneId: milestoneId ?? null,
+  };
 }
 
-interface StudioSwitcherProps {
-  active: "problems" | "dashboard" | "workspace";
-  problemHref?: (slug: string) => string;
-}
-
-// When opening Practice, land on Dashboard by default
-// Path: /dashboard/practice → Dashboard
-// Path: /dashboard/practice?problem={slug} → Problems view with that problem
-// Clicking a problem → Workspace view
-
-interface PracticeProps {
-  // No props needed; all state is local
-}
-
-export function PracticePage() {
-  const [view, setView] = useState<"dashboard" | "problems" | "workspace">(
-    "dashboard"
-  );
-  const [selectedProblem, setSelectedProblem] = useState<
-    { slug: string; title: string } | null
-  >(null);
+function PracticeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const problemParam = searchParams.get("problem") || "";
+  const challengeIdParam = searchParams.get("challengeId") || "";
+  const milestoneId = searchParams.get("milestoneId") || "";
+  const initRef = useRef(false);
 
-  // Extract problem slug from URL query params
-  useEffect(() => {
-    const param = searchParams.get("problem");
-    if (param) {
-      setSelectedProblem({ slug: param, title: "" });
-      setView("problems");
-    } else {
-      setView("dashboard");
-      setSelectedProblem(null);
-    }
-  }, [searchParams]);
+  const [problem, setProblem] = useState<WorkspaceProblem | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [view, setView] = useState<"problems" | "workspace" | "dashboard">("problems");
+  const viewParam = searchParams.get("view") || "";
 
-  // When problem changes, navigate to workspace
+  const authExpired = useCallback(() => {
+    localStorage.removeItem("access_token");
+    router.push("/login?reason=expired");
+  }, [router]);
+
+  // Dashboard/Workspace are views of this page, so a `?view=` link must win
+  // over the problem state; otherwise fall back to the open problem.
   useEffect(() => {
-    if (selectedProblem && view === "problems") {
-      // Navigate to workspace with problem slug
-      router.push(`/dashboard/practice?problem=${selectedProblem.slug}`);
-    } else if (!selectedProblem && view === "workspace") {
-      // Navigate back to problems list
-      router.replace("/dashboard/practice");
+    if (viewParam === "dashboard") setView("dashboard");
+    else setView(problem ? "workspace" : "problems");
+  }, [viewParam, problem]);
+
+  const [practiceStats, setPracticeStats] = useState<{
+    problemCount: number;
+    dailyStreak: number;
+    solveRate: number;
+    difficultyStats: Record<string, number>;
+    heatmap: { date: string; count: number }[];
+    dailyChallenge: {
+      id: string;
+      slug: string | null;
+      number: number | null;
+      title: string;
+      difficulty: string;
+    } | null;
+  } | null>(null);
+
+  const fetchPracticeStats = useCallback(async () => {
+    const token = localStorage.getItem("access_token");
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/challenges/practice/stats`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        authExpired();
+        return;
+      }
+      if (!res.ok) throw new Error("Failed to fetch practice stats");
+      const data = await res.json();
+      setPracticeStats(data);
+    } catch (err) {
+      console.error("Failed to fetch practice stats:", err);
     }
-  }, [selectedProblem, view, router]);
+  }, [authExpired]);
+
+  const openCurated = useCallback(async (slug: string) => {
+    setLoading(true);
+    setError("");
+    const token = localStorage.getItem("access_token");
+    try {
+      const res = await fetch(`/api/dsa/problems/${encodeURIComponent(slug)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        authExpired();
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.detail || "Could not open this problem.");
+        setProblem(null);
+        return;
+      }
+      setProblem(toWorkspaceProblem(data));
+      setView("workspace");
+    } catch {
+      setError("Network error. Please refresh the page.");
+    } finally {
+      setLoading(false);
+    }
+  }, [authExpired]);
+
+  const openRoadmapChallenge = useCallback(async (id: string) => {
+    setLoading(true);
+    setError("");
+    const token = localStorage.getItem("access_token");
+    try {
+      const res = await fetch(`/api/challenges/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        authExpired();
+        return;
+      }
+      if (res.ok) {
+        setProblem(toWorkspaceProblem(await res.json(), milestoneId));
+        setView("workspace");
+        return;
+      }
+      const skill = searchParams.get("skill") || "";
+      if (res.status !== 404 || !skill || !milestoneId) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.detail || "Could not open this practice challenge.");
+        return;
+      }
+      const genRes = await fetch("/api/challenges/generate", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          skill,
+          difficulty: "adaptive",
+          language: "python",
+          target_role_id: searchParams.get("targetRoleId") || null,
+          roadmap_milestone_id: milestoneId,
+        }),
+      });
+      const data = await genRes.json().catch(() => ({}));
+      if (!genRes.ok) {
+        setError(data.detail || "Could not generate a practice challenge.");
+        return;
+      }
+      setProblem(toWorkspaceProblem(data, milestoneId));
+      setView("workspace");
+    } catch {
+      setError("Network error. Please refresh the page.");
+    } finally {
+      setLoading(false);
+    }
+  }, [authExpired, milestoneId, searchParams]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    if (problemParam) {
+      void openCurated(problemParam);
+      return;
+    }
+    setProblem(null);
+    setError("");
+    if (challengeIdParam && !initRef.current) {
+      initRef.current = true;
+      void openRoadmapChallenge(challengeIdParam);
+    }
+    void fetchPracticeStats();
+  }, [problemParam, challengeIdParam, openCurated, openRoadmapChallenge, router, fetchPracticeStats]);
+
+  const openProblem = (slug: string) => {
+    router.push(`/practice?problem=${encodeURIComponent(slug)}`);
+    setView("problems");
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header/navigation */}
-      <nav className="border-b border-border px-4 py-3 bg-header/auto">
-        <div className="flex items-center gap-4">
-          <Link
-            className="hover:text-primary transition-colors"
-            to="/dashboard"
-          >
-            Dashboard
-          </Link>
-
-          <Link
-            className="relative after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-0 after:transition-after:width-75 after:hover:after:w-full after:data-[state=active]:after:w-full"
-            to="/dashboard/practice"
-          >
-            Practice
-          </Link>
+    <main className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+      <div className="mx-auto w-full max-w-[90rem] px-4 pb-28 pt-4 sm:px-6 lg:pb-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-[#64748B]">
+            <Link href="/practice" className="hover:text-[#0F172A]">Practice</Link>
+            <span aria-hidden="true">/</span>
+            <span className="truncate font-medium text-[#0F172A]">
+              {problem ? problem.title : "DSA Studio"}
+            </span>
+          </nav>
+          <StudioSwitcher
+            active={view as any}
+            problemHref={problem ? `/practice?problem=${encodeURIComponent(problem.slug || problem.id)}` : undefined}
+          />
         </div>
-      </nav>
 
-      {/* Main content area */}
-      <div className="p-4 md:p-6">
-        {/* Dashboard view - default */}
-        {view === "dashboard" && (
-          <section className="prose max-w-none">
-            <h1 className="text-2xl font-bold mb-6">Practice Studio</h1>
-
-            <p className="text-muted-foreground mb-4">
-              Welcome to your DSA Practice Studio. Use the sidebar to navigate
-              between Dashboard, Problems, and Workspace views.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <h3 className="font-medium">Problems</h3>
-                <p className="text-muted-foreground">
-                  Browse and solve curated DSA problems with deterministic test
-                  cases.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-medium">Dashboard</h3>
-                <p className="text-muted-foreground">
-                  Track your progress, streaks, and skill development.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-medium">Workspace</h3>
-                <p className="text-muted-foreground">
-                  Open problems in the interactive workspace with Monaco editor.
-                </p>
-              </div>
-            </div>
-          </section>
+        {error && (
+          <div role="alert" className="mb-4 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+            <AlertTriangle className="mr-2 inline h-4 w-4" />
+            {error}
+          </div>
         )}
 
-        {/* Problems view */}
-        {view === "problems" && (
-          <ProblemsView
-            onOpen={(problem) => {
-              setSelectedProblem({ slug: problem.slug, title: problem.title });
-              setView("problems"); // Stay in problems view but highlight problem
-            }}
+        {loading ? (
+          <div className="flex items-center gap-3 p-6 text-[#64748B]">
+            <Loader2 className="h-4 w-4 animate-spin" /> Opening problem...
+          </div>
+        ) : view === "dashboard" ? (
+          <Dashboard
+            problemCount={practiceStats?.problemCount ?? 0}
+            dailyStreak={practiceStats?.dailyStreak ?? 0}
+            solveRate={practiceStats?.solveRate ?? 0}
+            difficultyStats={practiceStats?.difficultyStats ?? {}}
+            heatmap={practiceStats?.heatmap ?? []}
+            dailyChallenge={practiceStats?.dailyChallenge ?? null}
           />
-        )}
-
-        {/* Workspace view */}
-        {view === "workspace" && selectedProblem && (
-          <Workspace
-            problemSlug={selectedProblem.slug}
-            onBack={() => {
-              setSelectedProblem(null);
-              setView("dashboard");
-              router.replace("/dashboard/practice");
-            }}
-          />
-        )}
-
-        {/* Fallback when view is problems but no problem selected */}
-        {view === "problems" && !selectedProblem && (
-          <p className="text-muted-foreground mt-8">
-            Select a problem from the list to open the workspace.
-          </p>
+        ) : problem ? (
+          <Workspace problem={problem} onAuthExpired={authExpired} />
+        ) : (
+          <ProblemsView onOpen={openProblem} />
         )}
       </div>
-    </div>
+    </main>
+  );
+}
+
+export default function PracticePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-8">
+          <div className="flex items-center gap-3 text-[#64748B]">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            <p>Loading practice...</p>
+          </div>
+        </main>
+      }
+    >
+      <PracticeContent />
+    </Suspense>
   );
 }

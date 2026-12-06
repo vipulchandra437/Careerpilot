@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bookmark,
   CheckCircle2,
   Clock,
   Eye,
@@ -35,6 +36,7 @@ export interface WorkspaceProblem {
   companies: string[];
   samples: WorkspaceSample[];
   expectedTimeComplexity: string | null;
+  bookmarked?: boolean;
   milestoneId?: string | null;
 }
 
@@ -98,8 +100,30 @@ export function Workspace({
   const [lastPassed, setLastPassed] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [milestoneMarked, setMilestoneMarked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(problem.bookmarked ?? false);
+  const [bookmarkSaving, setBookmarkSaving] = useState(false);
   const [solutionLoading, setSolutionLoading] = useState(false);
   const resultsRef = useRef<HTMLDivElement | null>(null);
+
+  const toggleBookmark = async () => {
+    const token = localStorage.getItem("access_token");
+    if (!token) return onAuthExpired();
+    setBookmarkSaving(true);
+    try {
+      const res = await fetch(
+        `/api/dsa/problems/${encodeURIComponent(problem.slug || problem.id)}/bookmark`,
+        { method: "POST", headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (res.status === 401) return onAuthExpired();
+      if (!res.ok) throw new Error("failed");
+      const data = await res.json();
+      setBookmarked(Boolean(data.bookmarked));
+    } catch {
+      setError("Could not update bookmark. Please try again.");
+    } finally {
+      setBookmarkSaving(false);
+    }
+  };
 
   // Results render at the bottom of the scrolling description pane; bring them
   // into view so a tap on Run visibly does something on a phone.
@@ -210,6 +234,17 @@ export function Workspace({
             {DIFFICULTY_LABEL[problem.difficulty] || problem.difficulty}
           </span>
           <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-xs text-[#475569]">{problem.skill}</span>
+          <button
+            type="button"
+            onClick={toggleBookmark}
+            disabled={bookmarkSaving}
+            aria-pressed={bookmarked}
+            aria-label={bookmarked ? "Remove bookmark" : "Bookmark problem"}
+            title={bookmarked ? "Remove bookmark" : "Bookmark problem"}
+            className="ml-auto rounded-full border border-[#E2E8F0] p-1.5 text-[#64748B] transition-colors hover:bg-[#F8FAFC] disabled:opacity-50"
+          >
+            <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-[#2563EB] text-[#2563EB]" : ""}`} />
+          </button>
         </div>
 
         <pre className="mt-4 whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#334155]">{problem.prompt}</pre>

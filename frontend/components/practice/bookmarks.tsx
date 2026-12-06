@@ -1,112 +1,89 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bookmark, LogOut, Menu, X, User } from "lucide-react";
+import Link from "next/link";
+import { Bookmark, Loader2 } from "lucide-react";
 
 interface BookmarkItem {
   id: string;
   slug: string | null;
   title: string;
   difficulty: string;
-  skill: string;
+  topics: string[];
   number: number | null;
 }
 
-export function BookmarksPage() {
+export function Bookmarks() {
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    // Load bookmarks from localStorage on mount
-    const saved = localStorage.getItem("dsa_bookmarks");
-    if (saved) {
-      setBookmarks(JSON.parse(saved));
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      window.location.href = "/login";
+      return;
     }
-  }, []);
-
-  useEffect(() => {
-    // Persist bookmarks to localStorage on change
-    localStorage.setItem("dsa_bookmarks", JSON.stringify(bookmarks));
-  }, [bookmarks]);
-
-  const toggleBookmark = (item: BookmarkItem) => {
-    setBookmarks((prev) => {
-      const idx = prev.findIndex((b) => b.id === item.id);
-      if (idx >= 0) {
-        // Remove bookmark
-        const newList = [...prev];
-        newList.splice(idx, 1);
-        return newList;
-      } else {
-        // Add bookmark
-        return [...prev, item];
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/dsa/problems?bookmarked=true", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          localStorage.removeItem("access_token");
+          window.location.href = "/login?reason=expired";
+          return;
+        }
+        if (!res.ok) throw new Error("failed");
+        const data = await res.json();
+        if (!cancelled) setBookmarks(data.problems || []);
+      } catch {
+        if (!cancelled) setError("Could not load bookmarks. Please refresh the page.");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    });
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("dsa_bookmarks");
-    window.location.href = "/login";
-  };
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-[#0F172A]">Bookmarks</h1>
-        <button
-          onClick={() => setMoreOpen(true)}
-          className="text-sm text-[#64748B] hover:text-[#0F172A] transition-colors"
-          aria-label="More options"
-        >
-          {moreOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-        </button>
-      </div>
+      <h1 className="mb-6 text-xl font-semibold text-[#0F172A]">Bookmarks</h1>
 
-      {bookmarks.length === 0 ? (
-        <p className="text-[#64748B] text-sm">
-          No bookmarked problems yet. Open a problem and click the
-          <span className="text-[#2563EB] font-medium">bookmark star</span>
-          to save it.
+      {error ? (
+        <p className="text-sm text-[#DC2626]">{error}</p>
+      ) : loading ? (
+        <div className="flex items-center gap-3 text-[#64748B]">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading bookmarks...
+        </div>
+      ) : bookmarks.length === 0 ? (
+        <p className="text-sm text-[#64748B]">
+          No bookmarked problems yet. Open a problem and click the bookmark star to save it.
         </p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {bookmarks.map((item) => (
-            <div
+            <Link
               key={item.id}
-              className={`rounded-2xl border border-[#E2E8F0] bg-white p-4 flex flex-col items-start gap-2 hover:bg-[#F8FAFC] transition-colors`}
+              href={`/practice?problem=${encodeURIComponent(item.slug || item.id)}`}
+              className="flex flex-col items-start gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 transition-colors hover:bg-[#F8FAFC]"
             >
               <div className="flex items-center gap-2">
-                <Bookmark
-                  className="h-4 w-4 text-[#2563EB]"
-                  aria-hidden="true"
-                />
+                <Bookmark className="h-4 w-4 fill-[#2563EB] text-[#2563EB]" aria-hidden="true" />
                 <span className="font-medium text-[#0F172A]">{item.title}</span>
               </div>
-              <p className="text-xs text-[#64748B]">{item.difficulty} · {item.skill}</p>
-              <p className="text-xs text-[#94A3B8]">#{item.number}</p>
-            </div>
+              <p className="text-xs text-[#64748B]">
+                {item.difficulty}
+                {item.topics.length ? ` · ${item.topics.join(", ")}` : ""}
+              </p>
+              {item.number !== null && <p className="text-xs text-[#94A3B8]">#{item.number}</p>}
+            </Link>
           ))}
-        </div>
-      )}
-
-      {/* Logout button in the footer area */}
-      {bookmarks.length > 0 && (
-        <div className="mt-6 p-4 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
-          <button
-            onClick={handleLogout}
-            className="w-full rounded-lg border border-[#EF4444] px-4 py-2 text-sm font-medium text-[#EF4444] hover:bg-[#F87171] transition-colors"
-          >
-            Log out
-          </button>
-          <p className="text-xs text-[#64748B] mt-1">
-            Your bookmarks are saved locally. They will be cleared on logout.
-          </p>
         </div>
       )}
     </main>
   );
 }
-
-// Re-export as Bookmarks for convenient importing
-export { BookmarksPage as Bookmarks };

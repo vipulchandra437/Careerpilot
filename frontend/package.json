@@ -34,8 +34,8 @@
     "source-map-js": "^1.2.2"
   },
   "devDependencies": {
-    "@reticlehq/next": "^3.10.11",
-    "@reticlehq/react": "^3.10.11",
+    "@reticlehq/next": "4.1.0",
+    "@reticlehq/react": "4.1.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

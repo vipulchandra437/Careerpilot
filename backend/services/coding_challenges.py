@@ -18,6 +18,7 @@ ever running student code in the API process (RULES.md §2).
 
 import asyncio
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import select
@@ -25,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai.orchestrator import orchestrator, LLMResponse
 from backend.config import get_settings
-from backend.models.challenge import Challenge, ChallengeAttempt, ChallengeProgress
+from backend.models.challenge import Challenge, ChallengeAttempt, ChallengeProgress, UserProblemProgress
 from backend.models.llm_usage import LLMUsageLog
 from backend.models.roadmap import RoadmapMilestone
 from backend.sandbox.executor import run_code, RunResult
@@ -409,6 +410,32 @@ async def submit_solution(
         consecutive_wrong=progress.consecutive_wrong,
     )
     db.add(attempt)
+
+    # -- 3b: keep the studio's Solved/Attempted status in sync ---------------
+    studio = (await db.execute(
+        select(UserProblemProgress).where(
+            UserProblemProgress.user_id == user_id,
+            UserProblemProgress.challenge_id == challenge.id,
+        )
+    )).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if studio is None:
+        db.add(UserProblemProgress(
+            user_id=user_id,
+            challenge_id=challenge.id,
+            status="solved" if passed else "attempted",
+            attempts_count=1,
+            last_attempted_at=now,
+            solved_at=now if passed else None,
+        ))
+    else:
+        studio.attempts_count = (studio.attempts_count or 0) + 1
+        studio.last_attempted_at = now
+        if passed and studio.status != "solved":
+            studio.status = "solved"
+            studio.solved_at = now
+        elif not passed and studio.status != "solved":
+            studio.status = "attempted"
 
     # -- 4: adaptive difficulty ----------------------------------------------
     new_diff, cc, cw = apply_adaptive_result(progress, passed)

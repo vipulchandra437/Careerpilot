@@ -44,8 +44,14 @@ class Settings(BaseSettings):
     judge0_stack_limit_kb: int = 65536
     judge0_max_processes: int = 32
     piston_enabled: bool = False
-    piston_base_url: str = "https://piston.sandbox.sh"
+    piston_base_url: str = "http://localhost:2000/api/v2"
     piston_language_ids: dict[str, int] = {"python": 0, "javascript": 1, "java": 2, "cpp": 3}
+    piston_versions: dict[str, str] = {
+        "python": "3.10.0",
+        "javascript": "18.15.0",
+        "java": "15.0.2",
+        "cpp": "10.2.0",
+    }
     piston_cpu_time_limit: int = 5
     piston_wall_time_limit: int = 10
     piston_memory_limit_mb: int = 256

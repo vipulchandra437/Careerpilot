@@ -275,62 +275,75 @@ def _render_tests(results: list[dict], tests: list[dict], elapsed_ms_total: int)
     return out
 
 
-def _run_code_piston(language: str, code: str, tests: list[dict], timeout_seconds: float | None = None) -> RunResult:
-    """Execute user code via Piston sandbox runner.
+_PISTON_FILENAMES = {"python": "main.py", "javascript": "main.js", "java": "Main.java", "cpp": "main.cpp"}
 
-    Piston (formerly RunCode) is a self-hosted execution service that supports
-    many languages via Docker.  This runner is config-driven through
-    ``piston_*`` settings in ``backend/config.py``.
+
+def _run_code_piston(language: str, code: str, tests: list[dict], timeout_seconds: float | None = None) -> RunResult:
+    """Execute user code via a self-hosted Piston sandbox (v2 API).
+
+    Piston is opt-in (``piston_enabled``); the public API is whitelist-only, so
+    ``piston_base_url`` must point at your own instance. Network/API failures
+    become ``SandboxRunError`` so the route answers 503 instead of 500.
     """
     lang = (language or "python").lower()
-    lang_id = (settings.piston_language_ids or {}).get(lang)
-    if lang_id is None:
+    if lang not in (settings.piston_language_ids or {}):
         raise SandboxRunError(f"unsupported language for Piston: {language}")
 
     base = settings.piston_base_url.rstrip("/")
-    # Piston accepts language names or numeric ids depending on version;
-    # we send the name for the hosted sandbox.
-    payload = {
-        "language": lang,
-        "version": "3",
-        "code": code,
-        "stdin": tests[0].get("stdin", "") if tests else "",
-        "compile": True,
-    }
-
+    version = (settings.piston_versions or {}).get(lang, "*")
+    filename = _PISTON_FILENAMES.get(lang, "main.txt")
     timeout = timeout_seconds or settings.piston_cpu_time_limit
-    with httpx.Client(timeout=timeout + 5.0) as client:
-        resp = client.post(f"{base}/execute/", json=payload)
-    if resp.status_code != 200:
-        raise SandboxRunError(f"Piston execution failed (HTTP {resp.status_code}): {resp.text[:300]}")
 
-    data = resp.json()
-    # Piston returns { "stdout": "...", "stderr": "...", "run_code_exit_code": N, "compile_output": "..." }
-    stdout = data.get("stdout", "") or ""
-    stderr = data.get("stderr", "") or ""
-    exit_code = data.get("run_code_exit_code", -1)
-    compile_output = data.get("compile_output", "") or ""
-
-    # Build test results from the single Piston run
     rendered = []
-    for t in tests or []:
-        t_stdout = stdout
-        t_expected = t.get("expected") or ""
-        t_stderr = stderr if not t.get("passed", True) else ""
-        t_passed = t_expected.replace("\r\n", "\n").rstrip("\n") == stdout.replace("\r\n", "\n").rstrip("\n") if stdout else False
+    for test in tests or []:
+        payload = {
+            "language": lang,
+            "version": version,
+            "files": [{"name": filename, "content": code}],
+            "stdin": test.get("stdin", ""),
+        }
+        try:
+            with httpx.Client(timeout=timeout + 5.0) as client:
+                resp = client.post(f"{base}/execute", json=payload)
+        except httpx.HTTPError as exc:
+            raise SandboxRunError(f"Piston unavailable: {exc}") from exc
+        if resp.status_code != 200:
+            raise SandboxRunError(
+                f"Piston execution failed (HTTP {resp.status_code}): {resp.text[:300]}"
+            )
+
+        run = resp.json().get("run") or {}
+        stdout = run.get("stdout", "") or ""
+        stderr = run.get("stderr", "") or ""
+        exit_code = run.get("code", -1)
+        expected = str(test.get("expected", ""))
+        passed = (
+            exit_code == 0
+            and stdout.replace("\r\n", "\n").rstrip("\n")
+            == expected.replace("\r\n", "\n").rstrip("\n")
+        )
         rendered.append(
             {
-                "name": t.get("name", ""),
-                "passed": t_passed,
+                "name": test.get("name", ""),
+                "passed": passed,
                 "timed_out": False,
                 "exit_code": exit_code,
-                "stdout": t_stdout[-4000:],
-                "expected": str(t_expected)[-4000:],
-                "stderr": t_stderr[-4000:],
-                "elapsed_ms": int(float(timeout or 5) * 1000),
+                "stdout": stdout[-4000:],
+                "expected": expected[-4000:],
+                "stderr": stderr[-4000:],
+                "elapsed_ms": int(float(timeout) * 1000),
             }
         )
-    return RunResult({"language": language, "code": code, "tests": tests or [], "timeout_seconds": timeout_seconds or settings.piston_cpu_time_limit}, {"tests": rendered})
+
+    return RunResult(
+        {
+            "language": language,
+            "code": code,
+            "tests": tests or [],
+            "timeout_seconds": timeout_seconds or settings.piston_cpu_time_limit,
+        },
+        {"tests": rendered},
+    )
 
 
 def run_code(
