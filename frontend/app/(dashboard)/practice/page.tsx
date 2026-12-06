@@ -63,7 +63,7 @@ function PracticeContent() {
   const [problem, setProblem] = useState<WorkspaceProblem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [view, setView] = useState<"problems" | "workspace" | "dashboard">("problems");
+  const [view, setView] = useState<"problems" | "workspace" | "dashboard">("dashboard");
   const viewParam = searchParams.get("view") || "";
 
   const authExpired = useCallback(() => {
@@ -75,7 +75,9 @@ function PracticeContent() {
   // over the problem state; otherwise fall back to the open problem.
   useEffect(() => {
     if (viewParam === "dashboard") setView("dashboard");
-    else setView(problem ? "workspace" : "problems");
+    else if (viewParam === "problems") setView("problems");
+    else if (viewParam === "workspace") setView("workspace");
+    else setView(problem ? "workspace" : "dashboard");
   }, [viewParam, problem]);
 
   const [practiceStats, setPracticeStats] = useState<{

@@ -13,7 +13,7 @@ const tabs: { id: Tab; label: string }[] = [
 export function StudioSwitcher({ active, problemHref }: { active: Tab; problemHref?: string }) {
   // Build href for each tab
   const getHref = (tabId: Tab) => {
-    if (tabId === "problems") return "/practice";
+    if (tabId === "problems") return "/practice?view=problems";
     if (tabId === "dashboard") return "/practice?view=dashboard";
     // workspace: opens with the current problem href
     return problemHref;
