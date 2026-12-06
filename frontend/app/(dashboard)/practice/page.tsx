@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowDown, Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { Dashboard } from "@/components/practice/dashboard";
 import { ProblemsView } from "@/components/practice/problems-view";
 import { Workspace, type WorkspaceProblem } from "@/components/practice/workspace";
@@ -208,15 +208,6 @@ function PracticeContent() {
               {problem ? problem.title : "DSA Studio"}
             </span>
           </nav>
-          {!problem && !loading && (
-            <a
-              href="#practice-questions"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8]"
-            >
-              Practice questions
-              <ArrowDown className="h-4 w-4" />
-            </a>
-          )}
         </div>
 
         {error && (
