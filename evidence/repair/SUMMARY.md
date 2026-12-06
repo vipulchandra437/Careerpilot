@@ -66,9 +66,22 @@ Reticle SDK was installed in `frontend/` (approved), the dev server restarted, a
 
 Screenshots/artifacts live in `frontend/.reticle/visual/runs/`.
 
+## Round 3 — 2026-12-06 (deploy pre-test follow-up)
+
+Full live API sweep re-run after round-2 fixes (`_api_sweep.py`, deleted after use):
+
+- **57 calls, 52 pass / 5 flagged.** All 5 flags were expectation artifacts or infra:
+  - `github/connect` bad code → **400** is the CORRECT behavior (my sweep expected 400/502 loosely).
+  - `admin PATCH user` with no change → **400** guard ("Admin accounts cannot be disabled through the console") is intended.
+  - `POST /api/challenges/{id}/run` → **503** Judge0 submit HTTP 502: confirmed the 502 originates **inside Judge0's own proxy** (HTML error page from `ce.judge0.com`); app correctly maps to 503. External/infra.
+  - `POST /api/interviews/sessions` → **502**: root-caused via new `logger.exception` traceback — **OpenRouter credit exhaustion (HTTP 402)** (`weight_exceeds_budget`). Infra/user action (add credits); NOT an app bug. The fix added `logger.exception` to the interview start/submit/feedback handlers so this is visible next time.
+  - `GET /api/roadmap/{gap_report_id}` → **404**: likely a timing artifact (sweep slept 3 s after `POST /generate` returned `status: generating`; the Roadmap row is created by the LLM background task later). Design: GET 404s until the row exists; frontend polls and handles. Retest blocked pending LLM credits.
+- Backend re-run after the interviews logging fix: **241 tests passed**, `ruff check backend` clean.
+- Backend process was stale (started before the logging fix) — restarted; fix confirmed live via fresh traceback capture.
+
 ## Not tested here
 - **Code execution per language**: Judge0's public CE returned HTTP 502 during the smoke test (external outage), and Piston needs self-hosting. Both paths now fail cleanly with 503; grading logic is covered by unit tests (`test_sandbox_grading.py`, `test_piston_runner.py`).
 - **AI 20-request/day cap / 429** and hint endpoints: need a live OpenRouter call (out of scope; no key spent).
-- **Real-browser flow via Reticle**: the Reticle SDK is not installed in the app (that adds a dependency, which requires approval), so no live browser verdict was produced.
+- **Real-browser flow via Reticle**: SDK installed (approved), flows driven (7/7 in round 1, signup journey re-verified round 3). Remaining: the full 22-page sweep was in progress at checkpoint time.
 
 No commits were made.

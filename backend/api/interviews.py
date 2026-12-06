@@ -6,6 +6,7 @@ communication feedback (generate + read back).
 """
 
 from fastapi import APIRouter, Depends, HTTPException
+import logging
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +29,7 @@ from backend.services.interviews import (
 )
 
 router = APIRouter(prefix="/interviews", tags=["mock-interviews"])
+logger = logging.getLogger(__name__)
 
 
 class StartRequest(BaseModel):
@@ -93,6 +95,7 @@ async def create_session(
     try:
         session = await start_session(db, user.id, req.type, req.target_role_id, req.domain, role_name, list(dict.fromkeys(history)))
     except Exception:
+        logger.exception("Could not start interview session for user %s", user.id)
         raise HTTPException(
             status_code=502,
             detail="Could not start the interview (LLM unavailable).",
@@ -118,6 +121,7 @@ async def answer_question(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except Exception:
+        logger.exception("Follow-up question generation failed for session %s", session_id)
         raise HTTPException(
             status_code=502,
             detail="Follow-up generation failed (LLM unavailable).",
@@ -195,6 +199,7 @@ async def create_feedback(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except Exception:
+        logger.exception("Interview feedback generation failed for session %s", session_id)
         raise HTTPException(
             status_code=502,
             detail="Could not generate feedback.",
