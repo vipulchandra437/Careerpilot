@@ -25,7 +25,6 @@ interface ProblemDetail {
   companies?: string[];
   samples?: { name: string; stdin: string; expected: string }[];
   expected_time_complexity?: string | null;
-  bookmarked?: boolean;
 }
 
 function toWorkspaceProblem(detail: ProblemDetail, milestoneId?: string | null): WorkspaceProblem {
@@ -47,7 +46,6 @@ function toWorkspaceProblem(detail: ProblemDetail, milestoneId?: string | null):
     companies: detail.companies ?? [],
     samples: detail.samples ?? [],
     expectedTimeComplexity: detail.expected_time_complexity ?? null,
-    bookmarked: detail.bookmarked ?? false,
     milestoneId: milestoneId ?? null,
   };
 }

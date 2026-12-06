@@ -13,7 +13,7 @@ from backend.models.challenge import Challenge
 from backend.sandbox.executor import RunResult
 from backend.api.challenges import practice_stats
 from backend.services.coding_challenges import submit_solution
-from backend.services.dsa import get_problem, list_problems, list_topics, toggle_bookmark
+from backend.services.dsa import get_problem, list_problems, list_topics
 
 
 @asyncio_fixture
@@ -115,11 +115,3 @@ async def test_practice_stats_returns_heatmap_and_daily_challenge(db):
     assert len(stats["heatmap"]) == 7
     assert stats["dailyChallenge"]["slug"] in {"c1", "c2"}
 
-
-@pytest.mark.asyncio
-async def test_toggle_bookmark_round_trip(db):
-    await _seed(db)
-    assert await toggle_bookmark(db, user_id="u1", slug_or_id="c1") is True
-    assert [row["id"] for row in await list_problems(db, user_id="u1", bookmarked_only=True)] == ["c1"]
-    assert await toggle_bookmark(db, user_id="u1", slug_or_id="c1") is False
-    assert await list_problems(db, user_id="u1", bookmarked_only=True) == []

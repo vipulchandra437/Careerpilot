@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Bookmark,
   CheckCircle2,
   Circle,
   CircleDot,
@@ -18,7 +17,6 @@ interface Problem {
   topics: string[];
   difficulty: string;
   status: "solved" | "attempted" | "unsolved";
-  bookmarked: boolean;
 }
 
 const DIFFICULTY_LABEL: Record<string, string> = {
@@ -94,29 +92,7 @@ export function ProblemsView({ onOpen }: { onOpen: (slug: string) => void }) {
     return () => abortRef.current?.abort();
   }, [load]);
 
-  const toggleBookmark = async (problem: Problem) => {
-    const token = localStorage.getItem("access_token");
-    if (!token) return;
-    // Optimistic toggle: the star reacts immediately, then syncs with the server.
-    setProblems((current) =>
-      current.map((item) => (item.id === problem.id ? { ...item, bookmarked: !item.bookmarked } : item)),
-    );
-    try {
-      const res = await fetch(`/api/dsa/problems/${problem.slug || problem.id}/bookmark`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("bookmark failed");
-      const data = await res.json();
-      setProblems((current) =>
-        current.map((item) => (item.id === problem.id ? { ...item, bookmarked: data.bookmarked } : item)),
-      );
-    } catch {
-      setProblems((current) =>
-        current.map((item) => (item.id === problem.id ? { ...item, bookmarked: problem.bookmarked } : item)),
-      );
-    }
-  };
+
 
   return (
     <section className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
@@ -185,13 +161,12 @@ export function ProblemsView({ onOpen }: { onOpen: (slug: string) => void }) {
         </form>
       </div>
 
-      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_2.5rem] gap-2 border-b border-[#E2E8F0] px-4 py-3 text-xs font-medium text-[#64748B] sm:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_10rem_6rem_2.5rem]">
+      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_4.5rem] gap-2 border-b border-[#E2E8F0] px-4 py-3 text-xs font-medium text-[#64748B] sm:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_10rem_6rem]">
         <span>Status</span>
         <span className="hidden sm:block">#</span>
         <span>Title</span>
         <span className="hidden sm:block">Topics</span>
         <span className="hidden text-right sm:block">Difficulty</span>
-        <span className="text-right">Save</span>
       </div>
 
       {error ? (
@@ -215,7 +190,7 @@ export function ProblemsView({ onOpen }: { onOpen: (slug: string) => void }) {
                 onOpen(problem.slug || problem.id);
               }
             }}
-            className={`grid cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_2.5rem] items-center gap-2 border-b border-[#E2E8F0] px-4 py-3 text-left last:border-b-0 hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB]/30 sm:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_10rem_6rem_2.5rem] ${
+            className={`grid cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_4.5rem] items-center gap-2 border-b border-[#E2E8F0] px-4 py-3 text-left last:border-b-0 hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB]/30 sm:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_10rem_6rem] ${
               index % 2 === 1 ? "bg-[#F8FAFC]/60" : "bg-white"
             }`}
             aria-label={`Open ${problem.title}`}
@@ -227,22 +202,6 @@ export function ProblemsView({ onOpen }: { onOpen: (slug: string) => void }) {
             <span className={`hidden text-right text-xs font-medium sm:block ${DIFFICULTY_CLASS[problem.difficulty] || "text-[#64748B]"}`}>
               {DIFFICULTY_LABEL[problem.difficulty] || problem.difficulty}
             </span>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                void toggleBookmark(problem);
-              }}
-              aria-label={problem.bookmarked ? `Remove bookmark from ${problem.title}` : `Bookmark ${problem.title}`}
-              aria-pressed={problem.bookmarked}
-              className="flex min-h-9 items-center justify-end rounded-md text-[#94A3B8] hover:text-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
-            >
-              {problem.bookmarked ? (
-                <Bookmark className="h-[18px] w-[18px] fill-[#2563EB] text-[#2563EB]" />
-              ) : (
-                <Bookmark className="h-[18px] w-[18px]" />
-              )}
-            </button>
           </div>
         ))
       )}

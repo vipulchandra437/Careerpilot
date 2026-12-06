@@ -1,4 +1,4 @@
-"""DSA Studio queries: curated problems, filters, bookmarks, progress.
+"""DSA Studio queries: curated problems, filters, and progress.
 
 Only rows from the seeded ``challenges`` table with ``source == "curated"`` are
 listed here (MEMORY D1/D2), so LLM-generated challenges never appear in the
@@ -8,7 +8,7 @@ studio. Nothing here runs user code; execution stays on the challenge routes.
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.models.challenge import Bookmark, Challenge, UserProblemProgress
+from backend.models.challenge import Challenge, UserProblemProgress
 
 DIFFICULTY_ALIASES = {
     "easy": "beginner",
@@ -32,12 +32,6 @@ async def _progress_map(db: AsyncSession, user_id: str, ids: list[str]) -> dict[
     return {row.challenge_id: row for row in rows}
 
 
-async def _bookmark_ids(db: AsyncSession, user_id: str) -> set[str]:
-    rows = (await db.execute(
-        select(Bookmark.challenge_id).where(Bookmark.user_id == user_id)
-    )).scalars().all()
-    return set(rows)
-
 
 async def list_problems(
     db: AsyncSession,
@@ -47,13 +41,12 @@ async def list_problems(
     difficulty: str | None = None,
     topic: str | None = None,
     status: str = "all",
-    bookmarked_only: bool = False,
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict]:
-    """List curated problems with filters, status and bookmark state.
+    """List curated problems with filters and status.
 
-    The bank is small, so status/bookmark filters run in Python after the base
+    The bank is small, so status filters run in Python after the base
     query; this keeps the join logic simple and still correct for pagination.
     """
     stmt = select(Challenge).where(Challenge.source == "curated")
@@ -69,16 +62,12 @@ async def list_problems(
     problems = (await db.execute(stmt)).scalars().all()
     ids = [problem.id for problem in problems]
     progress = await _progress_map(db, user_id, ids)
-    bookmarks = await _bookmark_ids(db, user_id)
 
     rows: list[dict] = []
     for problem in problems:
         state = progress.get(problem.id)
         item_status = state.status if state else "unsolved"
-        is_bookmarked = problem.id in bookmarks
         if status != "all" and item_status != status:
-            continue
-        if bookmarked_only and not is_bookmarked:
             continue
         rows.append({
             "id": problem.id,
@@ -89,7 +78,6 @@ async def list_problems(
             "difficulty": problem.difficulty,
             "companies": problem.companies or [],
             "status": item_status,
-            "bookmarked": is_bookmarked,
         })
 
     start = max(0, offset)
@@ -130,7 +118,6 @@ async def get_problem(db: AsyncSession, *, user_id: str, slug_or_id: str) -> dic
     if problem is None:
         return None
     state = (await _progress_map(db, user_id, [problem.id])).get(problem.id)
-    bookmarked = problem.id in await _bookmark_ids(db, user_id)
     # Public samples only: hidden expected output must never reach the browser.
     samples = [
         {
@@ -157,7 +144,6 @@ async def get_problem(db: AsyncSession, *, user_id: str, slug_or_id: str) -> dic
         "starter_templates": problem.starter_templates or {},
         "samples": samples,
         "status": state.status if state else "unsolved",
-        "bookmarked": bookmarked,
     }
 
 
@@ -167,21 +153,3 @@ async def get_solution(db: AsyncSession, *, slug_or_id: str, language: str) -> s
         return None
     return (problem.solutions or {}).get(language)
 
-
-async def toggle_bookmark(db: AsyncSession, *, user_id: str, slug_or_id: str) -> bool | None:
-    problem = await _find_problem(db, slug_or_id)
-    if problem is None:
-        return None
-    existing = (await db.execute(
-        select(Bookmark).where(
-            Bookmark.user_id == user_id,
-            Bookmark.challenge_id == problem.id,
-        )
-    )).scalar_one_or_none()
-    if existing is not None:
-        await db.delete(existing)
-        await db.commit()
-        return False
-    db.add(Bookmark(user_id=user_id, challenge_id=problem.id))
-    await db.commit()
-    return True
