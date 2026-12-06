@@ -4,10 +4,9 @@ import { Suspense } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, Loader2 } from "lucide-react";
 import { Dashboard } from "@/components/practice/dashboard";
 import { ProblemsView } from "@/components/practice/problems-view";
-import { StudioSwitcher } from "@/components/practice/studio-switcher";
 import { Workspace, type WorkspaceProblem } from "@/components/practice/workspace";
 
 interface ProblemDetail {
@@ -61,22 +60,11 @@ function PracticeContent() {
   const [problem, setProblem] = useState<WorkspaceProblem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [view, setView] = useState<"problems" | "workspace" | "dashboard">("dashboard");
-  const viewParam = searchParams.get("view") || "";
 
   const authExpired = useCallback(() => {
     localStorage.removeItem("access_token");
     router.push("/login?reason=expired");
   }, [router]);
-
-  // Dashboard/Workspace are views of this page, so a `?view=` link must win
-  // over the problem state; otherwise fall back to the open problem.
-  useEffect(() => {
-    if (viewParam === "dashboard") setView("dashboard");
-    else if (viewParam === "problems") setView("problems");
-    else if (viewParam === "workspace") setView("workspace");
-    else setView(problem ? "workspace" : "dashboard");
-  }, [viewParam, problem]);
 
   const [practiceStats, setPracticeStats] = useState<{
     problemCount: number;
@@ -131,7 +119,6 @@ function PracticeContent() {
         return;
       }
       setProblem(toWorkspaceProblem(data));
-      setView("workspace");
     } catch {
       setError("Network error. Please refresh the page.");
     } finally {
@@ -153,7 +140,6 @@ function PracticeContent() {
       }
       if (res.ok) {
         setProblem(toWorkspaceProblem(await res.json(), milestoneId));
-        setView("workspace");
         return;
       }
       const skill = searchParams.get("skill") || "";
@@ -179,7 +165,6 @@ function PracticeContent() {
         return;
       }
       setProblem(toWorkspaceProblem(data, milestoneId));
-      setView("workspace");
     } catch {
       setError("Network error. Please refresh the page.");
     } finally {
@@ -208,7 +193,6 @@ function PracticeContent() {
 
   const openProblem = (slug: string) => {
     router.push(`/practice?problem=${encodeURIComponent(slug)}`);
-    setView("problems");
   };
 
   return (
@@ -222,10 +206,15 @@ function PracticeContent() {
               {problem ? problem.title : "DSA Studio"}
             </span>
           </nav>
-          <StudioSwitcher
-            active={view as any}
-            problemHref={problem ? `/practice?problem=${encodeURIComponent(problem.slug || problem.id)}` : undefined}
-          />
+          {!problem && !loading && (
+            <a
+              href="#practice-questions"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8]"
+            >
+              Practice questions
+              <ArrowDown className="h-4 w-4" />
+            </a>
+          )}
         </div>
 
         {error && (
@@ -239,19 +228,26 @@ function PracticeContent() {
           <div className="flex items-center gap-3 p-6 text-[#64748B]">
             <Loader2 className="h-4 w-4 animate-spin" /> Opening problem...
           </div>
-        ) : view === "dashboard" ? (
-          <Dashboard
-            problemCount={practiceStats?.problemCount ?? 0}
-            dailyStreak={practiceStats?.dailyStreak ?? 0}
-            solveRate={practiceStats?.solveRate ?? 0}
-            difficultyStats={practiceStats?.difficultyStats ?? {}}
-            heatmap={practiceStats?.heatmap ?? []}
-            dailyChallenge={practiceStats?.dailyChallenge ?? null}
-          />
         ) : problem ? (
           <Workspace problem={problem} onAuthExpired={authExpired} />
         ) : (
-          <ProblemsView onOpen={openProblem} />
+          <>
+            <Dashboard
+              problemCount={practiceStats?.problemCount ?? 0}
+              dailyStreak={practiceStats?.dailyStreak ?? 0}
+              solveRate={practiceStats?.solveRate ?? 0}
+              difficultyStats={practiceStats?.difficultyStats ?? {}}
+              heatmap={practiceStats?.heatmap ?? []}
+              dailyChallenge={practiceStats?.dailyChallenge ?? null}
+            />
+            <div id="practice-questions" className="scroll-mt-24">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-[#0F172A]">Practice questions</h2>
+                <p className="text-sm text-[#64748B]">Pick a problem to open the workspace.</p>
+              </div>
+              <ProblemsView onOpen={openProblem} />
+            </div>
+          </>
         )}
       </div>
     </main>
