@@ -69,9 +69,11 @@ function PracticeContent() {
   const [practiceStats, setPracticeStats] = useState<{
     problemCount: number;
     dailyStreak: number;
+    contributionStreak?: number;
     solveRate: number;
     difficultyStats: Record<string, number>;
     heatmap: { date: string; count: number }[];
+    progress?: { date: string; solved: number }[];
     dailyChallenge: {
       id: string;
       slug: string | null;
@@ -235,9 +237,11 @@ function PracticeContent() {
             <Dashboard
               problemCount={practiceStats?.problemCount ?? 0}
               dailyStreak={practiceStats?.dailyStreak ?? 0}
+              contributionStreak={practiceStats?.contributionStreak ?? 0}
               solveRate={practiceStats?.solveRate ?? 0}
               difficultyStats={practiceStats?.difficultyStats ?? {}}
               heatmap={practiceStats?.heatmap ?? []}
+              progress={practiceStats?.progress ?? []}
               dailyChallenge={practiceStats?.dailyChallenge ?? null}
             />
             <div id="practice-questions" className="scroll-mt-24">

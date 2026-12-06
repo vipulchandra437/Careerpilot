@@ -183,15 +183,37 @@ async def practice_stats(
         )
     ).scalars().all()
 
-    # Last 7 days of activity (UTC) from real attempts.
+    # Activity (UTC) from real attempts for contribution graph/streak.
     today = datetime.now(timezone.utc).date()
-    days = [today - timedelta(days=offset) for offset in range(6, -1, -1)]
+    days = [today - timedelta(days=offset) for offset in range(125, -1, -1)]
     counts = {day: 0 for day in days}
+    solved_days = {day: 0 for day in days}
     for attempt in total_attempts:
         created = getattr(attempt, "created_at", None)
-        if created is not None and created.date() in counts:
-            counts[created.date()] += 1
+        if created is None:
+            continue
+        day = created.date()
+        if day in counts:
+            counts[day] += 1
+            if attempt.status == "passed":
+                solved_days[day] += 1
     heatmap = [{"date": day.isoformat(), "count": counts[day]} for day in days]
+
+    # Calendar-day contribution streak ending today (or yesterday if today empty).
+    active_days = {day for day, count in counts.items() if count > 0}
+    streak = 0
+    cursor = today if today in active_days else (today - timedelta(days=1))
+    while cursor in active_days:
+        streak += 1
+        cursor -= timedelta(days=1)
+
+    # Last 30 days progress (cumulative solved).
+    progress_days = [today - timedelta(days=offset) for offset in range(29, -1, -1)]
+    cumulative = 0
+    progress_series = []
+    for day in progress_days:
+        cumulative += solved_days.get(day, 0)
+        progress_series.append({"date": day.isoformat(), "solved": cumulative})
 
     # Deterministic problem of the day: same for every user, stable per date.
     daily_challenge = None
@@ -209,9 +231,11 @@ async def practice_stats(
         "problemCount": len(curated),
         "attempts": total,
         "dailyStreak": overall_streak,
+        "contributionStreak": streak,
         "solveRate": round(solve_rate, 2),
         "difficultyStats": difficulty_counts,
         "heatmap": heatmap,
+        "progress": progress_series,
         "dailyChallenge": daily_challenge,
     }
 

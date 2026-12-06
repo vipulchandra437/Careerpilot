@@ -112,6 +112,8 @@ async def test_practice_stats_returns_heatmap_and_daily_challenge(db):
     stats = await practice_stats(user=SimpleNamespace(id="u1"), db=db)
 
     assert stats["problemCount"] == 2
-    assert len(stats["heatmap"]) == 7
+    assert len(stats["heatmap"]) == 126
+    assert len(stats["progress"]) == 30
+    assert "contributionStreak" in stats
     assert stats["dailyChallenge"]["slug"] in {"c1", "c2"}
 
