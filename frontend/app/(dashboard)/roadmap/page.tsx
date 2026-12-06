@@ -84,10 +84,30 @@ const linkClass = "text-sm font-medium text-[#4338ca] hover:underline";
 
 // Roles stay admin-managed; these aliases only make natural queries findable.
 const roleAliases: Record<string, string[]> = {
-  "ml engineer": ["machine learning", "artificial intelligence", "ai", "deep learning"],
-  "frontend engineer": ["front end", "web development", "web"],
-  "backend engineer": ["back end", "server side"],
-  "full stack r": ["r programming", "r language"],
+  "ml engineer": ["machine learning", "ai", "artificial intelligence", "deep learning"],
+  "ai engineer": ["artificial intelligence", "llm", "genai", "generative ai"],
+  "frontend engineer": ["front end", "web development", "web", "react"],
+  "backend engineer": ["back end", "server side", "api"],
+  "full stack engineer": ["fullstack", "full stack", "web development"],
+  "data scientist": ["data science", "ml", "statistics"],
+  "data analyst": ["analytics", "bi", "business intelligence"],
+  "data engineer": ["etl", "data pipelines", "big data"],
+  "mlops engineer": ["ml ops", "machine learning operations"],
+  "devops engineer": ["dev ops", "ci cd", "platform"],
+  "cloud engineer": ["aws", "azure", "gcp", "cloud computing"],
+  "site reliability engineer": ["sre", "reliability"],
+  "cybersecurity engineer": ["security", "infosec", "cyber security", "pentesting"],
+  "mobile app developer": ["mobile", "react native", "flutter"],
+  "android developer": ["android", "kotlin", "mobile"],
+  "ios developer": ["ios", "swift", "apple", "mobile"],
+  "game developer": ["game dev", "unity", "unreal"],
+  "embedded systems engineer": ["embedded", "iot", "firmware", "hardware"],
+  "qa automation engineer": ["qa", "sdet", "testing", "test automation", "quality assurance"],
+  "blockchain developer": ["web3", "crypto", "solidity", "smart contracts"],
+  "computer vision engineer": ["cv", "image processing", "vision"],
+  "nlp engineer": ["natural language processing", "llm", "text"],
+  "database administrator": ["dba", "database admin", "sql"],
+  "software engineer": ["swe", "developer", "programmer", "dsa"],
 };
 
 const normalizeSearch = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

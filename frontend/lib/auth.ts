@@ -18,14 +18,34 @@ export function clearTokens(): void {
   localStorage.removeItem("refresh_token");
 }
 
+const RETURN_TO_KEY = "auth_return_to";
+
+function safeReturnTo(path: string | null | undefined): string | null {
+  if (!path || !path.startsWith("/") || path.startsWith("//")) return null;
+  if (path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/forgot-password")) return null;
+  return path;
+}
+
 /**
  * Drop the expired access token but KEEP the refresh token: /login?reason=expired
  * exchanges it for a fresh pair, so deleting it here forced a manual re-login
  * every 30 minutes.
  */
 export function redirectExpired(redirect: (path: string) => void): void {
-  if (typeof window !== "undefined") localStorage.removeItem("access_token");
+  if (typeof window !== "undefined") {
+    localStorage.removeItem("access_token");
+    const current = `${window.location.pathname}${window.location.search}`;
+    const safe = safeReturnTo(current);
+    if (safe) sessionStorage.setItem(RETURN_TO_KEY, safe);
+  }
   redirect("/login?reason=expired");
+}
+
+export function consumeReturnTo(): string | null {
+  if (typeof window === "undefined") return null;
+  const value = safeReturnTo(sessionStorage.getItem(RETURN_TO_KEY));
+  sessionStorage.removeItem(RETURN_TO_KEY);
+  return value;
 }
 
 /** Exchange the stored refresh token for a fresh token pair. */
@@ -38,8 +58,13 @@ export async function refreshTokens(): Promise<boolean> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      // Dead refresh token: clear it so the next expired redirect doesn't retry forever.
+      if (res.status === 401 || res.status === 403) clearTokens();
+      return false;
+    }
     const data = await res.json();
+    if (!data?.access_token || !data?.refresh_token) return false;
     localStorage.setItem("access_token", data.access_token);
     localStorage.setItem("refresh_token", data.refresh_token);
     return true;

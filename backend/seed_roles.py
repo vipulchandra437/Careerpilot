@@ -1,7 +1,8 @@
-"""Seed admin-managed target role profiles (PHASE.md Phase 2).
+﻿"""Seed admin-managed target role profiles (PHASE.md Phase 2).
 
-Idempotent: skips any role whose name already exists, so it is safe to run
-repeatedly. Run with:  python -m backend.seed_roles
+Idempotent: inserts any role whose name does not exist yet, so it is safe to run
+repeatedly and safe to call on startup (self-heal, like DSA challenges).
+Run standalone:  python -m backend.seed_roles
 """
 
 import asyncio
@@ -21,17 +22,7 @@ ROLES = [
             {"skill": "git", "weight": 0.8, "min_depth": "basic"},
             {"skill": "docker", "weight": 0.7, "min_depth": "basic"},
             {"skill": "databases", "weight": 0.8, "min_depth": "working"},
-        ],
-    },
-    {
-        "name": "ML Engineer",
-        "required_skills": [
-            {"skill": "python", "weight": 1.0, "min_depth": "working"},
-            {"skill": "machine learning", "weight": 1.0, "min_depth": "working"},
-            {"skill": "pandas", "weight": 0.8, "min_depth": "working"},
-            {"skill": "numpy", "weight": 0.8, "min_depth": "working"},
-            {"skill": "scikit-learn", "weight": 0.7, "min_depth": "basic"},
-            {"skill": "sql", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "data structures", "weight": 0.8, "min_depth": "working"},
         ],
     },
     {
@@ -43,6 +34,7 @@ ROLES = [
             {"skill": "css", "weight": 0.8, "min_depth": "working"},
             {"skill": "typescript", "weight": 0.7, "min_depth": "basic"},
             {"skill": "git", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "rest api", "weight": 0.6, "min_depth": "basic"},
         ],
     },
     {
@@ -57,26 +49,275 @@ ROLES = [
             {"skill": "docker", "weight": 0.5, "min_depth": "basic"},
         ],
     },
+    {
+        "name": "Data Scientist",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "sql", "weight": 0.9, "min_depth": "working"},
+            {"skill": "machine learning", "weight": 1.0, "min_depth": "working"},
+            {"skill": "pandas", "weight": 0.9, "min_depth": "working"},
+            {"skill": "numpy", "weight": 0.8, "min_depth": "working"},
+            {"skill": "statistics", "weight": 0.8, "min_depth": "working"},
+            {"skill": "data visualization", "weight": 0.7, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Data Analyst",
+        "required_skills": [
+            {"skill": "sql", "weight": 1.0, "min_depth": "working"},
+            {"skill": "excel", "weight": 0.8, "min_depth": "working"},
+            {"skill": "data visualization", "weight": 1.0, "min_depth": "working"},
+            {"skill": "python", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "statistics", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "pandas", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Data Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "sql", "weight": 1.0, "min_depth": "working"},
+            {"skill": "databases", "weight": 1.0, "min_depth": "working"},
+            {"skill": "data pipelines", "weight": 0.9, "min_depth": "working"},
+            {"skill": "docker", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "cloud", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "ML Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "machine learning", "weight": 1.0, "min_depth": "working"},
+            {"skill": "pandas", "weight": 0.8, "min_depth": "working"},
+            {"skill": "numpy", "weight": 0.8, "min_depth": "working"},
+            {"skill": "scikit-learn", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "sql", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "deep learning", "weight": 0.7, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "AI Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "machine learning", "weight": 1.0, "min_depth": "working"},
+            {"skill": "deep learning", "weight": 0.9, "min_depth": "working"},
+            {"skill": "pytorch", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "nlp", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "rest api", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "MLOps Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "machine learning", "weight": 0.8, "min_depth": "basic"},
+            {"skill": "docker", "weight": 1.0, "min_depth": "working"},
+            {"skill": "ci/cd", "weight": 0.9, "min_depth": "working"},
+            {"skill": "cloud", "weight": 0.9, "min_depth": "working"},
+            {"skill": "kubernetes", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.8, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "DevOps Engineer",
+        "required_skills": [
+            {"skill": "linux", "weight": 1.0, "min_depth": "working"},
+            {"skill": "docker", "weight": 1.0, "min_depth": "working"},
+            {"skill": "ci/cd", "weight": 1.0, "min_depth": "working"},
+            {"skill": "cloud", "weight": 0.9, "min_depth": "working"},
+            {"skill": "kubernetes", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.8, "min_depth": "basic"},
+            {"skill": "python", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Cloud Engineer",
+        "required_skills": [
+            {"skill": "cloud", "weight": 1.0, "min_depth": "working"},
+            {"skill": "linux", "weight": 0.9, "min_depth": "working"},
+            {"skill": "networking", "weight": 0.8, "min_depth": "working"},
+            {"skill": "docker", "weight": 0.8, "min_depth": "basic"},
+            {"skill": "ci/cd", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "security", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "python", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Site Reliability Engineer",
+        "required_skills": [
+            {"skill": "linux", "weight": 1.0, "min_depth": "working"},
+            {"skill": "cloud", "weight": 0.9, "min_depth": "working"},
+            {"skill": "docker", "weight": 0.8, "min_depth": "working"},
+            {"skill": "kubernetes", "weight": 0.8, "min_depth": "basic"},
+            {"skill": "monitoring", "weight": 0.8, "min_depth": "working"},
+            {"skill": "python", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "ci/cd", "weight": 0.7, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Cybersecurity Engineer",
+        "required_skills": [
+            {"skill": "networking", "weight": 1.0, "min_depth": "working"},
+            {"skill": "linux", "weight": 0.9, "min_depth": "working"},
+            {"skill": "security", "weight": 1.0, "min_depth": "working"},
+            {"skill": "python", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "cryptography", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "web security", "weight": 0.8, "min_depth": "working"},
+        ],
+    },
+    {
+        "name": "Mobile App Developer",
+        "required_skills": [
+            {"skill": "javascript", "weight": 0.8, "min_depth": "working"},
+            {"skill": "react native", "weight": 0.8, "min_depth": "working"},
+            {"skill": "mobile development", "weight": 1.0, "min_depth": "working"},
+            {"skill": "rest api", "weight": 0.8, "min_depth": "working"},
+            {"skill": "git", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "ui design", "weight": 0.5, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Android Developer",
+        "required_skills": [
+            {"skill": "kotlin", "weight": 1.0, "min_depth": "working"},
+            {"skill": "java", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "android", "weight": 1.0, "min_depth": "working"},
+            {"skill": "rest api", "weight": 0.8, "min_depth": "working"},
+            {"skill": "sql", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.7, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "iOS Developer",
+        "required_skills": [
+            {"skill": "swift", "weight": 1.0, "min_depth": "working"},
+            {"skill": "ios", "weight": 1.0, "min_depth": "working"},
+            {"skill": "rest api", "weight": 0.8, "min_depth": "working"},
+            {"skill": "ui design", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "xcode", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Game Developer",
+        "required_skills": [
+            {"skill": "c++", "weight": 0.9, "min_depth": "working"},
+            {"skill": "c#", "weight": 0.8, "min_depth": "working"},
+            {"skill": "game development", "weight": 1.0, "min_depth": "working"},
+            {"skill": "data structures", "weight": 0.8, "min_depth": "working"},
+            {"skill": "unity", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Embedded Systems Engineer",
+        "required_skills": [
+            {"skill": "c", "weight": 1.0, "min_depth": "working"},
+            {"skill": "c++", "weight": 0.9, "min_depth": "working"},
+            {"skill": "embedded systems", "weight": 1.0, "min_depth": "working"},
+            {"skill": "microcontrollers", "weight": 0.8, "min_depth": "working"},
+            {"skill": "linux", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "QA / Automation Engineer",
+        "required_skills": [
+            {"skill": "testing", "weight": 1.0, "min_depth": "working"},
+            {"skill": "python", "weight": 0.8, "min_depth": "working"},
+            {"skill": "selenium", "weight": 0.8, "min_depth": "basic"},
+            {"skill": "api testing", "weight": 0.8, "min_depth": "working"},
+            {"skill": "sql", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "ci/cd", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Blockchain Developer",
+        "required_skills": [
+            {"skill": "javascript", "weight": 0.8, "min_depth": "working"},
+            {"skill": "solidity", "weight": 1.0, "min_depth": "working"},
+            {"skill": "blockchain", "weight": 1.0, "min_depth": "working"},
+            {"skill": "smart contracts", "weight": 0.9, "min_depth": "working"},
+            {"skill": "cryptography", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "git", "weight": 0.7, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Computer Vision Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "machine learning", "weight": 0.9, "min_depth": "working"},
+            {"skill": "computer vision", "weight": 1.0, "min_depth": "working"},
+            {"skill": "opencv", "weight": 0.8, "min_depth": "working"},
+            {"skill": "deep learning", "weight": 0.8, "min_depth": "working"},
+            {"skill": "numpy", "weight": 0.7, "min_depth": "working"},
+        ],
+    },
+    {
+        "name": "NLP Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 1.0, "min_depth": "working"},
+            {"skill": "machine learning", "weight": 0.9, "min_depth": "working"},
+            {"skill": "nlp", "weight": 1.0, "min_depth": "working"},
+            {"skill": "deep learning", "weight": 0.8, "min_depth": "working"},
+            {"skill": "pytorch", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "sql", "weight": 0.5, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Database Administrator",
+        "required_skills": [
+            {"skill": "sql", "weight": 1.0, "min_depth": "working"},
+            {"skill": "databases", "weight": 1.0, "min_depth": "working"},
+            {"skill": "linux", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "python", "weight": 0.5, "min_depth": "basic"},
+            {"skill": "backup and recovery", "weight": 0.8, "min_depth": "working"},
+            {"skill": "security", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
+    {
+        "name": "Software Engineer",
+        "required_skills": [
+            {"skill": "python", "weight": 0.8, "min_depth": "working"},
+            {"skill": "data structures", "weight": 1.0, "min_depth": "working"},
+            {"skill": "algorithms", "weight": 1.0, "min_depth": "working"},
+            {"skill": "git", "weight": 0.8, "min_depth": "basic"},
+            {"skill": "sql", "weight": 0.7, "min_depth": "basic"},
+            {"skill": "rest api", "weight": 0.6, "min_depth": "basic"},
+            {"skill": "testing", "weight": 0.6, "min_depth": "basic"},
+        ],
+    },
 ]
 
 
-async def main() -> None:
-    # Ensure tables exist (this script can run standalone, before `main.py` boots).
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
+async def ensure_target_roles() -> int:
+    """Insert any missing target roles. Returns number of roles added."""
     async with async_session() as db:
+        existing = {
+            r for r in (await db.execute(select(TargetRoleProfile.name))).scalars().all()
+        }
+        added = 0
         for spec in ROLES:
-            existing = await db.execute(
-                select(TargetRoleProfile).where(TargetRoleProfile.name == spec["name"])
-            )
-            if existing.scalar_one_or_none():
-                print(f"skip   {spec['name']} (already exists)")
+            if spec["name"] in existing:
                 continue
             db.add(TargetRoleProfile(name=spec["name"], required_skills=spec["required_skills"]))
-            print(f"seeded {spec['name']}")
-        await db.commit()
-    await engine.dispose()
+            added += 1
+        if added:
+            await db.commit()
+    return added
+
+
+async def main() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    added = await ensure_target_roles()
+    if added == 0:
+        print("all roles already present")
+    else:
+        print(f"added {added} role(s)")
 
 
 if __name__ == "__main__":

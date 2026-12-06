@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff, AlertTriangle } from "lucide-react";
-import { decodeToken, getAccessToken, getRefreshToken, refreshTokens } from "@/lib/auth";
+import { consumeReturnTo, decodeToken, getAccessToken, getRefreshToken, refreshTokens } from "@/lib/auth";
 
 function LoginContent() {
   const router = useRouter();
@@ -13,18 +13,29 @@ function LoginContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(reason === "expired" ? "Your session expired. Please log in again." : "");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [restoring, setRestoring] = useState(reason === "expired" && !!getRefreshToken());
 
   // 401 handlers send users here with reason=expired. A valid refresh token
   // should restore the session instead of forcing a manual re-login.
   useEffect(() => {
-    if (reason !== "expired" || !getRefreshToken()) return;
+    if (reason !== "expired") return;
+    if (!getRefreshToken()) {
+      setError("Your session expired. Please log in again.");
+      return;
+    }
     let cancelled = false;
     void refreshTokens().then((ok) => {
-      if (cancelled || !ok) return;
+      if (cancelled) return;
+      if (!ok) {
+        setRestoring(false);
+        setError("Your session expired. Please log in again.");
+        return;
+      }
       const role = decodeToken<{ role?: string }>(getAccessToken() || "")?.role;
-      router.replace(role === "admin" ? "/admin" : "/dashboard");
+      const fallback = role === "admin" ? "/admin" : "/dashboard";
+      router.replace(consumeReturnTo() || fallback);
     });
     return () => {
       cancelled = true;
@@ -60,7 +71,8 @@ function LoginContent() {
       localStorage.setItem("refresh_token", data.refresh_token);
       // Route admins to the console, everyone else to the student dashboard.
       const payload = decodeToken<{ role?: string }>(data.access_token);
-      router.push(payload?.role === "admin" ? "/admin" : "/dashboard");
+      const fallback = payload?.role === "admin" ? "/admin" : "/dashboard";
+      router.push(consumeReturnTo() || fallback);
     } catch {
       setError("Network error. Please check your connection and try again.");
     } finally {
@@ -92,6 +104,12 @@ function LoginContent() {
             </p>
           </div>
 
+          {restoring && !error && (
+            <div className="mb-6 flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-700">
+              <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
+              <p>Restoring your session...</p>
+            </div>
+          )}
           {error && (
             <div className="alert alert-error mb-6 animate-fade-in">
               <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -163,7 +181,7 @@ className="input !px-10 focus-ring disabled:pointer-events-none"
             {/* Submit button */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || restoring}
               className="btn-primary focus-ring w-full !py-3 disabled:pointer-events-none disabled:opacity-70"
             >
               {loading ? (

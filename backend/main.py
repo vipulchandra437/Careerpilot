@@ -149,6 +149,13 @@ async def lifespan(app: FastAPI):
                     logger.info("Seeded %s built-in DSA challenges", added)
             except Exception:
                 logger.exception("Could not seed built-in DSA challenges")
+            try:
+                from backend.seed_roles import ensure_target_roles
+                added_roles = await ensure_target_roles()
+                if added_roles:
+                    logger.info("Seeded %s target roles", added_roles)
+            except Exception:
+                logger.exception("Could not seed target roles")
             _db_ready = True
         except Exception as e:
             # Hard-fail: never start the API without a working database. Starting
