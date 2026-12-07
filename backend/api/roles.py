@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.database import get_db
 from backend.models.target_role import TargetRoleProfile
 from backend.api.dependencies import require_admin
+from backend import cache
 
 router = APIRouter(prefix="/admin/roles", tags=["admin-roles"])
 
@@ -89,6 +90,7 @@ async def create_role(
     db.add(role)
     await db.commit()
     await db.refresh(role)
+    cache.delete('gap:roles')
     return _to_response(role)
 
 
@@ -110,6 +112,7 @@ async def update_role(
     role.updated_by = str(user.id)
     await db.commit()
     await db.refresh(role)
+    cache.delete('gap:roles')
     return _to_response(role)
 
 
@@ -125,3 +128,4 @@ async def delete_role(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target role not found")
     await db.delete(role)
     await db.commit()
+    cache.delete('gap:roles')

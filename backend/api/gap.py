@@ -13,6 +13,7 @@ from backend.models.gap import GapReport
 from backend.api.dependencies import get_current_user
 from backend.services.profile_merge import compute_merge
 from backend.services.gap_engine import run_gap_analysis
+from backend import cache
 
 router = APIRouter(prefix="/gap", tags=["gap-analysis"])
 
@@ -41,8 +42,13 @@ async def list_target_roles(
     db: AsyncSession = Depends(get_db),
 ):
     """Public (student) list of target roles available for analysis."""
+    cached, ok = cache.get("gap:roles")
+    if ok:
+        return cached
     result = await db.execute(select(TargetRoleProfile).order_by(TargetRoleProfile.name))
-    return [RoleOption(id=uuid.UUID(r.id), name=r.name) for r in result.scalars().all()]
+    roles = [RoleOption(id=uuid.UUID(r.id), name=r.name) for r in result.scalars().all()]
+    cache.set("gap:roles", roles, ttl_seconds=300)
+    return roles
 
 
 @router.post("/analyze", response_model=GapResponse)
