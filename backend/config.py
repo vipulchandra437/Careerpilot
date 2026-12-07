@@ -65,7 +65,17 @@ class Settings(BaseSettings):
     next_public_api_url: str = "http://localhost:3000"
 
     @model_validator(mode="after")
-    def validate_production_secrets(self):
+    def validate_runtime_env(self):
+        # Always validate basic config shape (startup fails fast on broken config).
+        if not self.database_url:
+            raise ValueError("DATABASE_URL must be set")
+        if not self.jwt_secret_key:
+            raise ValueError("JWT_SECRET_KEY must be set")
+        if self.jwt_access_token_expire_minutes <= 0:
+            raise ValueError("JWT_ACCESS_TOKEN_EXPIRE_MINUTES must be > 0")
+        if self.jwt_refresh_token_expire_days <= 0:
+            raise ValueError("JWT_REFRESH_TOKEN_EXPIRE_DAYS must be > 0")
+
         # Vercel sets VERCEL_ENV=production. Check core secrets there even though
         # ENVIRONMENT=production stays off until the HTTPS S3 endpoint and
         # self-hosted Judge0 are available (MEMORY.md P8-2).
@@ -73,14 +83,18 @@ class Settings(BaseSettings):
         if not deployed:
             return self
 
-        if not self.jwt_secret_key or self.jwt_secret_key == "replace-with-a-random-secret":
+        if self.jwt_secret_key == "replace-with-a-random-secret":
             raise ValueError("JWT_SECRET_KEY must be set to a unique secret in production")
         if not self.github_token_encryption_key:
             raise ValueError("GITHUB_TOKEN_ENCRYPTION_KEY must be set in production")
+        if self.github_token_encryption_key == "replace-with-a-random-long-key":
+            raise ValueError("GITHUB_TOKEN_ENCRYPTION_KEY must be replaced in production")
         if self.database_url.startswith("sqlite"):
             raise ValueError("DATABASE_URL must not use SQLite in production")
-        if self.openrouter_api_key == "":
+        if not self.openrouter_api_key:
             raise ValueError("OPENROUTER_API_KEY must be set in production")
+        if self.openrouter_api_key == "sk-or-replace-with-your-key":
+            raise ValueError("OPENROUTER_API_KEY must be replaced in production")
 
         # Full infrastructure checks require the S3/Judge0 prerequisites above.
         if self.environment.lower() == "production":
