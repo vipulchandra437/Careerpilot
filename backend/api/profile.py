@@ -545,3 +545,66 @@ async def resume_build_export(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{safe}.pdf"'},
     )
+
+
+@router.get("/export")
+async def export_my_data(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Export current user's data (data portability)."""
+    snapshot_result = await db.execute(select(ProfileSnapshot).where(ProfileSnapshot.user_id == user.id))
+    snapshot = snapshot_result.scalar_one_or_none()
+    github_result = await db.execute(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
+    github = github_result.scalar_one_or_none()
+    return {
+        "user": {"id": str(user.id), "email": user.email, "role": user.role.value, "created_at": user.created_at.isoformat() if user.created_at else None},
+        "profile_snapshot": {
+            "resume_data": snapshot.resume_data if snapshot else None,
+            "github_data": snapshot.github_data if snapshot else None,
+            "linkedin_data": snapshot.linkedin_data if snapshot else None,
+            "computed_at": snapshot.computed_at.isoformat() if snapshot and snapshot.computed_at else None,
+        } if snapshot else None,
+        "github_connection": {"github_username": github.github_username} if github else None,
+    }
+
+
+@router.delete("/account")
+async def delete_my_account(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete account PII and revoke access (right to erasure)."""
+    from backend.models.mentor import MentorMessage, MentorConversation
+    from backend.models.github import GitHubConnection as _GitHubConnection
+    from backend.models.challenge import ChallengeAttempt, ChallengeBookmark, ChallengeProgress
+    from backend.models.roadmap import Roadmap
+
+    # remove profile assets
+    snap_result = await db.execute(select(ProfileSnapshot).where(ProfileSnapshot.user_id == user.id))
+    snap = snap_result.scalar_one_or_none()
+    if snap:
+        for key in [snap.avatar_key, getattr(snap, "resume_file_key", None)]:
+            if key:
+                try:
+                    await delete_s3_file(uuid.UUID(user.id), key)
+                except Exception:
+                    pass
+        await db.delete(snap)
+
+    gh_result = await db.execute(select(_GitHubConnection).where(_GitHubConnection.user_id == user.id))
+    gh = gh_result.scalar_one_or_none()
+    if gh:
+        await db.delete(gh)
+
+    for model in [MentorMessage, MentorConversation, ChallengeAttempt, ChallengeBookmark, ChallengeProgress, Roadmap]:
+        rows = (await db.execute(select(model).where(model.user_id == user.id))).scalars().all()
+        for row in rows:
+            await db.delete(row)
+
+    user.is_active = False
+    user.token_version = (user.token_version or 0) + 1
+    user.email = f"deleted-{user.id}@deleted.local"
+    user.password_hash = None
+    await db.commit()
+    return {"status": "deleted"}
