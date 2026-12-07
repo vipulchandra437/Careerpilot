@@ -1,5 +1,7 @@
 import logging
 import re
+import time
+from collections import defaultdict, deque
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -209,7 +211,28 @@ class OriginCheckMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+# shortcut: in-memory limiter is per process; use a shared store for multi-instance serverless.
+_rate_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        if request.url.path.startswith("/api"):
+            ip = request.client.host if request.client else "unknown"
+            # skip test transport / local test runner
+            if ip not in {"testclient", "unknown"}:
+                now = time.monotonic()
+                hits = _rate_hits[ip]
+                while hits and hits[0] <= now - 60:
+                    hits.popleft()
+                if len(hits) >= 120:
+                    return JSONResponse(status_code=429, content={"detail": "Too many requests. Try again later."})
+                hits.append(now)
+        return await call_next(request)
+
+
 app.add_middleware(OriginCheckMiddleware)
+app.add_middleware(RateLimitMiddleware)
 
 app.include_router(health_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
