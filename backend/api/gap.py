@@ -45,10 +45,14 @@ async def list_target_roles(
     cached, ok = cache.get("gap:roles")
     if ok:
         return cached
-    result = await db.execute(select(TargetRoleProfile).order_by(TargetRoleProfile.name))
-    roles = [RoleOption(id=uuid.UUID(r.id), name=r.name) for r in result.scalars().all()]
-    cache.set("gap:roles", roles, ttl_seconds=300)
-    return roles
+    with cache.locked("gap:roles"):
+        cached, ok = cache.get("gap:roles")
+        if ok:
+            return cached
+        result = await db.execute(select(TargetRoleProfile).order_by(TargetRoleProfile.name))
+        roles = [RoleOption(id=uuid.UUID(r.id), name=r.name) for r in result.scalars().all()]
+        cache.set("gap:roles", roles, ttl_seconds=300)
+        return roles
 
 
 @router.post("/analyze", response_model=GapResponse)
