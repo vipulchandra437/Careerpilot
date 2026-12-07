@@ -1,4 +1,4 @@
-import json
+﻿import json
 import uuid
 from collections import OrderedDict
 from datetime import datetime, timezone
@@ -555,7 +555,8 @@ async def export_my_data(
     """Export current user's data (data portability)."""
     snapshot_result = await db.execute(select(ProfileSnapshot).where(ProfileSnapshot.user_id == user.id))
     snapshot = snapshot_result.scalar_one_or_none()
-    github_result = await db.execute(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
+    from backend.models.github import GitHubToken as _GitHubToken
+    github_result = await db.execute(select(_GitHubToken).where(_GitHubToken.user_id == user.id))
     github = github_result.scalar_one_or_none()
     return {
         "user": {"id": str(user.id), "email": user.email, "role": user.role.value, "created_at": user.created_at.isoformat() if user.created_at else None},
@@ -576,8 +577,7 @@ async def delete_my_account(
 ):
     """Delete account PII and revoke access (right to erasure)."""
     from backend.models.mentor import MentorMessage, MentorConversation
-    from backend.models.github import GitHubConnection as _GitHubConnection
-    from backend.models.challenge import ChallengeAttempt, ChallengeBookmark, ChallengeProgress
+    from backend.models.github import GitHubToken as _GitHubToken
     from backend.models.roadmap import Roadmap
 
     # remove profile assets
@@ -592,12 +592,12 @@ async def delete_my_account(
                     pass
         await db.delete(snap)
 
-    gh_result = await db.execute(select(_GitHubConnection).where(_GitHubConnection.user_id == user.id))
+    gh_result = await db.execute(select(_GitHubToken).where(_GitHubToken.user_id == user.id))
     gh = gh_result.scalar_one_or_none()
     if gh:
         await db.delete(gh)
 
-    for model in [MentorMessage, MentorConversation, ChallengeAttempt, ChallengeBookmark, ChallengeProgress, Roadmap]:
+    for model in [MentorMessage, MentorConversation, Roadmap]:
         rows = (await db.execute(select(model).where(model.user_id == user.id))).scalars().all()
         for row in rows:
             await db.delete(row)
@@ -608,3 +608,5 @@ async def delete_my_account(
     user.password_hash = None
     await db.commit()
     return {"status": "deleted"}
+
+
