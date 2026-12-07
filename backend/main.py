@@ -2,8 +2,12 @@ import logging
 import re
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from contextlib import asynccontextmanager
+
+from backend.config import get_settings
 
 from backend.api.health import router as health_router
 from backend.api.auth import router as auth_router
@@ -178,6 +182,34 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+_settings = get_settings()
+_allowed_origins = [o.strip() for o in _settings.cors_origins.split(",") if o.strip()]
+
+# CORS: explicit allowlist (no wildcard+credentials). Browser API calls are
+# same-origin via Next.js proxy in prod, but this makes cross-origin policy clear.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+class OriginCheckMiddleware(BaseHTTPMiddleware):
+    # CSRF defense-in-depth: auth uses Bearer tokens (not cookies), so classic
+    # CSRF is not applicable. This additionally blocks cross-origin browser
+    # mutations when an Origin header is present.
+    async def dispatch(self, request: Request, call_next):
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            origin = request.headers.get("origin")
+            if origin and origin not in _allowed_origins:
+                return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+        return await call_next(request)
+
+
+app.add_middleware(OriginCheckMiddleware)
 
 app.include_router(health_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")

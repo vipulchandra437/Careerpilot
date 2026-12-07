@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     llm_daily_call_limit: int = 200
 
     next_public_api_url: str = "http://localhost:3000"
+    # Comma-separated origins allowed by CORS / CSRF origin checks.
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://careerpilot-sage-ten.vercel.app"
 
     @model_validator(mode="after")
     def validate_runtime_env(self):

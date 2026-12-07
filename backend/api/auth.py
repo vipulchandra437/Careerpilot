@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.database import get_db
 from backend.models.user import User
 from backend.auth import hash_password, verify_password, create_access_token, create_refresh_token, decode_token, token_version_matches
+from backend.api.dependencies import get_current_user
 
 logger = logging.getLogger(__name__)
 
@@ -147,3 +148,11 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
         access_token=create_access_token(str(user.id), user.role.value, user.token_version),
         refresh_token=create_refresh_token(str(user.id), user.token_version),
     )
+
+
+@router.post("/logout")
+async def logout(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Revoke current tokens by bumping token_version (server-side logout)."""
+    user.token_version = (user.token_version or 0) + 1
+    await db.commit()
+    return {"status": "ok"}
