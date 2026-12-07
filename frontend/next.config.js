@@ -1,6 +1,7 @@
 const { withReticle } = require('@reticlehq/next');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: { formats: ["image/avif", "image/webp"] },
   async rewrites() {
     return [
       {
