@@ -222,7 +222,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             # skip test transport / local test runner
             if ip not in {"testclient", "unknown"}:
                 now = time.monotonic()
-                hits = _rate_hits[ip]
+                hits = _rate_hits.setdefault(ip, deque())
                 while hits and hits[0] <= now - 60:
                     hits.popleft()
                 if len(hits) >= 120:
@@ -237,6 +237,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+        # API responses carry user data; never let intermediaries cache them.
+        if request.url.path.startswith("/api"):
+            response.headers.setdefault("Cache-Control", "no-store")
         # Avoid exposing server implementation details.
         if "server" in response.headers:
             del response.headers["server"]

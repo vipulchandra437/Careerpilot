@@ -90,7 +90,7 @@ async def _next_question(
         .replace("{type}", session.type)
         .replace("{target_role}", target_role_name)
         .replace("{domain}", session.domain or "the selected CS domain")
-        .replace("{weak_topics}", ", ".join(prompt_topic(t) for t in (weak_topics or [])) or "none recorded")
+        .replace("{weak_topics}", ", ".join(weak_topics or []) or "none recorded")
         .replace("{transcript}", build_transcript(turns) or "(empty transcript)")
     )
     resp = await orchestrator.call_llm(
@@ -215,10 +215,9 @@ async def submit_answer(
             session.target_role_name or "the user's target role",
         )
     except Exception:
-        # Persist the answer and continue without a follow-up; raising here makes
-        # the client retry and duplicate the student turn after a 502.
+        # Never lose the student's answer: persist what exists, surface the error.
         await db.commit()
-        return session, None
+        raise
 
     db.add(
         InterviewTurn(
@@ -448,6 +447,7 @@ def _deterministic_feedback(
                     "comment": "Solid answer — strengthen it by naming the specific mechanism or trade-off you chose.",
                 }
             )
+    total = len(students)
     structure_notes = (
         f"{len(students)} student turns analyzed. "
         + (
@@ -492,19 +492,7 @@ async def _link_weak_topics_to_roadmap(
     session: InterviewSession,
     weak_topics: list,
 ) -> list[dict]:
-    """Closed-loop wiring (PRD §6.4): turn evolved weak topics into roadmap
-    actions the student can actually do.
-
-    For each DISTINCT weak topic, find the user's latest roadmap and append a
-    RoadmapMilestone whose action is a coding challenge for that topic. The
-    challenge is pre-generated best-effort (never propagates an LLM failure —
-    a failed generation just yields a plain 'practice this skill' action that
-    the practice module regenerates on demand). If the user has no roadmap yet
-    (no gap analysis), nothing is persisted and the topics are returned as
-    un-docked recommendations, so the report still surfaces them.
-
-    Returns the list of created/derived actions for the feedback payload.
-    """
+    """Turn distinct interview weak topics into actionable roadmap items."""
     if not weak_topics:
         return []
 
@@ -521,7 +509,6 @@ async def _link_weak_topics_to_roadmap(
     if not distinct:
         return []
 
-    # Latest roadmap owned by this user (across their gap reports).
     latest = (
         await db.execute(
             select(Roadmap)
@@ -532,7 +519,6 @@ async def _link_weak_topics_to_roadmap(
         )
     ).scalars().first()
 
-    # Already-covered topics on that roadmap -> don't stack duplicates.
     existing: set[str] = set()
     if latest is not None:
         rows = (
@@ -543,9 +529,9 @@ async def _link_weak_topics_to_roadmap(
             )
         ).scalars().all()
         existing = {
-            (m.linked_gap_skill or "").strip().lower()
-            for m in rows
-            if m.linked_gap_skill
+            (milestone.linked_gap_skill or "").strip().lower()
+            for milestone in rows
+            if milestone.linked_gap_skill
         }
 
     actions: list[dict] = []
@@ -580,7 +566,7 @@ async def _link_weak_topics_to_roadmap(
                 if challenge is not None:
                     challenge_id = challenge.id
             except Exception:
-                challenge_id = None  # never block feedback on challenge gen
+                challenge_id = None
 
         milestone_id: str | None = None
         if latest is not None:
@@ -615,7 +601,6 @@ async def _link_weak_topics_to_roadmap(
 
 
 def _safe_score(value, default: int = 3) -> int:
-    """LLM JSON scores are untrusted; never let a bad value discard all feedback."""
     try:
         return int(value)
     except (TypeError, ValueError):
@@ -623,7 +608,6 @@ def _safe_score(value, default: int = 3) -> int:
 
 
 def _validate_question_scores(values, student_by_id: dict[str, str]) -> list[dict]:
-    """Drop fabricated turn IDs so every score links to a real student answer."""
     if not isinstance(values, list):
         return []
     out = []
@@ -716,6 +700,7 @@ async def generate_feedback(
         weaknesses=data.get("weaknesses", []),
         question_scores=data.get("question_scores", []),
         weak_topics=data.get("weak_topics", []),
+        remedial_actions=[],
         structure_notes=data["structure_notes"],
         conciseness_notes=data["conciseness_notes"],
         referenced_turn_ids=sorted({i["turn_id"] for i in data["items"]}),
@@ -723,7 +708,6 @@ async def generate_feedback(
     )
     db.add(feedback)
     weak_topics = data.get("weak_topics", [])
-    # Regenerating feedback replaces its weak topics instead of stacking them.
     await db.execute(
         delete(InterviewWeakTopic).where(InterviewWeakTopic.session_id == session.id)
     )
@@ -742,9 +726,6 @@ async def generate_feedback(
         )
     await db.commit()
 
-    # Closed-loop (PRD §6.4): after persisting, dock weak topics into the
-    # roadmap as actions. Runs after commit so feedback is saved even if this
-    # extra work fails; the helper itself never raises.
     remedial_actions = []
     try:
         remedial_actions = await _link_weak_topics_to_roadmap(
@@ -754,9 +735,7 @@ async def generate_feedback(
             feedback.remedial_actions = remedial_actions
             await db.commit()
     except Exception:
-        # Never fail feedback generation on the closed-loop side-step.
         remedial_actions = []
-
     feedback.remedial_actions = remedial_actions
     return feedback
 

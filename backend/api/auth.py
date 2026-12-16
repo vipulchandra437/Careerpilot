@@ -25,8 +25,9 @@ _signup_attempts: dict[str, deque[float]] = defaultdict(deque)
 
 def _check_login_rate(request: Request, email: str) -> None:
     ip = request.client.host if request.client else "unknown"
-    attempts = _login_attempts[(ip, email.lower())]
+    key = (ip, email.lower())
     now = time.monotonic()
+    attempts = _login_attempts.setdefault(key, deque())
     while attempts and attempts[0] <= now - 60:
         attempts.popleft()
     if len(attempts) >= 10:
@@ -39,8 +40,8 @@ def _check_login_rate(request: Request, email: str) -> None:
 
 def _check_signup_rate(request: Request) -> None:
     ip = request.client.host if request.client else "unknown"
-    attempts = _signup_attempts[ip]
     now = time.monotonic()
+    attempts = _signup_attempts.setdefault(ip, deque())
     while attempts and attempts[0] <= now - 60:
         attempts.popleft()
     if len(attempts) >= 5:

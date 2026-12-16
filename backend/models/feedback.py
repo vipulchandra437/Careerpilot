@@ -36,8 +36,6 @@ class InterviewFeedback(Base):
     # [{turn_id, category, quote, comment}] — quote is always verbatim text from
     # that turn's content.
     feedback_items: Mapped[list | None] = mapped_column(JSON, nullable=False, default=list)
-    # Closed-loop actions docked into the roadmap from this session's weak
-    # topics: [{topic, created, challenge_id, reason?, status?}]
     remedial_actions: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False

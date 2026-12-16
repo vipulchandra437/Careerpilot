@@ -20,15 +20,18 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r backend/requirements.txt
-          pip install pytest pytest-asyncio ruff
+          pip install pytest pytest-asyncio pytest-cov ruff pip-audit
 
       - name: Lint
         run: ruff check backend/
 
+      - name: Dependency audit
+        run: pip-audit -r backend/requirements.txt
+
       - name: Test
         env:
           DATABASE_URL: sqlite+aiosqlite:///./career_platform_test.db
-        run: pytest backend/tests/ -v
+        run: pytest backend/tests/ -v --cov=backend --cov-report=term-missing --cov-fail-under=60
 
   frontend:
     runs-on: ubuntu-latest
@@ -51,6 +54,10 @@ jobs:
       - name: Type check
         working-directory: frontend
         run: npm run typecheck
+
+      - name: Dependency audit (prod)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Generate Prisma client
         working-directory: frontend

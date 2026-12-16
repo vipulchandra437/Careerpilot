@@ -40,3 +40,14 @@ async def test_xss_payload_stored_as_plain_text():
         r = await c.get("/api/profile/export", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         assert "<script>" not in r.text.lower() or r.headers.get("content-type","" ).startswith("application/json")
+
+
+@pytest.mark.asyncio
+async def test_api_security_headers_present():
+    async with _client("10.88.0.4") as c:
+        r = await c.get("/api/health")
+        assert r.headers.get("x-content-type-options") == "nosniff"
+        assert r.headers.get("x-frame-options") == "DENY"
+        assert r.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+        assert r.headers.get("cache-control") == "no-store"
+        assert "server" not in {k.lower() for k in r.headers}

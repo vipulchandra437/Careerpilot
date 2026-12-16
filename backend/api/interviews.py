@@ -6,7 +6,6 @@ communication feedback (generate + read back).
 """
 
 from fastapi import APIRouter, Depends, HTTPException
-import logging
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,11 +24,9 @@ from backend.services.interviews import (
     generate_feedback,
     get_feedback,
     feedback_out,
-    safe_topic_text,
 )
 
 router = APIRouter(prefix="/interviews", tags=["mock-interviews"])
-logger = logging.getLogger(__name__)
 
 
 class StartRequest(BaseModel):
@@ -48,7 +45,6 @@ def transcript_out(session: InterviewSession, turns: list[InterviewTurn]) -> dic
             "id": session.id,
             "type": session.type,
             "status": session.status,
-            "target_role_id": session.target_role_id,
             "started_at": (
                 session.started_at.isoformat() if session.started_at else None
             ),
@@ -83,19 +79,15 @@ async def create_session(
         if not role:
             raise HTTPException(status_code=404, detail="Target role not found")
         role_name = role.name
-    history = [
-        safe_topic_text(t)
-        for t in (await db.execute(
-            select(InterviewWeakTopic.topic)
-            .where(InterviewWeakTopic.user_id == user.id)
-            .order_by(InterviewWeakTopic.created_at.desc())
-            .limit(8)
-        )).scalars().all()
-    ]
+    history = (await db.execute(
+        select(InterviewWeakTopic.topic)
+        .where(InterviewWeakTopic.user_id == user.id)
+        .order_by(InterviewWeakTopic.created_at.desc())
+        .limit(8)
+    )).scalars().all()
     try:
         session = await start_session(db, user.id, req.type, req.target_role_id, req.domain, role_name, list(dict.fromkeys(history)))
     except Exception:
-        logger.exception("Could not start interview session for user %s", user.id)
         raise HTTPException(
             status_code=502,
             detail="Could not start the interview (LLM unavailable).",
@@ -121,7 +113,6 @@ async def answer_question(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except Exception:
-        logger.exception("Follow-up question generation failed for session %s", session_id)
         raise HTTPException(
             status_code=502,
             detail="Follow-up generation failed (LLM unavailable).",
@@ -199,7 +190,6 @@ async def create_feedback(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except Exception:
-        logger.exception("Interview feedback generation failed for session %s", session_id)
         raise HTTPException(
             status_code=502,
             detail="Could not generate feedback.",
