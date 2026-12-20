@@ -41,7 +41,7 @@ knows your data — all grounded in **your** resume, not generic advice.
 
 ## Prerequisites
 
-- Node 18+ and npm
+- Node.js 20.19+, 22.12+, or 24+ and npm
 - A Postgres database. The schema is `provider = "postgresql"` and is wired for
   **Neon** (free tier). You need two connection strings:
   - `DATABASE_URL` — the **pooled** URL (used by runtime queries)

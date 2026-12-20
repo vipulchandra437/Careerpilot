@@ -1,34 +1,24 @@
 // PRODUCTION MODE (Postgres via Neon) — connected to the live Neon project.
-// Runtime queries use the POOLED DATABASE_URL; db push / migrations use the
-// DIRECT_URL. Both come from Neon:
+// Runtime queries use the POOLED DATABASE_URL; Prisma CLI commands use the
+// DIRECT_URL from prisma.config.ts, falling back to DATABASE_URL. Both
+// come from Neon:
 //   - DATABASE_URL: the -pooler host string (serverless multiplexing)
 //   - DIRECT_URL:   the direct, non-pooler host string (DDL/sessions)
-// If DIRECT_URL is unset, Prisma falls back to DATABASE_URL with a warning.
 // Every model here is portable — no SQLite-only types, no Prisma enums.
 //
 // TO RUN LOCALLY OFFLINE (restore SQLite):
-//   1. provider = "sqlite"  (and comment out the directUrl line below)
-//   2. point .env DATABASE_URL at "file:./dev.db"
+//   1. provider = "sqlite"
+//   2. point .env DATABASE_URL at "file:./dev.db" and leave DIRECT_URL unset
 //   3. run `npx prisma db push`
 // (Rationale for Neon in production: ARCHITECTURE.md "Database" — Vercel
 // serverless can't share one SQLite file across function instances.)
 
 generator client {
   provider = "prisma-client-js"
-  // WHY binaryTargets: the client is generated on the BUILD machine. Locally
-  // that's Windows; on Vercel it's Linux (AWS Lambda). Without these targets a
-  // Windows-only engine gets traced into the serverless function and every DB
-  // call fails with "unable to run query engine" (HTTP 503 on /api/health).
-  // "native" covers local dev; the linux targets cover Vercel's Lambda runtime.
-  binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  // WHY directUrl: behind a serverless connection pooler (Neon) DDL/sessions
-  // must bypass the pool; Prisma uses this host for `db push` and migrations.
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 model User {

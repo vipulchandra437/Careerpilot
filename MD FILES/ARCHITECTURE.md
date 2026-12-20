@@ -34,7 +34,7 @@ src/
 **Why Neon (not local Postgres):** this machine has no Docker/Postgres, and Neon is the zero-cost serverless Postgres with a built-in pooler endpoint that Vercel serverless functions should use (`...-pooler.` connection string). It needs no local install — dev and prod point at the same kind of database via separate connection strings.
 
 - **Runtime queries use the pooled URL** (`DATABASE_URL`) — required for serverless to multiplex connections.
-- **db push / migrations use the direct URL** (`DIRECT_URL`) — bypasses the pool for session/DDL commands. If `DIRECT_URL` is unset, Prisma falls back to `DATABASE_URL` with a warning (fine for a demo-size app).
+- **db push / migrations use the direct URL** (`DIRECT_URL`) — bypasses the pool for session/DDL commands. If `DIRECT_URL` is unset, the Prisma CLI config falls back to `DATABASE_URL`.
 - **Dev workflow:** one Neon project, two branches — `main` (prod) and a `dev` branch. Point local `.env` at the `dev` branch's pooled URL, run `npx prisma db push`, done. Same engine as prod, so nothing behaves differently after deploy.
 - **Alternative (if you later want a local Postgres):** `docker compose up -d` hosting `postgres:16` and point `.env` at `localhost:5432`. Schema and tooling are identical — the choice is only about where Postgres runs.
 - Schema is `provider = "postgresql"` (see the WHY in `prisma/schema.prisma`). There are no Prisma enums and no SQLite-only types anywhere, so the model set is fully portable.
