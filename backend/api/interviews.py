@@ -87,11 +87,15 @@ async def create_session(
     )).scalars().all()
     try:
         session = await start_session(db, user.id, req.type, req.target_role_id, req.domain, role_name, list(dict.fromkeys(history)))
-    except Exception:
-        raise HTTPException(
-            status_code=502,
-            detail="Could not start the interview (LLM unavailable).",
-        )
+    except Exception as exc:
+        # Surface a clear reason (e.g. LLM quota/config) instead of a generic 502.
+        detail = "Could not start the interview right now. Please try again."
+        msg = str(exc)
+        if "402" in msg or "credits" in msg.lower() or "budget" in msg.lower():
+            detail = "Could not start the interview: the AI provider rejected the request (quota/credits). Check OPENROUTER_API_KEY/credits."
+        elif "api key" in msg.lower() or "unauthorized" in msg.lower() or "401" in msg:
+            detail = "Could not start the interview: AI provider auth failed. Check OPENROUTER_API_KEY."
+        raise HTTPException(status_code=502, detail=detail)
     turns = await get_turns(db, session)
     return transcript_out(session, turns)
 
@@ -107,16 +111,21 @@ async def answer_question(
     if not req.content.strip():
         raise HTTPException(status_code=422, detail="Answer cannot be empty")
     try:
-        session, _follow_up = await submit_answer(db, session_id, user.id, req.content)
+        session, follow_up = await submit_answer(db, session_id, user.id, req.content)
     except KeyError:
         raise HTTPException(status_code=404, detail="Interview session not found")
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    except Exception:
-        raise HTTPException(
-            status_code=502,
-            detail="Follow-up generation failed (LLM unavailable).",
-        )
+    except Exception as exc:
+        detail = "Follow-up generation failed. Please try again."
+        msg = str(exc)
+        if "402" in msg or "credits" in msg.lower() or "budget" in msg.lower():
+            detail = "Follow-up generation failed: the AI provider rejected the request (quota/credits). Check OPENROUTER_API_KEY/credits."
+        elif "api key" in msg.lower() or "unauthorized" in msg.lower() or "401" in msg:
+            detail = "Follow-up generation failed: AI provider auth failed. Check OPENROUTER_API_KEY."
+        raise HTTPException(status_code=502, detail=detail)
+    if follow_up is None:
+        raise HTTPException(status_code=502, detail="Follow-up generation failed. Please try again.")
     turns = await get_turns(db, session)
     return transcript_out(session, turns)
 
@@ -136,6 +145,34 @@ async def weak_topics(
         "weak_topics": [
             {"topic": row.topic, "confidence": row.confidence, "evidence": row.evidence, "session_id": row.session_id}
             for row in rows
+        ]
+    }
+
+
+@router.get("/sessions")
+async def list_sessions(
+    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List the current user's interview sessions (newest first)."""
+    result = await db.execute(
+        select(InterviewSession)
+        .where(InterviewSession.user_id == user.id)
+        .order_by(InterviewSession.started_at.desc())
+    )
+    sessions = result.scalars().all()
+    return {
+        "sessions": [
+            {
+                "id": s.id,
+                "type": s.type,
+                "target_role_id": s.target_role_id,
+                "domain": s.domain,
+                "status": s.status,
+                "started_at": s.started_at.isoformat() if s.started_at else None,
+                "ended_at": s.ended_at.isoformat() if s.ended_at else None,
+            }
+            for s in sessions
         ]
     }
 

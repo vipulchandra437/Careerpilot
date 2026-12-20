@@ -74,6 +74,11 @@ class PersonalInfoUpdate(BaseModel):
     website: str | None = Field(default=None, max_length=300)
     linkedin_url: str | None = Field(default=None, max_length=300)
     github_url: str | None = Field(default=None, max_length=300)
+    # Optional manual profile data used by gap analysis when no resume/GitHub exists.
+    skills: list[str] | None = Field(default=None, max_length=200)
+    projects: list[dict] | None = Field(default=None, max_length=50)
+    education: list[dict] | None = Field(default=None, max_length=20)
+    experience: list[dict] | None = Field(default=None, max_length=20)
 
 
 class SnapshotResponse(BaseModel):
@@ -421,6 +426,31 @@ async def update_personal_info(
     for k, v in data.items():
         if isinstance(v, str):
             data[k] = v.strip() or None
+
+    # Manual skills/projects/education/experience feed gap analysis via resume_data.
+    manual_keys = ("skills", "projects", "education", "experience")
+    manual = {k: data.pop(k) for k in manual_keys if k in data}
+    if manual:
+        base = dict(snapshot.resume_data) if snapshot and isinstance(snapshot.resume_data, dict) else {}
+        for k, v in manual.items():
+            if v is None:
+                continue
+            if k == "skills":
+                existing = [s for s in (base.get("skills") or []) if isinstance(s, str)]
+                merged = list(dict.fromkeys([*existing, *[s.strip() for s in v if isinstance(s, str) and s.strip()]]))
+                base["skills"] = merged
+            elif k in ("projects", "education", "experience"):
+                existing = [x for x in (base.get(k) or []) if isinstance(x, dict)]
+                # append only items that aren't already present (by name/title/institution)
+                seen = {json.dumps(x, sort_keys=True, default=str) for x in existing}
+                for item in v:
+                    if isinstance(item, dict):
+                        key = json.dumps(item, sort_keys=True, default=str)
+                        if key not in seen:
+                            existing.append(item)
+                            seen.add(key)
+                base[k] = existing
+        data["resume_data"] = base
 
     if snapshot:
         for k, v in data.items():

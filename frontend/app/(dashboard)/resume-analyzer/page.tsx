@@ -443,9 +443,10 @@ function Overview({ report }: { report: Report }) {
   );
 }
 
+const ISSUE_ORDER = { critical: 0, major: 1, minor: 2 } as const;
+
 function Fixes({ issues }: { issues: Issue[] }) {
-  const order = { critical: 0, major: 1, minor: 2 } as const;
-  const sorted = useMemo(() => [...issues].sort((a, b) => order[a.severity] - order[b.severity]), [issues]);
+  const sorted = useMemo(() => [...issues].sort((a, b) => ISSUE_ORDER[a.severity] - ISSUE_ORDER[b.severity]), [issues]);
   return (
     <div className="space-y-3">
       {sorted.map((issue) => (

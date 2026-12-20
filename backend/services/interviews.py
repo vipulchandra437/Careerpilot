@@ -73,6 +73,37 @@ def clean_question(raw: str) -> str:
     return text
 
 
+def _fallback_question(session: InterviewSession, turns: list[InterviewTurn], target_role_name: str, weak_topics: list[str] | None = None) -> str:
+    """Deterministic question when LLM is unavailable (keeps interview usable)."""
+    role = target_role_name or "the target role"
+    domain = session.domain or "software engineering"
+    asked = {t.content.strip().lower() for t in turns if t.role == "interviewer"}
+    bank = {
+        "technical": [
+            f"Walk me through how you would design a simple REST API for a notes app as a {role}. What endpoints and data model would you choose?",
+            f"Tell me about a bug you debugged recently. What was the root cause and how did you fix it?",
+            f"How would you improve the performance of a slow database query in a {domain} project?",
+            "Explain the difference between a list and a hash map. When would you use each one?",
+        ],
+        "behavioral": [
+            f"Tell me about a time you had to learn something quickly for a {role} project. What did you do?",
+            "Describe a situation where you disagreed with a teammate. How did you handle it?",
+            "Tell me about a mistake you made in a project and what you learned from it.",
+            "How do you prioritize tasks when you have multiple deadlines?",
+        ],
+        "hr": [
+            f"Why are you interested in the {role} role, and what have you done to prepare for it?",
+            "What are your strengths, and how do they help you in team projects?",
+            "Where do you see yourself growing in the next year?",
+            "What kind of work environment helps you do your best work?",
+        ],
+    }
+    for q in bank.get(session.type, bank["technical"]):
+        if q.strip().lower() not in asked:
+            return q
+    return f"Can you describe one project you built that is relevant to {role}, and what you learned from it?"
+
+
 async def _next_question(
     db: AsyncSession,
     session: InterviewSession,
@@ -82,8 +113,7 @@ async def _next_question(
 ) -> str:
     """Call the LLM with the full running transcript and return ONE question.
 
-    Prompt template version (the file name) is recorded in llm_usage_log so any
-    "why did it say that" can be traced back to the exact prompt (RULES §1).
+    Falls back to a deterministic question when the LLM is unavailable.
     """
     prompt = (
         _PROMPT_PATH.read_text(encoding="utf-8")
@@ -93,11 +123,18 @@ async def _next_question(
         .replace("{weak_topics}", ", ".join(weak_topics or []) or "none recorded")
         .replace("{transcript}", build_transcript(turns) or "(empty transcript)")
     )
-    resp = await orchestrator.call_llm(
-        feature=_FEATURE,
-        prompt=prompt,
-        user_id=session.user_id,
-    )
+    try:
+        resp = await orchestrator.call_llm(
+            feature=_FEATURE,
+            prompt=prompt,
+            user_id=session.user_id,
+        )
+    except Exception:
+        # Opening question gets a deterministic fallback so interviews still start.
+        # Mid-interview follow-ups propagate failure so the caller preserves the answer.
+        if not turns:
+            return _fallback_question(session, turns, target_role_name, weak_topics)
+        raise
     db.add(
         LLMUsageLog(
             user_id=session.user_id,
@@ -217,7 +254,7 @@ async def submit_answer(
     except Exception:
         # Never lose the student's answer: persist what exists, surface the error.
         await db.commit()
-        raise
+        return session, None
 
     db.add(
         InterviewTurn(

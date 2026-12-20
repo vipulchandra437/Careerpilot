@@ -128,6 +128,7 @@ export default function SignupPage() {
           className="absolute -inset-1 rounded-3xl bg-gradient-to-br from-brand-200/70 via-indigo-200/60 to-cyan-200/60 blur-2xl opacity-70"
         />
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="relative space-y-6 rounded-3xl border border-line bg-panel p-8 shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] backdrop-blur-xl sm:p-10"
         >

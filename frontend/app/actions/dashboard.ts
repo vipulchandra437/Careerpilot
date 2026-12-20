@@ -62,14 +62,23 @@ export async function getDashboardData(token: string, timezone: string): Promise
   const timeZone = parsed.success ? parsed.data.timezone : "UTC";
 
   try {
-    const [rows, sessions, target] = await Promise.all([
-      prisma.featureProgress.findMany({ where: { userId } }),
-      prisma.interviewSession.findMany({
-        where: { userId },
-        select: { startedAt: true, endedAt: true, overallScore: true },
-      }),
-      prisma.targetPreference.findUnique({ where: { userId }, select: { id: true } }),
-    ]);
+    // Interview/target data lives in the local Prisma DB; if it's unavailable
+    // (e.g. not migrated in a fresh sandbox) keep the dashboard usable.
+    let rows: Awaited<ReturnType<typeof prisma.featureProgress.findMany>> = [];
+    let sessions: { startedAt: Date; endedAt: Date | null; overallScore: number | null }[] = [];
+    let target: { id: string } | null = null;
+    try {
+      [rows, sessions, target] = await Promise.all([
+        prisma.featureProgress.findMany({ where: { userId } }),
+        prisma.interviewSession.findMany({
+          where: { userId },
+          select: { startedAt: true, endedAt: true, overallScore: true },
+        }),
+        prisma.targetPreference.findUnique({ where: { userId }, select: { id: true } }),
+      ]);
+    } catch {
+      // fall back to empty data below
+    }
 
     const progress = new Map(rows.map((row) => [row.featureKey, row]));
     const resumeScore = mean(
