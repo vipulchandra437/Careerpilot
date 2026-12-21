@@ -11,6 +11,9 @@ node_modules/
 .env.*.local
 *.log
 *.db
+output/
+.coverage
+_tmp_diag.py
 
 # graphify: track the deliverables, ignore machine-specific/temp working files
 graphify-out/.graphify_*
