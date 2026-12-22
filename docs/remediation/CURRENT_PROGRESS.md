@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 3E (E17-E20 reliability/usage/cost) complete; Batch 3F not started**
+- Current remediation stage: **Stage 3 Batch 3F (unified E01-E20 evaluation reconciliation) complete; Batch 4 not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -85,4 +85,12 @@
 - E17-E20 PASS in two independent backend runs (8 passed each); frontend llm reliability 2 passed; prior 33 backend AI evals + 11 voice evals pass.
 - No app-level retry/backoff in orchestrator/frontend llm; daily limit is UTC count pre-call (not atomic). Frontend voice usage/cost untracked.
 - Validation: ruff PASS; collect-only 356; pytest -q 356 passed, 2 warnings; coverage 85.25%; frontend lint/typecheck/test(133)/build/typecheck PASS; tracker PASS.
+- AI-002 remains PARTIALLY_RESOLVED.
+
+
+## Stage 3 Batch 3F (this session)
+- Unified runner: `.\.venv\Scripts\python.exe tests/evaluation/run_ai_evaluation.py` (registry: `tests/evaluation/ai_evaluation_registry.json`).
+- Two independent runs: run1/run2 both 20/20 execution PASS; 11 VERIFIED / 9 PARTIAL / 0 UNVERIFIED / 0 FAILED; backend 41 passed, frontend 13 passed.
+- Runner regression tests: 11 passed (`tests/evaluation/test_run_ai_evaluation.py`).
+- Backlog created: `docs/remediation/AI_RELIABILITY_BACKLOG.md` (RB-01..RB-12).
 - AI-002 remains PARTIALLY_RESOLVED.

@@ -1,0 +1,599 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "case_id": "E01",
+      "feature": "resume",
+      "required_behavior": "Resume parsing succeeds and persists structured fields safely",
+      "required_subcases": [
+        "valid parse",
+        "structured fields returned/persisted"
+      ],
+      "code_paths": [
+        "backend/api/profile.py",
+        "backend/services/resume_parser.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E01_resume_parsing_success"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "200 response",
+        "parsed fields present",
+        "DB/profile updated"
+      ],
+      "provider_simulation": "mocked LLM boundary/no paid provider",
+      "db_evidence": "profile updated in disposable DB",
+      "known_limitations": [
+        "does not prove live provider quality"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E02",
+      "feature": "resume",
+      "required_behavior": "Provider unavailable falls back safely without losing manual data",
+      "required_subcases": [
+        "provider unavailable",
+        "manual data preserved"
+      ],
+      "code_paths": [
+        "backend/services/resume_parser.py",
+        "backend/api/profile.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E02_resume_provider_unavailable_fallback_preserves_manual_data"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "safe response/fallback",
+        "manual skills preserved",
+        "no 5xx"
+      ],
+      "provider_simulation": "mocked missing/unavailable provider",
+      "db_evidence": "manual profile fields unchanged",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E03",
+      "feature": "resume",
+      "required_behavior": "Malformed AI output handled safely",
+      "required_subcases": [
+        "invalid JSON",
+        "empty",
+        "missing fields"
+      ],
+      "code_paths": [
+        "backend/services/resume_parser.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[not-json at all-invalid_json]",
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{}-missing_required_fields]",
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{\"experience\": \"oops\", \"education\": 1, \"projects\": false}-wrong_types]",
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[-empty_response]",
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{\"experience\": [], \"education\": [], \"projects\": []}-empty_lists]"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "no crash/500",
+        "safe fallback/validation"
+      ],
+      "provider_simulation": "mocked malformed provider output",
+      "db_evidence": "no corrupted persistence",
+      "known_limitations": [
+        "parameterized subcases"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E04",
+      "feature": "profile",
+      "required_behavior": "Manual profile skills persist/merge and survive resume flow",
+      "required_subcases": [
+        "manual save",
+        "merge/preserve"
+      ],
+      "code_paths": [
+        "backend/api/profile.py",
+        "backend/services/profile_service.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_resume_profile.py::test_E04_manual_profile_skills_persist_merge_and_survive_resume"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "skills persisted",
+        "manual skills not lost"
+      ],
+      "provider_simulation": "none",
+      "db_evidence": "DB reload confirms skills",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E05",
+      "feature": "gap",
+      "required_behavior": "Gap analysis deterministic fallback when provider unavailable",
+      "required_subcases": [
+        "provider unavailable",
+        "deterministic result"
+      ],
+      "code_paths": [
+        "backend/services/gap_service.py",
+        "backend/api/gap.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E05_gap_analysis_deterministic_fallback_provider_unavailable"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "200/fallback result",
+        "no crash",
+        "deterministic gaps returned"
+      ],
+      "provider_simulation": "mocked provider failure",
+      "db_evidence": "gap report persisted if applicable",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E06",
+      "feature": "gap",
+      "required_behavior": "Zero-gap analysis handled and distinguishable",
+      "required_subcases": [
+        "no missing skills",
+        "zero-gap roadmap distinction"
+      ],
+      "code_paths": [
+        "backend/services/gap_service.py",
+        "backend/services/roadmap_service.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E06_zero_gap_analysis_and_distinguishable_zero_gap_roadmap"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "zero/matched gaps reported correctly",
+        "no fabricated gaps"
+      ],
+      "provider_simulation": "mocked/none as needed",
+      "db_evidence": "persisted report reflects zero gap",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E07",
+      "feature": "roadmap",
+      "required_behavior": "Successful roadmap generation persists milestones",
+      "required_subcases": [
+        "provider success",
+        "persistence"
+      ],
+      "code_paths": [
+        "backend/services/roadmap_service.py",
+        "backend/api/roadmap.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E07_successful_roadmap_generation_persists_milestones"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "roadmap generated",
+        "milestones persisted"
+      ],
+      "provider_simulation": "mocked provider success",
+      "db_evidence": "DB roadmap/milestones present",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E08",
+      "feature": "roadmap",
+      "required_behavior": "Roadmap provider failures fallback safely; background failure terminal state",
+      "required_subcases": [
+        "provider failure",
+        "background unexpected failure"
+      ],
+      "code_paths": [
+        "backend/services/roadmap_service.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[provider_exception]",
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[malformed_json]",
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[empty_response]",
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[missing_credentials]",
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08b_background_generation_unexpected_failure_marks_failed_terminal_state"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "fallback or safe failed state",
+        "no crash",
+        "terminal state on background failure"
+      ],
+      "provider_simulation": "mocked failures/malformed/empty",
+      "db_evidence": "roadmap state persisted safely",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E09",
+      "feature": "roadmap",
+      "required_behavior": "Regeneration failure preserves progress; success carries matching",
+      "required_subcases": [
+        "regen failure preserves progress",
+        "successful regen carries matching"
+      ],
+      "code_paths": [
+        "backend/services/roadmap_service.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E09_roadmap_regeneration_failure_preserves_progress_and_success_carries_matching"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "existing progress preserved on failure",
+        "matching carried on success"
+      ],
+      "provider_simulation": "mocked failure then success",
+      "db_evidence": "milestone progress before/after compared",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E10",
+      "feature": "mentor",
+      "required_behavior": "Mentor provider unavailable preserves user message and returns safe error",
+      "required_subcases": [
+        "provider unavailable",
+        "missing config"
+      ],
+      "code_paths": [
+        "backend/services/mentor.py",
+        "backend/api/mentor.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10_mentor_provider_unavailable_preserves_user_message",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10b_mentor_missing_provider_config_safe_error"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "user message persisted",
+        "safe 502/no leak",
+        "no assistant fabricated"
+      ],
+      "provider_simulation": "mocked provider exception/missing config",
+      "db_evidence": "user message exists, no assistant message",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E11",
+      "feature": "mentor",
+      "required_behavior": "Mentor retry avoids duplicate messages",
+      "required_subcases": [
+        "retry after failure",
+        "same-content dedupe",
+        "legit new message after success"
+      ],
+      "code_paths": [
+        "backend/services/mentor.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E11_mentor_retry_and_duplicate_prevention"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "no duplicate user message on retry",
+        "one assistant after recovery"
+      ],
+      "provider_simulation": "mocked fail then success",
+      "db_evidence": "message counts/order verified",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E12",
+      "feature": "interview-text",
+      "required_behavior": "Text interview starts without provider using deterministic fallback",
+      "required_subcases": [
+        "missing config",
+        "provider unavailable",
+        "empty",
+        "malformed"
+      ],
+      "code_paths": [
+        "backend/services/interviews.py",
+        "backend/api/interviews.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[missing_credentials]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[provider_unavailable]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[empty_response]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[malformed_output]"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "200 start",
+        "deterministic opening question",
+        "session persisted"
+      ],
+      "provider_simulation": "mocked failures/empty/malformed",
+      "db_evidence": "session/turn persisted",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E13",
+      "feature": "interview-text",
+      "required_behavior": "Text interview follow-up preserves answer on provider failure",
+      "required_subcases": [
+        "provider failure on follow-up",
+        "answer preserved",
+        "degraded follow-up"
+      ],
+      "code_paths": [
+        "backend/services/interviews.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E13_interview_followup_failure_preserves_answer_and_degrades"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "answer persisted",
+        "degraded deterministic follow-up",
+        "no duplicate turn"
+      ],
+      "provider_simulation": "mocked provider failure",
+      "db_evidence": "turns/answers reloaded",
+      "known_limitations": [],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E14",
+      "feature": "interview-text",
+      "required_behavior": "Text interview evaluation fallback is deterministic and safe",
+      "required_subcases": [
+        "provider failure",
+        "malformed/missing fields",
+        "short/no answers"
+      ],
+      "code_paths": [
+        "backend/services/interviews.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14_interview_evaluation_fallback_is_deterministic_and_safe",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[missing_credentials]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[empty_response]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[invalid_json]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[missing_fields]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[invalid_scores]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14c_evaluation_short_and_no_student_answers"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "deterministic feedback",
+        "bounded scores",
+        "no fabricated AI feedback",
+        "transcript unchanged"
+      ],
+      "provider_simulation": "mocked failures/malformed/invalid",
+      "db_evidence": "feedback row persisted/reloadable",
+      "known_limitations": [
+        "feedback source/fallback indicator not stored in schema (Batch 3C)"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E15",
+      "feature": "interview-voice",
+      "required_behavior": "Voice question generation falls back safely and recovers",
+      "required_subcases": [
+        "valid provider",
+        "provider unavailable",
+        "missing config",
+        "empty/invalid output",
+        "timeout/rate-limit simulation",
+        "recovery"
+      ],
+      "code_paths": [
+        "frontend/app/api/interview/turn/route.ts",
+        "frontend/lib/interview/questions.ts"
+      ],
+      "backend_tests": [],
+      "frontend_tests": [
+        "lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)"
+      ],
+      "expected_assertions": [
+        "real route executed",
+        "degraded bank fallback on failures",
+        "recovery returns provider question",
+        "no duplicate/unsafe state"
+      ],
+      "provider_simulation": "mocked callInterviewLLM boundary",
+      "db_evidence": "real Prisma SQLite temp DB session state",
+      "known_limitations": [
+        "browser/mic not tested"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E16",
+      "feature": "interview-voice",
+      "required_behavior": "Voice evaluation falls back to rule-based safely and persists report",
+      "required_subcases": [
+        "valid AI eval",
+        "provider unavailable",
+        "malformed/invalid output",
+        "ownership"
+      ],
+      "code_paths": [
+        "frontend/app/api/interview/turn/route.ts",
+        "frontend/lib/interview/report.ts"
+      ],
+      "backend_tests": [],
+      "frontend_tests": [
+        "lib/interview/voice-turn.eval.test.ts::E16 voice evaluation fallback (real route)"
+      ],
+      "expected_assertions": [
+        "real route executed",
+        "rule-based fallback persisted",
+        "report reloadable",
+        "ownership enforced"
+      ],
+      "provider_simulation": "mocked callInterviewLLM boundary",
+      "db_evidence": "Prisma SQLite persisted answers/report/session",
+      "known_limitations": [
+        "no duplicate-finish stress test; browser not tested"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E17",
+      "feature": "ai-reliability",
+      "required_behavior": "Timeout/retry/provider failure behavior bounded and safe",
+      "required_subcases": [
+        "success",
+        "timeout",
+        "repeated timeout",
+        "HTTP 500/503/400/401/402/429",
+        "empty/malformed",
+        "frontend chain fallback"
+      ],
+      "code_paths": [
+        "backend/ai/orchestrator.py",
+        "frontend/lib/llm.ts"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E17A_successful_first_request_records_usage_fields",
+        "backend/tests/test_ai_evaluation_reliability.py::test_E17B_E17C_E17E_timeout_and_repeated_timeout_no_app_retry_loop",
+        "backend/tests/test_ai_evaluation_reliability.py::test_E17K_L_empty_and_malformed_provider_response_handling"
+      ],
+      "frontend_tests": [
+        "lib/llm-reliability.test.ts::throws when no provider is available / all fail (no infinite retry)"
+      ],
+      "expected_assertions": [
+        "one app attempt observed in orchestrator tests",
+        "errors propagate/no infinite retry",
+        "frontend moves to next provider"
+      ],
+      "provider_simulation": "mocked SDK/HTTP boundary",
+      "db_evidence": "none required",
+      "known_limitations": [
+        "no explicit backend timeout config; SDK retry interaction unproven; real timeout not proven"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E18",
+      "feature": "ai-reliability",
+      "required_behavior": "Rate limiting/quota handled safely and bounded",
+      "required_subcases": [
+        "429/401/402/503",
+        "no infinite retry",
+        "safe message"
+      ],
+      "code_paths": [
+        "backend/ai/orchestrator.py",
+        "frontend/lib/llm.ts"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E17F_G_H_I_J_provider_errors_propagate_no_retry"
+      ],
+      "frontend_tests": [
+        "lib/llm-reliability.test.ts::tries next provider on non-ok/empty and returns first usable response"
+      ],
+      "expected_assertions": [
+        "bounded failure behavior",
+        "no infinite retry"
+      ],
+      "provider_simulation": "mocked 429/error responses",
+      "db_evidence": "none",
+      "known_limitations": [
+        "no Retry-After parsing/backoff; quota exhaustion policy incomplete; partial by design",
+        "shared provider-error contract with E17 family (separate mapping)"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E19",
+      "feature": "ai-usage",
+      "required_behavior": "Daily usage limit enforced per user and UTC day",
+      "required_subcases": [
+        "below/at/over limit",
+        "other user unaffected",
+        "UTC previous-day reset"
+      ],
+      "code_paths": [
+        "backend/ai/orchestrator.py",
+        "backend/models/llm_usage.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E19_daily_usage_limit_enforced_before_provider_call",
+        "backend/tests/test_ai_evaluation_reliability.py::test_E19G_daily_reset_boundary_uses_utc_day"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "429 at limit",
+        "no provider call when blocked",
+        "UTC day boundary"
+      ],
+      "provider_simulation": "mocked provider boundary + real test DB",
+      "db_evidence": "LLMUsageLog rows in disposable DB",
+      "known_limitations": [
+        "check-then-call not atomic; no concurrent race proof; failed/fallback accounting policy partial"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "E20",
+      "feature": "ai-usage",
+      "required_behavior": "Token usage/cost accounting is honest and bounded",
+      "required_subcases": [
+        "controlled pricing",
+        "zero/input-only/output-only/large",
+        "unknown model",
+        "missing usage metadata"
+      ],
+      "code_paths": [
+        "backend/ai/orchestrator.py",
+        "backend/models/llm_usage.py"
+      ],
+      "backend_tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E20_cost_calculation_controlled_pricing_and_edge_cases",
+        "backend/tests/test_ai_evaluation_reliability.py::test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication"
+      ],
+      "frontend_tests": [],
+      "expected_assertions": [
+        "pricing formula correct",
+        "unknown/missing usage -> 0 not fabricated"
+      ],
+      "provider_simulation": "mocked provider usage metadata",
+      "db_evidence": "limited (orchestrator returns values; caller persistence not fully asserted)",
+      "known_limitations": [
+        "caller persistence/duplicate prevention/cross-runtime voice accounting incomplete"
+      ],
+      "execution_status": "NOT_EXECUTED",
+      "acceptance_status": "UNVERIFIED"
+    }
+  ]
+}

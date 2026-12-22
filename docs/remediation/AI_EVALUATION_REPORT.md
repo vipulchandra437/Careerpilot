@@ -40,3 +40,12 @@ Deterministic/mocked verification only. No live provider calls.
 - E17-E20 executed against real orchestrator/frontend LLM logic with mocked provider/DB boundaries. Backend reliability suite: 8 passed twice. Frontend llm reliability: 2 passed. Prior AI evals still green (33 backend, 11 voice).
 - Evidence: docs/remediation/evidence/stage-03/batch-3e-results.json, STAGE_03_BATCH_3E_REPORT.md, AI_USAGE_ACCOUNTING.md.
 - Limitations: no app retry/backoff/Retry-After, non-atomic daily limit, frontend voice usage untracked.
+
+
+## Batch 3F Unified Reconciliation
+- Unified runner: `tests/evaluation/run_ai_evaluation.py` (registry-driven, JUnit evidence, JSON+MD reports).
+- Run 1 (`run1`): 20/20 execution PASS, 11 VERIFIED / 9 PARTIAL / 0 UNVERIFIED / 0 FAILED; backend 41 passed, frontend 13 passed.
+- Run 2 (`run2`): identical summary.
+- Runner regression tests: `tests/evaluation/test_run_ai_evaluation.py` (11 passed).
+- Historical note: pre-Batch-3A `tests/evaluation/run_ai_evaluation.py` was a broken/static harness; preserved as replaced by this registry-driven runner.
+- AI-002 remains PARTIALLY_RESOLVED due acceptance gaps (timeouts/retry policy, atomic/concurrent limits, usage persistence consistency, voice accounting, feedback source labeling, edge-case/browser evidence).

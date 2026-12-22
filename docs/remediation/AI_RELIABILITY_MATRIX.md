@@ -42,3 +42,31 @@
 | E18 | Rate-limit/quota handling (bounded) | PASS (2 runs, limited scope) | E17F_G_H_I_J + frontend llm-reliability (429 chain); no Retry-After/backoff in code |
 | E19 | Daily usage limit enforcement (UTC/per-user) | PASS (2 runs) | test_E19_daily_usage_limit_enforced_before_provider_call, test_E19G_daily_reset_boundary_uses_utc_day |
 | E20 | Token/cost accounting | PASS (2 runs) | test_E20_cost_calculation_controlled_pricing_and_edge_cases, test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication |
+
+
+## Batch 3F Unified Reconciliation
+Authoritative execution source: `tests/evaluation/run_ai_evaluation.py` + `tests/evaluation/ai_evaluation_registry.json`.
+Evidence: `docs/remediation/evidence/stage-03/unified/run1-report.json`, `run2-report.json` (identical summaries).
+
+| Case | Execution (run1/run2) | Acceptance | Notes |
+|---|---|---|---|
+| E01 | PASS/PASS | PARTIAL | Real route/service test; live-provider quality not proven |
+| E02 | PASS/PASS | PARTIAL | Fallback safe; provider outage matrix limited |
+| E03 | PASS/PASS | VERIFIED | Malformed/empty/wrong-shape handled |
+| E04 | PASS/PASS | VERIFIED | Manual skills persist/merge |
+| E05 | PASS/PASS | VERIFIED | Deterministic fallback works |
+| E06 | PASS/PASS | VERIFIED | Zero-gap distinguishable |
+| E07 | PASS/PASS | VERIFIED | Generation persists milestones |
+| E08 | PASS/PASS | VERIFIED | Provider failures/background failure handled |
+| E09 | PASS/PASS | VERIFIED | Regeneration preserves progress/carries match |
+| E10 | PASS/PASS | VERIFIED | User message preserved; safe error |
+| E11 | PASS/PASS | VERIFIED | Retry dedupe works |
+| E12 | PASS/PASS | VERIFIED | Deterministic opening fallback |
+| E13 | PASS/PASS | VERIFIED | Answer preserved; degraded follow-up |
+| E14 | PASS/PASS | PARTIAL | Fallback safe but feedback source not stored/labeled |
+| E15 | PASS/PASS | PARTIAL | Real route+DB fallback/recovery; browser/mic untested |
+| E16 | PASS/PASS | PARTIAL | Real route+DB rule-based fallback; duplicate-finish/edge cases limited |
+| E17 | PASS/PASS | PARTIAL | No app retry loop observed; backend timeout/SDK retry unproven |
+| E18 | PASS/PASS | PARTIAL | Bounded 429/4xx handling observed; no Retry-After/backoff |
+| E19 | PASS/PASS | PARTIAL | Sequential UTC/per-user limit enforced; non-atomic race unproven |
+| E20 | PASS/PASS | PARTIAL | Cost formula/metadata handling safe; caller persistence/voice accounting incomplete |
