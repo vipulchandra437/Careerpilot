@@ -1,5 +1,5 @@
 from backend.models.user import User, UserRole
-from backend.models.llm_usage import LLMUsageLog
+from backend.models.llm_usage import LLMDailyUsage, LLMUsageLog
 from backend.models.profile import ProfileSnapshot
 from backend.models.github import GitHubToken
 from backend.models.target_role import TargetRoleProfile
@@ -15,6 +15,7 @@ __all__ = [
     "User",
     "UserRole",
     "LLMUsageLog",
+    "LLMDailyUsage",
     "ProfileSnapshot",
     "GitHubToken",
     "TargetRoleProfile",

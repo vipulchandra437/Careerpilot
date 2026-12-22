@@ -1,0 +1,62 @@
+{
+  "batch": "4B",
+  "date": "2026-12-22",
+  "scope": [
+    "RB-04",
+    "RB-05"
+  ],
+  "identity": {
+    "project": "D:\\major project",
+    "repo": "vipulchandra437/Careerpilot",
+    "branch": "main",
+    "head_before_work": "977b93b"
+  },
+  "implementation": {
+    "atomic_quota": true,
+    "migration": "021_llm_daily_usage_quota",
+    "counter_table": "llm_daily_usage"
+  },
+  "tests": {
+    "sqlite_quota_suite": {
+      "file": "backend/tests/test_ai_quota_concurrency.py",
+      "passed": 19,
+      "failed": 0
+    },
+    "pg_quota_suite": {
+      "file": "backend/tests/test_ai_quota_concurrency_pg.py",
+      "cases": [
+        "Q04",
+        "Q05",
+        "Q19"
+      ],
+      "runs": [
+        "3 passed",
+        "3 passed",
+        "3 passed"
+      ],
+      "runtime": "disposable local Postgres 16.8 localhost:55432"
+    },
+    "startup_pg_negative_tests": {
+      "result": "4 passed while PG running"
+    },
+    "full_pytest_ra": {
+      "collected": 439,
+      "passed": 434,
+      "skipped": 5,
+      "failed": 0,
+      "warnings": 1286
+    },
+    "skips": [
+      "backend/tests/test_ai_quota_concurrency_pg.py::test_PG_Q04_one_remaining_slot_10_concurrent (PG runtime not running at full-suite time)",
+      "backend/tests/test_ai_quota_concurrency_pg.py::test_PG_Q05_five_remaining_slots_20_concurrent (PG runtime not running at full-suite time)",
+      "backend/tests/test_ai_quota_concurrency_pg.py::test_PG_Q19_high_contention_50_concurrent (PG runtime not running at full-suite time)",
+      "backend/tests/test_startup_lifespan_integration.py::test_production_startup_rejects_unmigrated_database (PG runtime not running at full-suite time)",
+      "backend/tests/test_startup_lifespan_integration.py::test_staging_startup_rejects_outdated_migration_revision (PG runtime not running at full-suite time)"
+    ]
+  },
+  "notes": [
+    "PG tests and PG startup tests were executed and passed when disposable PG was running; they were skipped in the later full-suite run after PG was stopped.",
+    "No live AI calls, no production DB access.",
+    "Q20 separate-process worker proof not implemented; PG proof uses independent DB sessions/transactions on real Postgres."
+  ]
+}

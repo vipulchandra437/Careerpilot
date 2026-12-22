@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import openai
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import text
 
 from backend.config import get_settings
 
@@ -109,6 +109,73 @@ class Orchestrator:
         jitter = random.uniform(0.0, 0.25)
         return min(base + jitter, 10.0)
 
+    async def _reserve_daily_quota(self, user_id: uuid.UUID) -> int:
+        """Atomically reserve one daily LLM request slot before provider call.
+
+        Uses a dedicated counter row (llm_daily_usage) updated in its own committed
+        transaction so the slot is reserved before any external provider wait.
+        Existing-day rows are seeded from llm_usage_log when missing to preserve
+        pre-migration usage. Retries inside call_llm do not reserve extra slots.
+        """
+        from backend.database import async_session
+
+        limit = int(settings.llm_daily_call_limit)
+        uid = str(user_id)
+        today = datetime.now(timezone.utc).date()
+        start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
+        end = start + timedelta(days=1)
+        now = datetime.now(timezone.utc)
+        row_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"llm-daily-usage:{uid}:{today.isoformat()}"))
+
+        async with async_session() as db:
+            bind = db.get_bind() if hasattr(db, "get_bind") else getattr(db, "bind", None)
+            dialect = bind.dialect.name if bind is not None and hasattr(bind, "dialect") else "sqlite"
+            # Seed counter from existing usage log when row is absent (migration/legacy day).
+            if dialect == "postgresql":
+                seed_sql = text(
+                    """
+                    INSERT INTO llm_daily_usage (id, user_id, usage_date, request_count, updated_at)
+                    SELECT CAST(:id AS varchar), CAST(:uid AS varchar), CAST(:day AS date), COUNT(*), CAST(:now AS timestamptz)
+                    FROM llm_usage_log
+                    WHERE user_id = CAST(:uid AS varchar) AND created_at >= CAST(:start AS timestamptz) AND created_at < CAST(:end AS timestamptz)
+                    ON CONFLICT (user_id, usage_date) DO NOTHING
+                    """
+                )
+                update_sql = text(
+                    """
+                    UPDATE llm_daily_usage
+                    SET request_count = request_count + 1, updated_at = CAST(:now AS timestamptz)
+                    WHERE user_id = CAST(:uid AS varchar) AND usage_date = CAST(:day AS date) AND request_count < :limit
+                    RETURNING request_count
+                    """
+                )
+            else:
+                seed_sql = text(
+                    """
+                    INSERT OR IGNORE INTO llm_daily_usage (id, user_id, usage_date, request_count, updated_at)
+                    SELECT :id, :uid, :day, COUNT(*), :now
+                    FROM llm_usage_log
+                    WHERE user_id = :uid AND created_at >= :start AND created_at < :end
+                    """
+                )
+                update_sql = text(
+                    """
+                    UPDATE llm_daily_usage
+                    SET request_count = request_count + 1, updated_at = :now
+                    WHERE user_id = :uid AND usage_date = :day AND request_count < :limit
+                    RETURNING request_count
+                    """
+                )
+            params = {"id": row_id, "uid": uid, "day": today, "start": start, "end": end, "now": now, "limit": limit}
+            await db.execute(seed_sql, params)
+            result = await db.execute(update_sql, params)
+            new_count = result.scalar_one_or_none()
+            if new_count is None:
+                await db.rollback()
+                raise HTTPException(429, "Daily LLM limit reached. Please try again tomorrow.")
+            await db.commit()
+            return int(new_count)
+
     async def call_llm(
         self,
         feature: str,
@@ -119,27 +186,7 @@ class Orchestrator:
         max_tokens: int | None = None,
     ) -> LLMResponse:
         """Call LLM through OpenRouter. Logs to llm_usage_log via the caller."""
-        # Imports live here to avoid a cycle: database -> config -> orchestrator users.
-        from backend.database import async_session
-        from backend.models.llm_usage import LLMUsageLog
-
-        today = datetime.now(timezone.utc).date()
-        start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
-        end = datetime.combine(today + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
-        async with async_session() as db:
-            calls_today = await db.scalar(
-                select(func.count())
-                .select_from(LLMUsageLog)
-                .where(
-                    LLMUsageLog.user_id == str(user_id),
-                    LLMUsageLog.created_at >= start,
-                    LLMUsageLog.created_at < end,
-                )
-            )
-        if (calls_today or 0) >= settings.llm_daily_call_limit:
-            # shortcut: check-then-call is not atomic; concurrent calls can slip
-            # through under heavy load. Upgrade to a reserved-row ledger then.
-            raise HTTPException(429, "Daily LLM limit reached. Please try again tomorrow.")
+        await self._reserve_daily_quota(user_id)
 
         model = model_override or self._default_model(feature)
         client = self._get_client()

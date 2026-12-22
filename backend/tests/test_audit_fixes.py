@@ -25,6 +25,7 @@ from backend.services.roadmap import mark_generation_failed
 class _DbSession:
     def __init__(self, count):
         self.count = count
+        self.bind = None
 
     async def __aenter__(self):
         return self
@@ -34,6 +35,23 @@ class _DbSession:
 
     async def scalar(self, statement):
         return self.count
+
+    async def execute(self, statement, params=None):
+        # Simulate atomic reserve: seed no-op, then UPDATE returns row only when under limit.
+        sql = str(statement).lower()
+        if "update llm_daily_usage" in sql:
+            limit = (params or {}).get("limit", 0)
+            if self.count < limit:
+                self.count += 1
+                return SimpleNamespace(scalar_one_or_none=lambda: self.count)
+            return SimpleNamespace(scalar_one_or_none=lambda: None)
+        return SimpleNamespace(scalar_one_or_none=lambda: None)
+
+    async def commit(self):
+        return None
+
+    async def rollback(self):
+        return None
 
 
 def _response(content="bad json"):

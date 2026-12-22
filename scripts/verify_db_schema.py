@@ -30,6 +30,7 @@ REQUIRED_TABLES = [
     "interview_weak_topics",
     "interview_feedback",
     "llm_usage_log",
+    "llm_daily_usage",
     "alembic_version",
     "challenges",
     "challenge_attempts",

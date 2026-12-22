@@ -118,3 +118,10 @@
 - Timeout enforcement hardened: `AsyncOpenAI` + `asyncio.wait_for` enforces caller-visible total deadline during active request; cancellation propagates without abandoned-thread retry multiplication; SDK per-request timeout retained.
 - Fresh validation: collect 417; pytest -ra 415 passed/2 skipped/0 failed; coverage 85.93% (404 passed,2 skipped); ruff PASS; unified eval batch4a-correction PASS (45 cases, 63 backend/16 frontend); pip-audit FAIL only Pillow CVE-2026-137940.
 - Skips: 2x startup_lifespan_integration PG disposable-runtime not available.
+
+## Stage 3 Batch 4B (local)
+- Implemented RB-04 atomic daily quota reservation (`llm_daily_usage` counter + Alembic 021, seed from llm_usage_log). Reservation committed before provider call; internal retries do not consume extra slots.
+- RB-05 partial: real Postgres contention tests Q04/Q05/Q19 passed 3x on disposable local Postgres (127.0.0.1:55432). SQLite Q01-Q19 passed.
+- Startup PG negative tests passed while disposable PG was running.
+- Full pytest -ra: 434 passed, 5 skipped, 0 failed (PG-runtime-dependent tests skipped after PG stopped). Ruff PASS. Tracker PASS.
+- Remaining: Q20 process-worker proof, full Q01-Q20 on PG, migration fresh/existing PG scripted proof, frontend voice accounting (Batch 4C).

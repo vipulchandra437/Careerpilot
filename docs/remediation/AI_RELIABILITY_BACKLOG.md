@@ -42,6 +42,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: bounded retry tests pass; no unbounded wait.
 
 ## RB-04 Atomic daily usage limit enforcement
+- Status: IMPLEMENTED (Batch 4B, local) — atomic DB reservation in `llm_daily_usage`; sqlite Q01-Q19 + PG Q04/Q05/Q19 contention proof.
 - Related: AI-002
 - Severity: High
 - Affected: `backend/ai/orchestrator.py` (`call_llm` daily limit check)
@@ -54,6 +55,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: concurrent requests cannot exceed configured hard limit.
 
 ## RB-05 PostgreSQL concurrency verification for usage limits
+- Status: PARTIAL (Batch 4B, local) — PG contention scenarios Q04/Q05/Q19 passed 3x on disposable local Postgres; full Q01-Q20 matrix/Q20 process-worker proof still limited.
 - Related: AI-002
 - Severity: Medium
 - Affected: test/evidence only (`backend/tests`, remediation evidence)
