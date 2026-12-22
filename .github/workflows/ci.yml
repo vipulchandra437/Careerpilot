@@ -74,36 +74,7 @@ jobs:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_test
           APP_ENV: test
           JWT_SECRET_KEY: test-secret-key-for-ci-only-1234567890
-        run: |
-          python - <<'PY'
-          import asyncio, os
-          from alembic.config import Config
-          from alembic.script import ScriptDirectory
-          from sqlalchemy.ext.asyncio import create_async_engine
-          from sqlalchemy import text
-
-          async def main():
-              cfg = Config('alembic.ini')
-              heads = set(ScriptDirectory.from_config(cfg).get_heads())
-              engine = create_async_engine(os.environ['DATABASE_URL'])
-              async with engine.begin() as conn:
-                  ver = (await conn.execute(text('select version_num from alembic_version'))).scalar_one()
-                  assert ver in heads, (ver, heads)
-                  for table in ['users','profile_snapshots','gap_reports','roadmap_milestones','interview_sessions','problems','submissions']:
-                      exists = (await conn.execute(text("select to_regclass(:t)"), {'t': f'public.{table}'})).scalar_one()
-                      assert exists is not None, table
-                  cols = (await conn.execute(text("select column_name from information_schema.columns where table_name='profile_snapshots'"))).scalars().all()
-                  assert 'profile_data' in cols
-                  fk = (await conn.execute(text("""
-                    select count(*) from information_schema.table_constraints
-                    where constraint_type='FOREIGN KEY' and table_schema='public'
-                  """))).scalar_one()
-                  assert fk > 0
-              await engine.dispose()
-              print('schema ok; head=', ver)
-
-          asyncio.run(main())
-          PY
+        run: python scripts/verify_db_schema.py
 
       - name: Alembic upgrade head (idempotent)
         env:
@@ -159,6 +130,7 @@ jobs:
               print('legacy upgrade ok')
           asyncio.run(main())
           PY
+          DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_legacy python scripts/verify_db_schema.py
 
       # Prisma Postgres migration verification: kept manual/local when a disposable
       # Postgres runtime is available (schema.prod.prisma provider differs from

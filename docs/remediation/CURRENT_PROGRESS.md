@@ -94,3 +94,12 @@
 - Runner regression tests: 11 passed (`tests/evaluation/test_run_ai_evaluation.py`).
 - Backlog created: `docs/remediation/AI_RELIABILITY_BACKLOG.md` (RB-01..RB-12).
 - AI-002 remains PARTIALLY_RESOLVED.
+
+
+## CI Repair (local, uncommitted)
+- Investigated GitHub Actions run 51009729086 (commit c2fb56e). Not committed/pushed.
+- Fixed DB CI root cause: replaced inline schema check (wrong orphan `problems`/`submissions`) with `scripts/verify_db_schema.py` asserting authoritative Challenge-based DSA tables + head/PK/FK/index/column checks. Workflow keeps fresh/legacy/idempotent steps.
+- Backend audit: replaced python-jose/ecdsa with PyJWT (auth unchanged, tests pass). Pillow 13.0.0 CVE-2026-137940 remains (no upstream fix; transitive via reportlab) -> pip-audit still fails on that single finding.
+- Frontend audit: npm overrides for deepmerge-ts/effect/semver fixed prod audit to 0 vulns; Prisma 6.19.3 retained.
+- Local validation: ruff PASS, pip check PASS, pytest 367 PASS, backend coverage 85.25%, frontend lint/typecheck/test(133)/build/typecheck PASS, npm audit prod PASS, AI eval runner 20/20 PASS, tracker PASS.
+- Blockers: no local disposable Postgres runtime (temp runtime missing, no docker/psql) so corrected DB verification not executed against real PG; remote CI not rerun (no push).
