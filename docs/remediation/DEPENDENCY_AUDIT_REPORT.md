@@ -8,6 +8,11 @@
 - pillow 13.0.0 — CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (no fix version reported)
 - Result: 4 findings / 3 packages (exit 1)
 
+### Pillow verification (final pass)
+- Advisory: https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940), patched version stated as 13.1.0.
+- `python -m pip index versions Pillow` (2026-12-22): latest available 13.0.0; 13.1.0 not present on PyPI index.
+- No official compatible stable patched release available at verification time; no upgrade applied. No suppression/ignore.
+
 ### Changes
 - Replaced `python-jose[cryptography]>=3.3.0` with `PyJWT[crypto]>=2.8.0` in `backend/requirements.txt`.
 - Updated `backend/auth.py` to use `import jwt` / `jwt.PyJWTError` (same HS256 encode/decode/exp behavior, same token claims).

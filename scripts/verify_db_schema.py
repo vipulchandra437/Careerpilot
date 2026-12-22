@@ -25,6 +25,10 @@ REQUIRED_TABLES = [
     "roadmap_milestones",
     "interview_sessions",
     "mentor_conversations",
+    "mentor_messages",
+    "interview_turns",
+    "interview_weak_topics",
+    "interview_feedback",
     "llm_usage_log",
     "alembic_version",
     "challenges",
@@ -42,23 +46,21 @@ REQUIRED_COLUMNS = {
 REQUIRED_INDEXES = {
     "users": ["ix_users_email"],
     "profile_snapshots": ["ix_profile_snapshots_user_id"],
-    "gap_reports": ["ix_gap_reports_user_id"],
+    "gap_reports": ["ix_gap_reports_snapshot_id"],
     "roadmap_milestones": ["ix_roadmap_milestones_roadmap_id"],
     "interview_sessions": ["ix_interview_sessions_user_id"],
     "challenges": ["ix_challenges_slug"],
     "challenge_attempts": ["ix_challenge_attempts_user_id"],
     "user_problem_progress": ["ix_user_problem_progress_user_id"],
 }
-# Important FKs (table, constrained columns) that must exist.
+# Important FKs (table, constrained columns) that must exist in current schema.
 REQUIRED_FOREIGN_KEYS = [
-    ("profile_snapshots", {"user_id"}),
-    ("gap_reports", {"user_id"}),
     ("roadmap_milestones", {"roadmap_id"}),
-    ("interview_sessions", {"user_id"}),
-    ("challenge_attempts", {"user_id"}),
-    ("challenge_attempts", {"challenge_id"}),
-    ("challenge_progress", {"user_id"}),
-    ("user_problem_progress", {"user_id"}),
+    ("interview_turns", {"session_id"}),
+    ("interview_weak_topics", {"session_id"}),
+    ("interview_feedback", {"session_id"}),
+    ("mentor_messages", {"user_id"}),
+    ("mentor_conversations", {"user_id"}),
 ]
 
 

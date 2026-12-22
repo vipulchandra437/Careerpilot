@@ -101,15 +101,21 @@ jobs:
           PY
           DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_legacy alembic upgrade 019_dsa_studio_problems
           python - <<'PY'
-          import asyncio, os, json, uuid
+          import asyncio, os, uuid
           from sqlalchemy.ext.asyncio import create_async_engine
           from sqlalchemy import text
           async def main():
               engine = create_async_engine(os.environ['DATABASE_URL'])
               uid = str(uuid.uuid4())
               async with engine.begin() as conn:
-                  await conn.execute(text("insert into users(id,email,hashed_password) values (:id,:e,'x')"), {'id':uid,'e':f'legacy-{uid[:8]}@example.com'})
-                  await conn.execute(text("insert into profile_snapshots(id,user_id,raw_text,resume_data,github_data,linkedin_data) values (:id,:uid,'r','{}','{}','{}')"), {'id':str(uuid.uuid4()),'uid':uid})
+                  await conn.execute(text("""
+                    insert into users(id,email,password_hash,role,credit_balance,is_active,token_version,created_at)
+                    values (:id,:e,'x','student',0,true,0,now())
+                  """), {'id':uid,'e':f'legacy-{uid[:8]}@example.com'})
+                  await conn.execute(text("""
+                    insert into profile_snapshots(id,user_id,resume_data,github_data,linkedin_data,profile_data,computed_at)
+                    values (:id,:uid,'{}','{}','{}','{}',now())
+                  """), {'id':str(uuid.uuid4()),'uid':uid})
               await engine.dispose()
               print(uid)
           asyncio.run(main())

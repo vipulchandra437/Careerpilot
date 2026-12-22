@@ -19,13 +19,14 @@ CI asserted `['users','profile_snapshots','gap_reports','roadmap_milestones','in
 - CI keeps fresh migration, idempotent `alembic upgrade head`, genuine legacy 019->head upgrade with data preservation checks, and now also runs shared verifier after legacy upgrade.
 
 ## PostgreSQL runtime verification
-- Previous temp runtime `C:\Users\ranav\AppData\Local\Temp\careerpilot-pg-runtime\` **missing**. No local `psql`/`postgres`/`docker` found.
-- Real disposable PG execution **NOT run locally** (blocker). Static/script validation only. CI remains authoritative for PG proof.
+- Previous temp runtime missing; recreated portable PostgreSQL 16.8 (EDB Windows x64 binaries) in temp `C:\Users\ranav\AppData\Local\Temp\careerpilot-pg-runtime` (localhost-only 127.0.0.1:55432, temp creds in temp file). Download source: https://get.enterprisedb.com/postgresql/postgresql-16.8-1-windows-x64-binaries.zip. SHA256: `46903BB56BB0A40A81768703FA7420F0690095685DA040BED2C584B900A1124C`.
+- Real disposable PG execution completed locally (fresh + legacy + idempotency + shared verifier). Runtime stopped after verification.
 
 ## Local CI-equivalent verdict
-- Backend: ruff PASS; pip check PASS; pytest collect 367; pytest -q 367 passed (2 warnings); coverage 356 passed 85.25%. `pip-audit -r backend/requirements.txt` still FAILS on Pillow only (see dependency report).
+- Backend: ruff PASS; pip check PASS; pytest collect 376; pytest -q 376 passed x2 (2 warnings); coverage 85.25%. `pip-audit -r backend/requirements.txt` still FAILS on Pillow only (no upstream patched release; see dependency report).
 - Frontend: lint PASS; typecheck PASS; test 133 PASS; build PASS; typecheck PASS; `npm audit --omit=dev --audit-level=high` PASS (0 vulnerabilities).
-- AI evaluation: `python tests/evaluation/run_ai_evaluation.py --run-id ci-repair` PASS (20/20, 41 backend tests, 13 frontend tests).
+- DB CI corrected flow (disposable local PG): fresh upgrade head PASS; shared schema verifier PASS (dynamic head, Challenge-based DSA tables, required cols/PK/FK/indexes); idempotent upgrade PASS; legacy 019->head upgrade PASS with data preserved; shared verifier after legacy PASS. Prisma prod schema migrate deploy to disposable PG PASS.
+- AI evaluation: `python tests/evaluation/run_ai_evaluation.py --run-id final-ci-repair` PASS (20/20, 41 backend tests, 13 frontend tests).
 - Tracker validator PASS. `git diff --check` PASS.
 
 ## Remaining remote CI verification status
@@ -40,3 +41,10 @@ CI asserted `['users','profile_snapshots','gap_reports','roadmap_milestones','in
 - `frontend/package.json`
 - `frontend/package-lock.json`
 - docs reports (this file + dependency report + progress note)
+
+
+## Additional fixes found during final verification
+- Corrected CI legacy smoke insert to match real 019 schema (`password_hash`/required user columns; `profile_snapshots` no `raw_text`, requires `computed_at`).
+- Corrected shared schema verifier expectations to match real PG schema (actual FK/index names present in migrations; removed incorrect assumed FKs/indexes).
+- Restored 2 negative startup lifespan integration tests (prod rejects unmigrated DB, staging rejects outdated revision) using real disposable PG; both PASS.
+- Added cross-runtime PyJWT<->Next.js jose interop test (7 PASS).
