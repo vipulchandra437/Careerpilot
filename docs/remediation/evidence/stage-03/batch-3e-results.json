@@ -1,0 +1,107 @@
+{
+  "batch": "3E",
+  "timestamp": "2026-12-22T00:00:00Z",
+  "cases": [
+    {
+      "case_id": "E17",
+      "status": "PASS",
+      "scope": "runtime mocked (backend orchestrator + frontend llm)",
+      "tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E17A_successful_first_request_records_usage_fields",
+        "test_E17B_E17C_E17E_timeout_and_repeated_timeout_no_app_retry_loop",
+        "test_E17F_G_H_I_J_provider_errors_propagate_no_retry",
+        "test_E17K_L_empty_and_malformed_provider_response_handling",
+        "frontend/lib/llm-reliability.test.ts"
+      ],
+      "assertions": [
+        "one app-level provider attempt per call (no orchestrator retry loop); observed calls==1",
+        "timeout/HTTP 500/503/400/401/402/429 propagate from orchestrator (caller handles fallback)",
+        "empty content returns empty string; malformed response raises",
+        "frontend llm tries next provider on 429/empty/error and stops when all fail (no infinite retry)"
+      ]
+    },
+    {
+      "case_id": "E18",
+      "status": "PASS",
+      "scope": "runtime mocked",
+      "tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E17F_G_H_I_J_provider_errors_propagate_no_retry",
+        "frontend/lib/llm-reliability.test.ts"
+      ],
+      "assertions": [
+        "429/401/402/503 propagate/no app retry loop in backend",
+        "frontend provider chain moves past 429/non-ok to next provider; all-fail throws clear error",
+        "no Retry-After parsing/backoff in code (documented limitation)"
+      ]
+    },
+    {
+      "case_id": "E19",
+      "status": "PASS",
+      "scope": "runtime mocked DB",
+      "tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E19_daily_usage_limit_enforced_before_provider_call",
+        "test_E19G_daily_reset_boundary_uses_utc_day"
+      ],
+      "assertions": [
+        "limit enforced before provider call (calls==0 when at limit)",
+        "per-user isolation (other user succeeds)",
+        "below-limit succeeds",
+        "previous UTC-day usage does not count (reset boundary)",
+        "concurrency/race NOT proven; code comment notes check-then-call not atomic"
+      ]
+    },
+    {
+      "case_id": "E20",
+      "status": "PASS",
+      "scope": "runtime unit+orchestrator",
+      "tests": [
+        "backend/tests/test_ai_evaluation_reliability.py::test_E20_cost_calculation_controlled_pricing_and_edge_cases",
+        "test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication"
+      ],
+      "assertions": [
+        "controlled pricing: 1000 in/500 out @1/2 per 1M = 0.002",
+        "zero/input-only/output-only/large values correct",
+        "unknown model => 0.0",
+        "missing usage metadata => 0 tokens/cost, no fabrication"
+      ]
+    }
+  ],
+  "independent_runs": [
+    {
+      "run": 1,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_reliability.py -vv",
+      "result": "8 passed"
+    },
+    {
+      "run": 2,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_reliability.py -vv",
+      "result": "8 passed"
+    }
+  ],
+  "regressions": {
+    "backend_ai_evals": "33 passed",
+    "voice_frontend_evals": "11 passed",
+    "frontend_llm_reliability": "2 passed"
+  },
+  "backend_validation": {
+    "ruff": "PASS",
+    "collect_only": "356 collected",
+    "pytest_q": "356 passed, 2 warnings",
+    "coverage": "85.25% (356 passed)"
+  },
+  "frontend_validation": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "test": "133 passed",
+    "build": "PASS",
+    "typecheck_after_build": "PASS"
+  },
+  "all_passed_both_runs": true,
+  "limitations": [
+    "No app-level retry/backoff/Retry-After policy in backend orchestrator or frontend llm.ts",
+    "Backend orchestrator has no explicit timeout; frontend has 12s AbortSignal timeout",
+    "Daily limit check-then-call is not atomic (race possible under concurrency)",
+    "Frontend voice LLM calls have no usage/cost/daily-limit accounting (cross-runtime inconsistency)",
+    "SQLite concurrency not equivalent to prod; no Postgres race test executed in this batch"
+  ]
+}

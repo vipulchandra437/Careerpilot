@@ -35,3 +35,8 @@ Deterministic/mocked verification only. No live provider calls.
 - E15: provider unavailable/missing config/timeout/rate-limit/empty response -> degraded bank fallback; recovery returned provider question.
 - E16: malformed/unavailable eval -> rule-based degraded report persisted and reloadable; valid AI eval preserved.
 - Evidence: docs/remediation/evidence/stage-03/batch-3d-results.json, STAGE_03_BATCH_3D_REPORT.md, batch-3d-contracts.md.
+
+## Batch 3E (E17-E20)
+- E17-E20 executed against real orchestrator/frontend LLM logic with mocked provider/DB boundaries. Backend reliability suite: 8 passed twice. Frontend llm reliability: 2 passed. Prior AI evals still green (33 backend, 11 voice).
+- Evidence: docs/remediation/evidence/stage-03/batch-3e-results.json, STAGE_03_BATCH_3E_REPORT.md, AI_USAGE_ACCOUNTING.md.
+- Limitations: no app retry/backoff/Retry-After, non-atomic daily limit, frontend voice usage untracked.

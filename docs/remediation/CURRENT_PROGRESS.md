@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 3D (E15-E16 voice interview runtime evaluation) complete; Batch 3E not started**
+- Current remediation stage: **Stage 3 Batch 3E (E17-E20 reliability/usage/cost) complete; Batch 3F not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -77,3 +77,12 @@
 - Vitest config added: frontend/vitest.config.ts (@ alias, node env).
 - Validation: frontend lint/typecheck/test(11 files,131)/build/typecheck PASS; backend 33 AI eval tests PASS; tracker validator PASS.
 - AI-002 remains PARTIALLY_RESOLVED. E17-E20 pending.
+
+
+## Stage 3 Batch 3E (this session)
+- Contracts: docs/remediation/evidence/stage-03/batch-3e-contracts.md
+- Permanent tests: backend/tests/test_ai_evaluation_reliability.py (8 tests), frontend/lib/llm-reliability.test.ts (2 tests).
+- E17-E20 PASS in two independent backend runs (8 passed each); frontend llm reliability 2 passed; prior 33 backend AI evals + 11 voice evals pass.
+- No app-level retry/backoff in orchestrator/frontend llm; daily limit is UTC count pre-call (not atomic). Frontend voice usage/cost untracked.
+- Validation: ruff PASS; collect-only 356; pytest -q 356 passed, 2 warnings; coverage 85.25%; frontend lint/typecheck/test(133)/build/typecheck PASS; tracker PASS.
+- AI-002 remains PARTIALLY_RESOLVED.

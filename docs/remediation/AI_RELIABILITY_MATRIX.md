@@ -34,3 +34,11 @@
 |---|---|---|---|
 | E15 | Voice question generation fallback/recovery (real route) | PASS (2 runs) | frontend/lib/interview/voice-turn.eval.test.ts (E15A/B/C/D/E/F/G/H) |
 | E16 | Voice evaluation fallback/persistence/ownership (real route) | PASS (2 runs) | frontend/lib/interview/voice-turn.eval.test.ts (E16A/B/D/E/F/H + ownership + persistence) |
+
+## Batch 3E Addendum
+| Case | Area | Result | Evidence |
+|---|---|---|---|
+| E17 | Timeout/provider-error propagation/no app retry loop | PASS (2 runs) | backend/tests/test_ai_evaluation_reliability.py (E17A/B/C/E/F/G/H/I/J/K/L), frontend/lib/llm-reliability.test.ts |
+| E18 | Rate-limit/quota handling (bounded) | PASS (2 runs, limited scope) | E17F_G_H_I_J + frontend llm-reliability (429 chain); no Retry-After/backoff in code |
+| E19 | Daily usage limit enforcement (UTC/per-user) | PASS (2 runs) | test_E19_daily_usage_limit_enforced_before_provider_call, test_E19G_daily_reset_boundary_uses_utc_day |
+| E20 | Token/cost accounting | PASS (2 runs) | test_E20_cost_calculation_controlled_pricing_and_edge_cases, test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication |

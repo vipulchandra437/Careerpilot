@@ -32,3 +32,8 @@
 ## Batch 3D Voice Runtime Note
 - Voice turn route now treats empty/whitespace LLM question text as provider failure and falls back to deterministic question bank with degraded metadata (fix in `frontend/app/api/interview/turn/route.ts`).
 - Finish route already falls back to rule-based report on LLM/parse failure; Batch 3D verified persistence + degraded messaging via real route execution.
+
+## Batch 3E Reliability Note
+- Backend orchestrator: no app-level retry/backoff; provider errors propagate to callers (callers apply fallbacks). Daily limit raises 429 before provider call.
+- Frontend llm.ts: 12s timeout per provider request; sequential provider fallback on non-ok/empty/exception; throws when all fail. No usage accounting.
+- Gaps: non-atomic daily-limit check, no Retry-After handling, frontend voice usage untracked.
