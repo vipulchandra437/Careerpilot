@@ -47,7 +47,9 @@ async function nextQuestion(
       `Previous question: ${previousQuestion}\nCandidate answer: ${answer}\n${task}`,
       { maxTokens: 160 }
     );
-    return { text: result.text, index: bankIndex, source: result.provider };
+    const text = (result.text || "").trim();
+    if (!text) throw new Error("empty provider response");
+    return { text, index: bankIndex, source: result.provider };
   } catch {
     // Every provider failed — the typed bank keeps the call running.
     return {

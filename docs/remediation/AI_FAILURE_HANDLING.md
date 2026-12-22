@@ -28,3 +28,7 @@
 ## Frontend states
 - Interview answer: continue with fallback question; response includes `degraded` and message.
 - Roadmap: failed status shows error + regenerate.
+
+## Batch 3D Voice Runtime Note
+- Voice turn route now treats empty/whitespace LLM question text as provider failure and falls back to deterministic question bank with degraded metadata (fix in `frontend/app/api/interview/turn/route.ts`).
+- Finish route already falls back to rule-based report on LLM/parse failure; Batch 3D verified persistence + degraded messaging via real route execution.

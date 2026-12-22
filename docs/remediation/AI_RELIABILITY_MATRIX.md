@@ -19,3 +19,18 @@
 | E07 | Roadmap generation success | PASS (2 runs) | test_ai_evaluation_gap_roadmap.py::test_E07_successful_roadmap_generation_persists_milestones |
 | E08 | Roadmap provider failures + failed terminal marker | PASS (2 runs) | test_E08_roadmap_provider_failures_use_deterministic_fallback + test_E08b_background_generation_unexpected_failure_marks_failed_terminal_state |
 | E09 | Regeneration failure preserves progress; success carries matching | PASS (2 runs) | test_ai_evaluation_gap_roadmap.py::test_E09_roadmap_regeneration_failure_preserves_progress_and_success_carries_matching |
+
+## Batch 3C Addendum
+| Case | Area | Result | Evidence |
+|---|---|---|---|
+| E10 | Mentor provider unavailable/missing config | PASS (2 runs) | test_ai_evaluation_mentor_interviews.py::test_E10_mentor_provider_unavailable_preserves_user_message / E10b |
+| E11 | Mentor retry + duplicate prevention | PASS (2 runs) | test_ai_evaluation_mentor_interviews.py::test_E11_mentor_retry_and_duplicate_prevention |
+| E12 | Interview start without provider (fallback) | PASS (2 runs) | test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[...] |
+| E13 | Interview follow-up failure preserves answer/degrades | PASS (2 runs) | test_ai_evaluation_mentor_interviews.py::test_E13_interview_followup_failure_preserves_answer_and_degrades |
+| E14 | Interview evaluation deterministic fallback | PASS (2 runs) | test_ai_evaluation_mentor_interviews.py::test_E14_* |
+
+## Batch 3D Addendum
+| Case | Area | Result | Evidence |
+|---|---|---|---|
+| E15 | Voice question generation fallback/recovery (real route) | PASS (2 runs) | frontend/lib/interview/voice-turn.eval.test.ts (E15A/B/C/D/E/F/G/H) |
+| E16 | Voice evaluation fallback/persistence/ownership (real route) | PASS (2 runs) | frontend/lib/interview/voice-turn.eval.test.ts (E16A/B/D/E/F/H + ownership + persistence) |

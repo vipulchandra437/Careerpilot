@@ -70,6 +70,8 @@ def clean_question(raw: str) -> str:
         text = text[3:-3].strip()
     if len(text) >= 2 and text[0] in "\"'" and text[-1] == text[0]:
         text = text[1:-1].strip()
+    if not text:
+        raise ValueError("interviewer produced an empty question")
     return text
 
 
@@ -145,7 +147,14 @@ async def _next_question(
             cost_usd=resp.cost_usd,
         )
     )
-    return clean_question(resp.content)
+    try:
+        return clean_question(resp.content)
+    except Exception:
+        # Unusable/empty/malformed model output: fallback for opening question;
+        # propagate for follow-ups so submit_answer can preserve the answer.
+        if not turns:
+            return _fallback_question(session, turns, target_role_name, weak_topics)
+        raise
 
 
 def _next_order(turns: list[InterviewTurn]) -> int:

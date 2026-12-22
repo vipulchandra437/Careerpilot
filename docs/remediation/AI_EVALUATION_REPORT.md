@@ -22,3 +22,16 @@ Deterministic/mocked verification only. No live provider calls.
 - Evidence: docs/remediation/evidence/stage-03/batch-3b-results.json, STAGE_03_BATCH_3B_REPORT.md, batch-3b-contracts.md.
 - Provider failures covered: unavailable/malformed/empty/missing credentials/fallback and unexpected background failure marker.
 - E10-E20 remain pending.
+
+## Batch 3C (E10-E14)
+- E10-E14 executed with real runtime assertions (mentor endpoints/service, interview endpoints/service). Two independent runs: 16 passed each; combined 3A+3B+3C: 33 passed.
+- Evidence: docs/remediation/evidence/stage-03/batch-3c-results.json, STAGE_03_BATCH_3C_REPORT.md, batch-3c-contracts.md.
+- Confirmed: message/answer preservation on provider failure, retry dedupe, deterministic interview start/follow-up/feedback fallback, no fabricated assistant/evaluation on failure.
+- App defect fixed: clean_question() empty-after-fence handling (interview start fallback).
+- E15-E20 remain pending.
+
+## Batch 3D (E15-E16)
+- Real Next.js voice route executed (POST start/turn/finish, GET report) with real Prisma SQLite temp DB and mocked LLM boundary. Two independent runs: 11 passed.
+- E15: provider unavailable/missing config/timeout/rate-limit/empty response -> degraded bank fallback; recovery returned provider question.
+- E16: malformed/unavailable eval -> rule-based degraded report persisted and reloadable; valid AI eval preserved.
+- Evidence: docs/remediation/evidence/stage-03/batch-3d-results.json, STAGE_03_BATCH_3D_REPORT.md, batch-3d-contracts.md.

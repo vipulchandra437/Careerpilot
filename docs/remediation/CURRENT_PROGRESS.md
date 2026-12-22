@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 3B (E05-E09 gap/roadmap AI evaluation) complete; Batch 3C not started**
+- Current remediation stage: **Stage 3 Batch 3D (E15-E16 voice interview runtime evaluation) complete; Batch 3E not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -58,3 +58,22 @@
 - Provider boundary mocked (gap_engine/roadmap orchestrator.call_llm); no live AI calls.
 - Validation: related regressions 17 passed; ruff PASS; collect-only 332; pytest -q 332 passed, 2 warnings; coverage 84.14%; tracker validator PASS.
 - AI-002 remains PARTIALLY_RESOLVED. E10-E20 pending.
+
+
+## Stage 3 Batch 3C (this session)
+- Contracts: docs/remediation/evidence/stage-03/batch-3c-contracts.md
+- Permanent eval tests: backend/tests/test_ai_evaluation_mentor_interviews.py (16 tests incl. E10-E14 cases + connected journey).
+- E10-E14 PASS in two independent runs (16 passed each); combined 3A+3B+3C 33 passed.
+- App defect fixed: clean_question() empty-after-strip fence case now triggers deterministic fallback (backend/services/interviews.py).
+- Validation: mentor/interview/journey regressions 24 passed; ruff PASS; collect-only 348; pytest -q 348 passed, 2 warnings; coverage 84.97%; tracker validator PASS.
+- AI-002 remains PARTIALLY_RESOLVED. E15-E20 pending.
+
+
+## Stage 3 Batch 3D (this session)
+- Contracts: docs/remediation/evidence/stage-03/batch-3d-contracts.md
+- Permanent frontend eval tests: frontend/lib/interview/voice-turn.eval.test.ts (11 tests, real Next.js route + real Prisma SQLite temp DB + mocked LLM boundary).
+- E15/E16 PASS in two independent runs (11 passed each). Browser/mic not run (Batch 5).
+- App defect fixed: frontend/app/api/interview/turn/route.ts nextQuestion() now treats empty/whitespace LLM text as fallback (degraded bank question).
+- Vitest config added: frontend/vitest.config.ts (@ alias, node env).
+- Validation: frontend lint/typecheck/test(11 files,131)/build/typecheck PASS; backend 33 AI eval tests PASS; tracker validator PASS.
+- AI-002 remains PARTIALLY_RESOLVED. E17-E20 pending.

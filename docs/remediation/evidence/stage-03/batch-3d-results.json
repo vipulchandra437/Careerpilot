@@ -1,0 +1,78 @@
+{
+  "batch": "3D",
+  "timestamp": "2026-12-22T00:00:00Z",
+  "cases": [
+    {
+      "case_id": "E15",
+      "feature": "voice_question_generation_fallback",
+      "status": "PASS",
+      "tests": [
+        "frontend/lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)::E15A valid provider response",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)::E15B provider unavailable falls back to question bank with degraded metadata",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)::E15C missing provider config falls back with degraded metadata",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)::E15D/E15E empty or invalid provider output falls back to bank question",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)::E15F/G timeout and rate-limit simulation fall back",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)::E15H recovery on later turn after failure"
+      ],
+      "assertions": [
+        "real POST /api/interview/turn route executed",
+        "valid request schema used (start/turn payloads match route+VoiceInterview contract)",
+        "provider success returns non-empty question text, no degraded",
+        "provider unavailable/missing key/timeout/rate-limit/empty response return degraded=true, bank source, non-empty fallback question, user-facing message",
+        "recovery on later turn returns non-degraded provider question"
+      ]
+    },
+    {
+      "case_id": "E16",
+      "feature": "voice_evaluation_fallback",
+      "status": "PASS",
+      "tests": [
+        "frontend/lib/interview/voice-turn.eval.test.ts::E16 voice evaluation fallback (real route)::E16A valid AI evaluation",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E16 voice evaluation fallback (real route)::E16B/D/E/F/H malformed/invalid provider output falls back to rule-based report",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E16 voice evaluation fallback (real route)::E16B provider unavailable falls back to rule-based and persists report",
+        "frontend/lib/interview/voice-turn.eval.test.ts::E16 voice evaluation fallback (real route)::E16 ownership: other user cannot read session report"
+      ],
+      "assertions": [
+        "real POST finish route executed with valid finishAnswerSchema payload",
+        "valid AI eval merged report (llm: provider, score) when provider returns valid JSON",
+        "malformed/invalid JSON and provider unavailable fall back to rule-based report, degraded=true, message present",
+        "scores bounded 0-10; report persisted in real Prisma SQLite DB",
+        "answers persisted and session endedAt/overallScore set",
+        "GET report route reload returns persisted rule-based report",
+        "other user cannot read report (401)"
+      ]
+    }
+  ],
+  "connected_journey": {
+    "status": "PASS",
+    "test": "frontend/lib/interview/voice-turn.eval.test.ts::Connected voice journey (persistence + recovery)::failure then recovery then finish persists one answer/report",
+    "assertions": [
+      "start -> degraded turn fallback -> recovered turn -> finish with eval failure -> rule-based report",
+      "2 answers persisted, 1 report persisted in real Prisma SQLite DB"
+    ]
+  },
+  "independent_runs": [
+    {
+      "run": 1,
+      "command": "npx vitest run lib/interview/voice-turn.eval.test.ts",
+      "result": "11 passed"
+    },
+    {
+      "run": 2,
+      "command": "npx vitest run lib/interview/voice-turn.eval.test.ts",
+      "result": "11 passed"
+    }
+  ],
+  "frontend_validation": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "test": "11 files, 131 tests passed",
+    "build": "PASS",
+    "typecheck_after_build": "PASS"
+  },
+  "backend_ai_eval_regression": {
+    "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_resume_profile.py backend/tests/test_ai_evaluation_gap_roadmap.py backend/tests/test_ai_evaluation_mentor_interviews.py -q",
+    "result": "33 passed"
+  },
+  "all_passed_both_runs": true
+}

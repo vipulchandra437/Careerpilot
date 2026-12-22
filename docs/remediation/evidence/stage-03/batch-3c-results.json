@@ -1,0 +1,117 @@
+{
+  "batch": "3C",
+  "timestamp": "2026-12-22T00:00:00Z",
+  "cases": [
+    {
+      "case_id": "E10",
+      "feature": "mentor_provider_unavailable",
+      "status": "PASS",
+      "tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10_mentor_provider_unavailable_preserves_user_message",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10b_mentor_missing_provider_config_safe_error"
+      ],
+      "assertions": [
+        "POST /api/mentor/messages real endpoint",
+        "orchestrator.call_llm mocked to raise (invoked)",
+        "502 safe error (no traceback/secret)",
+        "user message persisted once, no assistant message",
+        "history reload shows message",
+        "fresh DB session confirms persistence",
+        "other user unaffected",
+        "missing provider config maps to safe \"not configured\""
+      ]
+    },
+    {
+      "case_id": "E11",
+      "feature": "mentor_retry_duplicate_prevention",
+      "status": "PASS",
+      "tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E11_mentor_retry_and_duplicate_prevention"
+      ],
+      "assertions": [
+        "failed attempt leaves user message only",
+        "same-content retry reuses user message (no duplicate) after 2 failures then success",
+        "exactly one assistant response",
+        "history order user,assistant preserved after reload",
+        "new message after success works",
+        "identical text after successful turn creates new legitimate message (not deduped)"
+      ]
+    },
+    {
+      "case_id": "E12",
+      "feature": "interview_start_without_provider",
+      "status": "PASS",
+      "tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[missing_credentials|provider_unavailable|empty_response|malformed_output]"
+      ],
+      "assertions": [
+        "session created with deterministic opening question (non-empty)",
+        "correct type/status/ownership",
+        "single interviewer turn persisted",
+        "visible in session list",
+        "no 500/502 for fallback paths"
+      ]
+    },
+    {
+      "case_id": "E13",
+      "feature": "interview_followup_failure",
+      "status": "PASS",
+      "tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E13_interview_followup_failure_preserves_answer_and_degrades"
+      ],
+      "assertions": [
+        "student answer saved once, unchanged",
+        "degraded=true and user-facing message returned",
+        "deterministic follow-up persisted",
+        "turn order opening,student,interviewer",
+        "session remains active/usable",
+        "reload preserves turns",
+        "subsequent answer succeeds after recovery",
+        "multiple consecutive failures degrade safely",
+        "empty/malformed provider response degrades safely",
+        "no duplicate student turns"
+      ]
+    },
+    {
+      "case_id": "E14",
+      "feature": "interview_evaluation_fallback",
+      "status": "PASS",
+      "tests": [
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14_interview_evaluation_fallback_is_deterministic_and_safe",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[...]",
+        "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14c_evaluation_short_and_no_student_answers"
+      ],
+      "assertions": [
+        "deterministic feedback on provider failure/missing config/empty/invalid JSON/missing fields/invalid scores",
+        "scores bounded 1-5 ints, no NaN/Infinity",
+        "feedback items reference real turns/quotes",
+        "persisted and reloadable",
+        "repeated retrieval no duplicate feedback rows",
+        "transcript unchanged",
+        "short-answer and no-student-answer cases handled safely"
+      ]
+    }
+  ],
+  "connected_journey": {
+    "status": "PASS",
+    "test": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_connected_student_journey_mentor_interview_recovery"
+  },
+  "independent_runs": [
+    {
+      "run": 1,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_mentor_interviews.py -vv",
+      "result": "16 passed in 17.37s"
+    },
+    {
+      "run": 2,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_mentor_interviews.py -vv",
+      "result": "16 passed in 16.38s"
+    },
+    {
+      "run": "combined",
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_resume_profile.py backend/tests/test_ai_evaluation_gap_roadmap.py backend/tests/test_ai_evaluation_mentor_interviews.py -vv",
+      "result": "33 passed in 21.24s"
+    }
+  ],
+  "all_passed_both_runs": true
+}
