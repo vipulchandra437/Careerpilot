@@ -1,0 +1,67 @@
+{
+  "batch": "4A",
+  "date": "2026-12-22",
+  "scope": [
+    "RB-01",
+    "RB-02",
+    "RB-03"
+  ],
+  "new_tests_run_twice": {
+    "backend_batch4a": [
+      "pass",
+      "pass"
+    ]
+  },
+  "unified_eval": {
+    "run_id": "batch4a",
+    "total_cases": 45,
+    "execution_pass": 45,
+    "execution_fail": 0,
+    "backend": {
+      "total": 63,
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0
+    },
+    "frontend": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "issues": []
+  },
+  "r_cases": {
+    "R01": "PASS",
+    "R02": "PASS",
+    "R03": "PASS",
+    "R04": "PASS",
+    "R05": "PASS",
+    "R06": "PASS",
+    "R07": "PASS",
+    "R08": "PASS",
+    "R09": "PASS",
+    "R10": "PASS",
+    "R11": "PASS",
+    "R12": "PASS",
+    "R13": "PASS",
+    "R14": "PASS",
+    "R15": "PASS",
+    "R16": "PASS",
+    "R17": "PASS",
+    "R18": "PASS",
+    "R19": "PASS",
+    "R20": "PASS",
+    "R21": "PASS",
+    "R22": "PASS",
+    "R23": "PASS",
+    "R24": "PASS",
+    "R25": "PASS"
+  },
+  "notes": [
+    "No live AI calls; provider boundaries mocked.",
+    "R20 uses real OpenAI SDK client with httpx MockTransport and max_retries=0 to prove no SDK retry multiplication (2 attempts total observed).",
+    "Full pytest -q -rs: 395 passed, 2 skipped, 0 failed (after runner message compatibility fix); 2 skips are disposable PG runtime unavailable.",
+    "Frontend: 13 files, 136 tests passed; lint/typecheck/build/audit pass."
+  ]
+}

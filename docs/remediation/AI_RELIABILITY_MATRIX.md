@@ -70,3 +70,12 @@ Evidence: `docs/remediation/evidence/stage-03/unified/run1-report.json`, `run2-r
 | E18 | PASS/PASS | PARTIAL | Bounded 429/4xx handling observed; no Retry-After/backoff |
 | E19 | PASS/PASS | PARTIAL | Sequential UTC/per-user limit enforced; non-atomic race unproven |
 | E20 | PASS/PASS | PARTIAL | Cost formula/metadata handling safe; caller persistence/voice accounting incomplete |
+
+## Batch 4A Addendum
+| Case | Area | Result | Evidence |
+|---|---|---|---|
+| R01-R20 | Backend timeout/retry/classification/Retry-After/SDK ownership | PASS (2 runs for batch4a suite) | backend/tests/test_ai_reliability_batch4a.py |
+| R21-R23 | Frontend provider-chain deadline/recovery/exhaustion | PASS | frontend/lib/llm-batch4a.test.ts |
+| R24-R25 | Bounded failure contract for mentor/interview calls | PASS | backend/tests/test_ai_reliability_batch4a.py (plus existing feature tests) |
+
+E17/E18 acceptance: improved by explicit timeout + bounded retry + Retry-After handling (mocked boundary evidence). Still PARTIAL overall for AI-002 (atomic limit, usage persistence, voice accounting, real-provider outage proof remain).

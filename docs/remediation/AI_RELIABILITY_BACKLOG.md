@@ -3,6 +3,7 @@
 Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up reliability/policy gaps, not new original audit IDs.
 
 ## RB-01 Backend explicit timeout configuration
+- Status: IMPLEMENTED (Batch 4A, local; mocked boundary tests + real SDK transport test)
 - Related original audit issue: AI-002 (reliability)
 - Severity: High
 - Affected: `backend/ai/orchestrator.py` (`_get_client`, `call_llm`)
@@ -15,6 +16,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: configured timeout enforced; timeout mapped to safe fallback/error; tests prove bounded behavior.
 
 ## RB-02 SDK retry behavior / retry multiplication
+- Status: IMPLEMENTED (Batch 4A, local; SDK max_retries=0, app-owned bounded retries)
 - Related: AI-002
 - Severity: High
 - Affected: `backend/ai/orchestrator.py` OpenAI client.
@@ -27,6 +29,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: total attempts bounded and tested.
 
 ## RB-03 Retry/backoff classification and Retry-After handling
+- Status: IMPLEMENTED (Batch 4A, local; bounded classification/backoff/Retry-After)
 - Related: AI-002
 - Severity: High
 - Affected: `backend/ai/orchestrator.py`, `frontend/lib/llm.ts`

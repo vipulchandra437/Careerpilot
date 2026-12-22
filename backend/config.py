@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     # the only spend guard left (AUDIT-3).
     llm_daily_call_limit: int = 200
 
+    # AI provider reliability (Batch 4A). Timeouts are seconds.
+    llm_connect_timeout_s: float = 5.0
+    llm_request_timeout_s: float = 20.0
+    llm_total_budget_s: float = 35.0
+    llm_max_provider_attempts: int = 2  # total attempts, including the first call
+
     next_public_api_url: str = "http://localhost:3000"
     # Comma-separated origins allowed by CORS / CSRF origin checks.
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://careerpilot-sage-ten.vercel.app"

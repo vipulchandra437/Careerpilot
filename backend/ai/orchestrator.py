@@ -1,8 +1,12 @@
 import asyncio
+import email.utils
+import random
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+import openai
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
@@ -28,16 +32,82 @@ class Orchestrator:
 
     def _get_client(self):
         if self._client is None:
-            import openai
             self._client = openai.OpenAI(
                 base_url="https://openrouter.ai/api/v1",
                 api_key=settings.openrouter_api_key,
+                timeout=openai.Timeout(
+                    timeout=float(settings.llm_request_timeout_s),
+                    connect=float(settings.llm_connect_timeout_s),
+                ),
+                max_retries=0,  # retry ownership lives in call_llm
                 default_headers={
                     "HTTP-Referer": settings.openrouter_site_url,
                     "X-Title": settings.openrouter_app_name,
                 },
             )
         return self._client
+
+    def _classify_error(self, err: Exception) -> tuple[str, int | None, float | None]:
+        """Return (kind, status_code, retry_after_seconds_hint)."""
+        if isinstance(err, asyncio.CancelledError):
+            return ("cancelled", None, None)
+        status = getattr(err, "status_code", None)
+        headers = getattr(getattr(err, "response", None), "headers", None) or {}
+        retry_after = self._parse_retry_after(headers.get("retry-after") if hasattr(headers, "get") else None)
+        if isinstance(err, openai.AuthenticationError) or status in (401, 403):
+            return ("auth", status or 401, retry_after)
+        if isinstance(err, openai.BadRequestError) or status == 400:
+            return ("invalid_request", 400, retry_after)
+        if status == 402:
+            return ("quota", 402, retry_after)
+        if isinstance(err, openai.RateLimitError) or status == 429:
+            return ("rate_limit", 429, retry_after)
+        if isinstance(err, (openai.APITimeoutError, TimeoutError)):
+            return ("timeout", status, retry_after)
+        if isinstance(err, openai.APIConnectionError):
+            return ("connection", status, retry_after)
+        if status in (500, 502, 503, 504):
+            return ("transient_server", status, retry_after)
+        if isinstance(err, openai.APIStatusError) or (isinstance(status, int) and status >= 500):
+            return ("server_error", status, retry_after)
+        if isinstance(status, int) and 400 <= status < 500:
+            return ("client_error", status, retry_after)
+        return ("unknown", status, retry_after)
+
+    def _parse_retry_after(self, value: object) -> float | None:
+        if value is None:
+            return None
+        if isinstance(value, (int, float)):
+            seconds = float(value)
+        else:
+            text = str(value).strip()
+            if not text:
+                return None
+            try:
+                seconds = float(text)
+            except ValueError:
+                try:
+                    dt = email.utils.parsedate_to_datetime(text)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    seconds = (dt - datetime.now(timezone.utc)).total_seconds()
+                except Exception:
+                    return None
+        if seconds < 0 or seconds > 300:
+            return None
+        return seconds
+
+    def _should_retry(self, kind: str) -> bool:
+        return kind in {"timeout", "connection", "rate_limit", "transient_server"}
+
+    def _backoff_seconds(self, attempt: int, retry_after: float | None) -> float:
+        # attempt is 1-based number of the failed attempt.
+        base = min(0.5 * (2 ** (attempt - 1)), 4.0)
+        jitter = random.uniform(0.0, 0.25)
+        delay = base + jitter
+        if retry_after is not None:
+            delay = max(delay, retry_after)
+        return min(delay, 10.0)
 
     async def call_llm(
         self,
@@ -76,27 +146,54 @@ class Orchestrator:
         temp = self._default_temperature(feature) if temperature is None else temperature
         tokens_limit = self._default_max_tokens(feature) if max_tokens is None else max_tokens
 
-        # The OpenAI client is synchronous; keep the FastAPI event loop free.
-        response = await asyncio.to_thread(
-            client.chat.completions.create,
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=temp,
-            max_tokens=tokens_limit,
-        )
+        deadline = time.monotonic() + float(settings.llm_total_budget_s)
+        max_attempts = max(1, int(settings.llm_max_provider_attempts))
+        last_err: Exception | None = None
 
-        choice = response.choices[0]
-        usage = response.usage
-        tokens_in = usage.prompt_tokens if usage else 0
-        tokens_out = usage.completion_tokens if usage else 0
+        for attempt in range(1, max_attempts + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                # The OpenAI client is synchronous; keep the FastAPI event loop free.
+                # Per-request timeout is enforced by the SDK (httpx) timeout config.
+                response = await asyncio.to_thread(
+                    client.chat.completions.create,
+                    model=model,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=temp,
+                    max_tokens=tokens_limit,
+                    timeout=min(float(settings.llm_request_timeout_s), remaining),
+                )
+                choice = response.choices[0]
+                usage = response.usage
+                tokens_in = usage.prompt_tokens if usage else 0
+                tokens_out = usage.completion_tokens if usage else 0
+                return LLMResponse(
+                    content=choice.message.content or "",
+                    model=model,
+                    tokens_in=tokens_in,
+                    tokens_out=tokens_out,
+                    cost_usd=self._estimate_cost_usd(model, tokens_in, tokens_out),
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:  # noqa: BLE001 - provider boundary
+                last_err = err
+                kind, _status, retry_after = self._classify_error(err)
+                if kind == "cancelled":
+                    raise
+                if attempt >= max_attempts or not self._should_retry(kind):
+                    raise
+                delay = self._backoff_seconds(attempt, retry_after)
+                remaining = deadline - time.monotonic()
+                if delay > remaining:
+                    raise
+                await asyncio.sleep(delay)
 
-        return LLMResponse(
-            content=choice.message.content or "",
-            model=model,
-            tokens_in=tokens_in,
-            tokens_out=tokens_out,
-            cost_usd=self._estimate_cost_usd(model, tokens_in, tokens_out),
-        )
+        if last_err is not None:
+            raise last_err
+        raise TimeoutError("LLM provider deadline exceeded")
 
     def _estimate_cost_usd(self, model: str, tokens_in: int, tokens_out: int) -> float:
         """Approximate the USD cost of a call from per-model token prices.

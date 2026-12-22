@@ -594,6 +594,360 @@
       ],
       "execution_status": "NOT_EXECUTED",
       "acceptance_status": "UNVERIFIED"
+    },
+    {
+      "case_id": "R01",
+      "feature": "Backend provider success",
+      "scenario": "successful first attempt returns content and one call",
+      "required_behavior": "successful first attempt returns content and one call",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R01_successful_first_attempt"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "successful first attempt returns content and one call",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R02",
+      "feature": "Backend timeout",
+      "scenario": "connection timeout retries bounded and can recover",
+      "required_behavior": "connection timeout retries bounded and can recover",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R02_connection_timeout_bounded_retry"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "connection timeout retries bounded and can recover",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R03",
+      "feature": "Backend timeout",
+      "scenario": "read timeout bounded retries then exhausts",
+      "required_behavior": "read timeout bounded retries then exhausts",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R03_read_timeout_bounded_retry_then_exhaust"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "read timeout bounded retries then exhausts",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R04",
+      "feature": "Backend deadline",
+      "scenario": "total operation deadline exhaustion prevents calls",
+      "required_behavior": "total operation deadline exhaustion prevents calls",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R04_total_operation_deadline_exhaustion"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "total operation deadline exhaustion prevents calls",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R05",
+      "feature": "Backend retry",
+      "scenario": "transient failure followed by success",
+      "required_behavior": "transient failure followed by success",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R05_transient_failure_then_success"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "transient failure followed by success",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R06",
+      "feature": "Backend retry",
+      "scenario": "repeated transient failure exhaustion",
+      "required_behavior": "repeated transient failure exhaustion",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R06_repeated_transient_failure_exhaustion"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "repeated transient failure exhaustion",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R07",
+      "feature": "Backend classification",
+      "scenario": "invalid request without retry",
+      "required_behavior": "invalid request without retry",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R07_invalid_request_without_retry"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "invalid request without retry",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R08",
+      "feature": "Backend classification",
+      "scenario": "invalid credentials without duplicate attempts",
+      "required_behavior": "invalid credentials without duplicate attempts",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R08_invalid_credentials_without_duplicate_attempts"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "invalid credentials without duplicate attempts",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R09",
+      "feature": "Backend classification",
+      "scenario": "insufficient credits without repeated consumption",
+      "required_behavior": "insufficient credits without repeated consumption",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R09_insufficient_credits_without_repeated_consumption"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "insufficient credits without repeated consumption",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R10",
+      "feature": "Backend rate limit",
+      "scenario": "429 with valid Retry-After",
+      "required_behavior": "429 with valid Retry-After",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R10_rate_limit_with_valid_retry_after"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "429 with valid Retry-After",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R11",
+      "feature": "Backend rate limit",
+      "scenario": "429 without Retry-After uses bounded backoff",
+      "required_behavior": "429 without Retry-After uses bounded backoff",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R11_rate_limit_without_retry_after_uses_bounded_backoff"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "429 without Retry-After uses bounded backoff",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R12",
+      "feature": "Backend rate limit",
+      "scenario": "invalid Retry-After ignored",
+      "required_behavior": "invalid Retry-After ignored",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R12_invalid_retry_after_ignored"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "invalid Retry-After ignored",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R13",
+      "feature": "Backend rate limit",
+      "scenario": "excessive Retry-After does not sleep forever",
+      "required_behavior": "excessive Retry-After does not sleep forever",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R13_excessive_retry_after_does_not_sleep_forever"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "excessive Retry-After does not sleep forever",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R14",
+      "feature": "Backend rate limit",
+      "scenario": "HTTP-date Retry-After supported",
+      "required_behavior": "HTTP-date Retry-After supported",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R14_http_date_retry_after_supported"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "HTTP-date Retry-After supported",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R15",
+      "feature": "Backend transient",
+      "scenario": "HTTP 500 recovery",
+      "required_behavior": "HTTP 500 recovery",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R15_provider_http_500_recovery"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "HTTP 500 recovery",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R16",
+      "feature": "Backend transient",
+      "scenario": "HTTP 503 exhaustion",
+      "required_behavior": "HTTP 503 exhaustion",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R16_provider_http_503_exhaustion"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "HTTP 503 exhaustion",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R17",
+      "feature": "Backend malformed",
+      "scenario": "empty provider response",
+      "required_behavior": "empty provider response",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R17_empty_provider_response"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "empty provider response",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R18",
+      "feature": "Backend malformed",
+      "scenario": "malformed provider response",
+      "required_behavior": "malformed provider response",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R18_malformed_provider_response"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "malformed provider response",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R19",
+      "feature": "Backend cancellation",
+      "scenario": "user cancellation no extra attempts",
+      "required_behavior": "user cancellation no extra attempts",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R19_user_cancellation_no_extra_attempts"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "user cancellation no extra attempts",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R20",
+      "feature": "SDK retry ownership",
+      "scenario": "real SDK transport proves no retry multiplication",
+      "required_behavior": "real SDK transport proves no retry multiplication",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R20_sdk_retry_multiplication_prevention_real_sdk_transport"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "real SDK transport proves no retry multiplication",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R21",
+      "feature": "Frontend deadline",
+      "scenario": "total provider-chain deadline",
+      "required_behavior": "total provider-chain deadline",
+      "backend_tests": [],
+      "frontend_tests": [
+        "lib/llm-batch4a.test.ts::R21 respects total provider-chain deadline (no extra provider call after budget)"
+      ],
+      "acceptance_criteria": "total provider-chain deadline",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R22",
+      "feature": "Frontend recovery",
+      "scenario": "provider recovery after 429",
+      "required_behavior": "provider recovery after 429",
+      "backend_tests": [],
+      "frontend_tests": [
+        "lib/llm-batch4a.test.ts::R22 recovers to next provider after 429 and returns usable response"
+      ],
+      "acceptance_criteria": "provider recovery after 429",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R23",
+      "feature": "Frontend exhaustion",
+      "scenario": "all providers unavailable terminates deterministically",
+      "required_behavior": "all providers unavailable terminates deterministically",
+      "backend_tests": [],
+      "frontend_tests": [
+        "lib/llm-batch4a.test.ts::R23 all providers unavailable terminates deterministically"
+      ],
+      "acceptance_criteria": "all providers unavailable terminates deterministically",
+      "known_limitations": [],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R24",
+      "feature": "Feature preservation",
+      "scenario": "mentor message preserved on provider failure (bounded)",
+      "required_behavior": "mentor message preserved on provider failure (bounded)",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R24_mentor_message_preserved_on_provider_failure"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "mentor message preserved on provider failure (bounded)",
+      "known_limitations": [
+        "Service-level persistence asserted by existing interview/mentor tests; this case asserts bounded orchestrator failure contract."
+      ],
+      "evidence": [],
+      "batch": "4A"
+    },
+    {
+      "case_id": "R25",
+      "feature": "Feature preservation",
+      "scenario": "interview answer persistence contract (bounded failure)",
+      "required_behavior": "interview answer persistence contract (bounded failure)",
+      "backend_tests": [
+        "backend/tests/test_ai_reliability_batch4a.py::test_R25_interview_answer_persistence_contract"
+      ],
+      "frontend_tests": [],
+      "acceptance_criteria": "interview answer persistence contract (bounded failure)",
+      "known_limitations": [
+        "Service-level persistence asserted by existing interview/mentor tests; this case asserts bounded orchestrator failure contract."
+      ],
+      "evidence": [],
+      "batch": "4A"
     }
   ]
 }

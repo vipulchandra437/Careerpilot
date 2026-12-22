@@ -25,10 +25,12 @@ BACKEND_FILES = [
     "backend/tests/test_ai_evaluation_gap_roadmap.py",
     "backend/tests/test_ai_evaluation_mentor_interviews.py",
     "backend/tests/test_ai_evaluation_reliability.py",
+    "backend/tests/test_ai_reliability_batch4a.py",
 ]
 FRONTEND_FILES = [
     "lib/interview/voice-turn.eval.test.ts",
     "lib/llm-reliability.test.ts",
+    "lib/llm-batch4a.test.ts",
 ]
 
 
@@ -40,9 +42,14 @@ def load_registry(path: Path) -> dict:
     ids = [c.get("case_id") for c in cases]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate case_id in registry")
-    required = {f"E{i:02d}" for i in range(1, 21)}
-    if set(ids) != required:
-        raise ValueError(f"registry must contain exactly {sorted(required)}; got {sorted(set(ids))}")
+    required_e = {f"E{i:02d}" for i in range(1, 21)}
+    required_r = {f"R{i:02d}" for i in range(1, 26)}
+    allowed = required_e | required_r
+    if not required_e.issubset(set(ids)):
+        raise ValueError(f"registry must contain exactly required E cases {sorted(required_e)}; missing {sorted(required_e - set(ids))}")
+    unknown = set(ids) - allowed
+    if unknown:
+        raise ValueError(f"registry has unknown case ids: {sorted(unknown)}")
     for c in cases:
         for k in ["case_id", "feature", "required_behavior", "backend_tests", "frontend_tests", "known_limitations"]:
             if k not in c:
@@ -54,14 +61,14 @@ def load_registry(path: Path) -> dict:
 
 def run_cmd(cmd: list[str], cwd: Path, timeout: int = 1800) -> dict:
     started = time.time()
-    proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout, shell=False)
+    proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout, shell=False)
     return {
         "command": cmd,
         "cwd": str(cwd),
         "exit_code": proc.returncode,
         "duration_seconds": round(time.time() - started, 3),
-        "stdout": proc.stdout[-20000:],
-        "stderr": proc.stderr[-20000:],
+        "stdout": (proc.stdout or '')[-20000:],
+        "stderr": (proc.stderr or '')[-20000:],
     }
 
 

@@ -64,27 +64,30 @@ def _fake_client(effects):
     return client, comp
 
 
+def _patch_settings(st):
+    st.llm_daily_call_limit = 999
+    st.openrouter_api_key = "test"
+    st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
+    st.openrouter_site_url = "http://localhost"
+    st.openrouter_app_name = "test"
+    st.llm_connect_timeout_s = 5.0
+    st.llm_request_timeout_s = 20.0
+    st.llm_total_budget_s = 35.0
+    st.llm_max_provider_attempts = 2
+
+
 @pytest.mark.asyncio
 async def test_E17A_successful_first_request_records_usage_fields():
     orch = Orchestrator()
     client, comp = _fake_client([_usage_resp(120, 30, "hello")])
     orch._get_client = lambda: client
-    with patch("backend.database.async_session") as _:
-        pass
-    # patch daily-limit DB check to no-op by giving high limit and empty DB via real session
-    with patch("backend.ai.orchestrator.settings") as st:
-        st.llm_daily_call_limit = 999
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
-        st.openrouter_site_url = "http://localhost"
-        st.openrouter_app_name = "test"
-        # run with real DB session factory patched to our in-memory DB
-        engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-        maker = async_sessionmaker(engine, expire_on_commit=False)
-        with patch("backend.database.async_session", maker):
-            resp = await orch.call_llm("gap_analysis", "prompt", uuid.uuid4())
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
+        _patch_settings(st)
+        resp = await orch.call_llm("gap_analysis", "prompt", uuid.uuid4())
     assert resp.content == "hello"
     assert resp.tokens_in == 120
     assert resp.tokens_out == 30
@@ -95,42 +98,60 @@ async def test_E17A_successful_first_request_records_usage_fields():
 
 @pytest.mark.asyncio
 async def test_E17B_E17C_E17E_timeout_and_repeated_timeout_no_app_retry_loop():
-    # actual behavior: orchestrator has no app-level retry loop; one attempt per call
+    # Batch 4A: bounded app-level retry is owned by orchestrator (max 2 attempts for transient errors).
     for exc in [TimeoutError("connection timeout"), TimeoutError("read timeout")]:
         orch = Orchestrator()
-        client, comp = _fake_client([exc])
+        client, comp = _fake_client([exc, exc, exc])
         orch._get_client = lambda: client
         engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         maker = async_sessionmaker(engine, expire_on_commit=False)
         with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
-            st.llm_daily_call_limit = 999
-            st.openrouter_api_key = "test"
-            st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
+            _patch_settings(st)
+            st.llm_max_provider_attempts = 2
             with pytest.raises(TimeoutError):
                 await orch.call_llm("mentor_chat", "prompt", uuid.uuid4())
-        assert comp.calls == 1
+        assert comp.calls == 2  # bounded: exactly max attempts, no loop
         await engine.dispose()
 
 
 @pytest.mark.asyncio
 async def test_E17F_G_H_I_J_provider_errors_propagate_no_retry():
-    # actual behavior: provider HTTP-ish errors propagate; no app-level retry
-    for status in [500, 503, 400, 401, 402, 429]:
+    # Batch 4A: transient 500/503/429 retry (bounded); 400/401/402 do not retry.
+    transient = [500, 503, 429]
+    for status in transient:
         err = Exception(f"HTTP {status}")
         setattr(err, "status_code", status)
         orch = Orchestrator()
-        client, comp = _fake_client([err])
+        client, comp = _fake_client([err, err, err])
         orch._get_client = lambda: client
         engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         maker = async_sessionmaker(engine, expire_on_commit=False)
         with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
-            st.llm_daily_call_limit = 999
-            st.openrouter_api_key = "test"
-            st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
+            _patch_settings(st)
+            st.llm_max_provider_attempts = 2
+            st.llm_total_budget_s = 35.0
+            with pytest.raises(Exception):
+                await orch.call_llm("roadmap", "prompt", uuid.uuid4())
+        assert comp.calls == 2
+        await engine.dispose()
+
+    for status in [400, 401, 402]:
+        err = Exception(f"HTTP {status}")
+        setattr(err, "status_code", status)
+        orch = Orchestrator()
+        client, comp = _fake_client([err, err, err])
+        orch._get_client = lambda: client
+        engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        maker = async_sessionmaker(engine, expire_on_commit=False)
+        with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
+            _patch_settings(st)
+            st.llm_max_provider_attempts = 2
             with pytest.raises(Exception):
                 await orch.call_llm("roadmap", "prompt", uuid.uuid4())
         assert comp.calls == 1
@@ -148,9 +169,7 @@ async def test_E17K_L_empty_and_malformed_provider_response_handling():
         await conn.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(engine, expire_on_commit=False)
     with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
-        st.llm_daily_call_limit = 999
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
+        _patch_settings(st)
         resp = await orch.call_llm("gap_analysis", "prompt", uuid.uuid4())
     assert resp.content == ""  # actual behavior: empty content returned; callers/fallbacks decide
     assert comp.calls == 1
@@ -166,9 +185,7 @@ async def test_E17K_L_empty_and_malformed_provider_response_handling():
         await conn.run_sync(Base.metadata.create_all)
     maker2 = async_sessionmaker(engine2, expire_on_commit=False)
     with patch("backend.database.async_session", maker2), patch("backend.ai.orchestrator.settings") as st:
-        st.llm_daily_call_limit = 999
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {}
+        _patch_settings(st)
         with pytest.raises(Exception):
             await orch2.call_llm("gap_analysis", "prompt", uuid.uuid4())
     assert comp2.calls == 1
@@ -193,8 +210,8 @@ async def test_E19_daily_usage_limit_enforced_before_provider_call():
     client, comp = _fake_client([_usage_resp(), _usage_resp()])
     orch._get_client = lambda: client
     with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
+        _patch_settings(st)
         st.llm_daily_call_limit = 2
-        st.openrouter_api_key = "test"
         st.llm_pricing = {}
         with pytest.raises(Exception) as e:
             await orch.call_llm("gap_analysis", "prompt", uuid.UUID(user.id))
@@ -203,9 +220,8 @@ async def test_E19_daily_usage_limit_enforced_before_provider_call():
 
     # other user unaffected
     with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
+        _patch_settings(st)
         st.llm_daily_call_limit = 2
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
         resp = await orch.call_llm("gap_analysis", "prompt", uuid.UUID(other.id))
     assert resp.content == "ok"
     assert comp.calls == 1
@@ -217,9 +233,8 @@ async def test_E19_daily_usage_limit_enforced_before_provider_call():
         await session.commit()
         user2_id = user2.id
     with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
+        _patch_settings(st)
         st.llm_daily_call_limit = 2
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
         resp2 = await orch.call_llm("gap_analysis", "prompt", uuid.UUID(user2_id))
     assert resp2.content == "ok"
     await engine.dispose()
@@ -243,9 +258,8 @@ async def test_E19G_daily_reset_boundary_uses_utc_day():
     client, comp = _fake_client([_usage_resp()])
     orch._get_client = lambda: client
     with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
+        _patch_settings(st)
         st.llm_daily_call_limit = 2
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
         resp = await orch.call_llm("gap_analysis", "prompt", uuid.UUID(uid))
     assert resp.content == "ok"
     assert comp.calls == 1
@@ -281,9 +295,7 @@ async def test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication():
     client, comp = _fake_client([resp_obj])
     orch._get_client = lambda: client
     with patch("backend.database.async_session", maker), patch("backend.ai.orchestrator.settings") as st:
-        st.llm_daily_call_limit = 999
-        st.openrouter_api_key = "test"
-        st.llm_pricing = {"openai/gpt-4o-mini": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
+        _patch_settings(st)
         resp = await orch.call_llm("mentor_chat", "p", uuid.uuid4())
     assert resp.tokens_in == 0 and resp.tokens_out == 0 and resp.cost_usd == 0.0
     assert comp.calls == 1

@@ -58,12 +58,38 @@ export function plainSpokenText(text: string, maxSentences = 3): string {
 }
 
 /** Try each configured provider in order; throw only when all of them fail. */
+const PROVIDER_TIMEOUT_MS = 12_000;
+const TOTAL_BUDGET_MS = 30_000;
+
+function parseRetryAfterMs(value: string | null, nowMs: number): number | null {
+  if (!value) return null;
+  const seconds = Number(value.trim());
+  if (Number.isFinite(seconds)) {
+    if (seconds < 0 || seconds > 30) return null;
+    return seconds * 1000;
+  }
+  const dateMs = Date.parse(value);
+  if (Number.isNaN(dateMs)) return null;
+  const delay = dateMs - nowMs;
+  if (delay < 0 || delay > 30_000) return null;
+  return delay;
+}
+
 export async function callInterviewLLM(
   system: string,
   user: string,
-  options: { json?: boolean; maxTokens?: number } = {}
+  options: { json?: boolean; maxTokens?: number; signal?: AbortSignal } = {}
 ): Promise<LLMResult> {
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
   for (const provider of providers()) {
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const timeoutMs = Math.min(PROVIDER_TIMEOUT_MS, remaining);
+    const controller = new AbortController();
+    const onAbort = () => controller.abort(options.signal?.reason);
+    if (options.signal) options.signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => controller.abort(new DOMException("Timeout", "TimeoutError")), timeoutMs);
     try {
       const response = await fetch(provider.url, {
         method: "POST",
@@ -81,9 +107,23 @@ export async function callInterviewLLM(
           max_tokens: options.maxTokens ?? (options.json ? 800 : 200),
           ...(options.json ? { response_format: { type: "json_object" } } : {}),
         }),
-        signal: AbortSignal.timeout(12000),
+        signal: controller.signal,
       });
-      if (!response.ok) continue;
+      if (!response.ok) {
+        if (response.status === 429) {
+          const delay = parseRetryAfterMs(response.headers.get("retry-after"), Date.now());
+          const rem = deadline - Date.now();
+          if (delay !== null && delay <= rem) {
+            await new Promise<void>((resolve, reject) => {
+              const t = setTimeout(resolve, delay);
+              if (options.signal) {
+                options.signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
+              }
+            });
+          }
+        }
+        continue; // no same-provider retry; next provider only
+      }
       const data = (await response.json()) as {
         choices?: { message?: { content?: string } }[];
       };
@@ -94,8 +134,12 @@ export async function callInterviewLLM(
         provider: provider.name,
         model: provider.model,
       };
-    } catch {
-      // Provider unavailable — the next one (or the question bank) handles it.
+    } catch (err) {
+      if (options.signal?.aborted) throw err;
+      // Provider unavailable / timeout / malformed — next provider (or bank) handles it.
+    } finally {
+      clearTimeout(timer);
+      if (options.signal) options.signal.removeEventListener("abort", onAbort);
     }
   }
   throw new Error("No interview LLM provider is available");

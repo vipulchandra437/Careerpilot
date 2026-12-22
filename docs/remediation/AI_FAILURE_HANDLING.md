@@ -37,3 +37,11 @@
 - Backend orchestrator: no app-level retry/backoff; provider errors propagate to callers (callers apply fallbacks). Daily limit raises 429 before provider call.
 - Frontend llm.ts: 12s timeout per provider request; sequential provider fallback on non-ok/empty/exception; throws when all fail. No usage accounting.
 - Gaps: non-atomic daily-limit check, no Retry-After handling, frontend voice usage untracked.
+
+## Batch 4A Addendum
+- Backend orchestrator now owns bounded retry policy (max attempts default 2), explicit SDK timeout (`connect/request`) and total monotonic budget.
+- SDK `max_retries=0` prevents hidden retry multiplication (R20 real-SDK transport evidence).
+- Error classification: retry transient timeout/connection/429/500/502/503/504; no retry for 400/401/403/402/cancel/unknown 4xx.
+- Retry-After: seconds or HTTP-date accepted; missing/invalid/negative/>300s ignored; delay > remaining budget => no retry.
+- Frontend voice LLM: 30s total chain budget, 12s/provider cap within remaining budget, bounded Retry-After wait on 429 then next provider; caller abort propagates.
+- Remaining: atomic daily limit, usage persistence/voice accounting, source labeling, real-provider outage proof.

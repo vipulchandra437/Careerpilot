@@ -103,3 +103,12 @@
 - Frontend audit: npm overrides for deepmerge-ts/effect/semver fixed prod audit to 0 vulns; Prisma 6.19.3 retained.
 - Local validation: ruff PASS, pip check PASS, pytest 367 PASS, backend coverage 85.25%, frontend lint/typecheck/test(133)/build/typecheck PASS, npm audit prod PASS, AI eval runner 20/20 PASS, tracker PASS.
 - Blockers: no local disposable Postgres runtime (temp runtime missing, no docker/psql) so corrected DB verification not executed against real PG; remote CI not rerun (no push).
+
+## Stage 3 Batch 4A (local)
+- Implemented RB-01/RB-02/RB-03: backend explicit OpenAI timeout + SDK `max_retries=0` + app-owned bounded retries/classification/Retry-After; frontend voice total chain budget + bounded Retry-After/cancellation handling.
+- New permanent tests: `backend/tests/test_ai_reliability_batch4a.py` (R01-R20,R24,R25), `frontend/lib/llm-batch4a.test.ts` (R21-R23).
+- Unified eval `--run-id batch4a`: 45 cases, 63 backend + 16 frontend PASS, 0 issues.
+- New reliability tests run twice independently: PASS.
+- Full backend `pytest -q -rs`: 395 passed, 2 skipped (disposable PG runtime unavailable), 0 failed. Ruff PASS.
+- Frontend lint/typecheck/test/build/audit: PASS (136 tests, 0 vulns).
+- Remaining blockers: RB-04..RB-11, Pillow upstream CVE, remote CI confirmation for latest push.
