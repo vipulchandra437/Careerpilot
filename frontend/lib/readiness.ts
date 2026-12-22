@@ -1,70 +1,113 @@
-// Hire readiness from two components: interview 60%, resume 40% (PRD §4).
-// Scores are 0-10 for interviews and 0-100 for resumes; output is 0-100.
+// Hire readiness from two assessments: interview 60% and resume 40% (PRD §4).
+//
+// Units are fixed by source contract, never inferred from a number:
+//   interviewScore: 0-10  (mock-interview overall score; 8 means 8/10, not 8/100)
+//   resumeScore:    0-100 (resume analysis overall score)
+// Output:           0-100.
+//
+// Missing data policy (single source of truth for API, dashboard and card):
+//   both present -> weighted score, coverage "both", assessment "complete"
+//   one present  -> that assessment alone, coverage <name>, assessment "partial"
+//   none present -> score 0 with coverage "none" and assessment "not_assessed"; the
+//                   numeric 0 is a backward-compatible fallback, never a performance claim.
+// A genuine 0 is different from missing: 0 is a valid assessment and keeps its coverage.
 
 export type ReadinessCoverage = "both" | "interview" | "resume" | "none";
+export type ReadinessAssessment = "complete" | "partial" | "not_assessed";
+
+export const INTERVIEW_MAX = 10;
+export const PERCENT_MAX = 100;
+export const INTERVIEW_WEIGHT = 0.6;
+export const RESUME_WEIGHT = 0.4;
 
 export interface ReadinessInput {
+  /** Mock interview overall score on the documented 0-10 scale. */
   interviewScore?: number | null;
+  /** Resume analysis overall score on the documented 0-100 scale. */
   resumeScore?: number | null;
 }
 
 export interface ReadinessResult {
+  /** 0-100. Meaningful only together with `coverage`/`assessment`. */
   score: number;
   interviewWeight: number;
   resumeWeight: number;
   interviewComponent: number;
   resumeComponent: number;
   coverage: ReadinessCoverage;
+  assessment: ReadinessAssessment;
 }
 
-const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
+/** Clamp a finite number into [0, max]; anything else is missing (null), never 0. */
+export function normalizeScore(value: unknown, max: number): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(max, Math.max(0, value));
+}
 
 export function computeReadiness(input: ReadinessInput): ReadinessResult {
-  const interview =
-    typeof input.interviewScore === "number" && Number.isFinite(input.interviewScore)
-      ? clamp(input.interviewScore, 10)
-      : null;
-  const resume =
-    typeof input.resumeScore === "number" && Number.isFinite(input.resumeScore)
-      ? clamp(input.resumeScore, 100) / 10
-      : null;
+  const interview = normalizeScore(input.interviewScore, INTERVIEW_MAX);
+  const resume = normalizeScore(input.resumeScore, PERCENT_MAX);
+  const interview100 = interview === null ? null : interview * 10;
+  const resume100 = resume;
 
-  let score10 = 0;
+  let score = 0;
   let coverage: ReadinessCoverage = "none";
-  if (interview !== null && resume !== null) {
-    score10 = 0.6 * interview + 0.4 * resume;
+  let interviewComponent = 0;
+  let resumeComponent = 0;
+  if (interview100 !== null && resume100 !== null) {
     coverage = "both";
-  } else if (interview !== null) {
-    score10 = interview;
+    interviewComponent = Math.round(INTERVIEW_WEIGHT * interview100);
+    resumeComponent = Math.round(RESUME_WEIGHT * resume100);
+    score = Math.round(INTERVIEW_WEIGHT * interview100 + RESUME_WEIGHT * resume100);
+  } else if (interview100 !== null) {
     coverage = "interview";
-  } else if (resume !== null) {
-    score10 = resume;
+    interviewComponent = Math.round(interview100);
+    score = Math.round(interview100);
+  } else if (resume100 !== null) {
     coverage = "resume";
+    resumeComponent = Math.round(resume100);
+    score = Math.round(resume100);
   }
-
-  // With one component missing, it takes the whole score so a user is not
-  // penalised twice for an analysis they have not run yet.
-  const interviewComponent =
-    interview === null ? 0 : Math.round((coverage === "both" ? 0.6 * interview : interview) * 10);
-  const resumeComponent =
-    resume === null ? 0 : Math.round((coverage === "both" ? 0.4 * resume : resume) * 10);
+  const assessment: ReadinessAssessment =
+    coverage === "both" ? "complete" : coverage === "none" ? "not_assessed" : "partial";
 
   return {
-    score: Math.round(score10 * 10),
-    interviewWeight: 0.6,
-    resumeWeight: 0.4,
+    score,
+    interviewWeight: INTERVIEW_WEIGHT,
+    resumeWeight: RESUME_WEIGHT,
     interviewComponent,
     resumeComponent,
     coverage,
+    assessment,
   };
 }
 
-/** Dashboard score: both groups are 0-100; a missing group contributes 0. */
+/**
+ * Backward-compatible dashboard wrapper. Inputs are 0-100 (the dashboard's display
+ * scale); it converts the interview score to the 0-10 contract and delegates to
+ * `computeReadiness`, so no second formula exists.
+ */
 export function computeDashboardReadiness(input: {
   resumeScore?: number | null;
   interviewScore?: number | null;
 }): number {
-  const score = (value: number | null | undefined) =>
-    typeof value === "number" && Number.isFinite(value) ? clamp(value, 100) : 0;
-  return Math.round(0.4 * score(input.resumeScore) + 0.6 * score(input.interviewScore));
+  const interview100 = normalizeScore(input.interviewScore, PERCENT_MAX);
+  return computeReadiness({
+    interviewScore: interview100 === null ? null : interview100 / 10,
+    resumeScore: input.resumeScore,
+  }).score;
+}
+
+/** User-facing explanation that matches the coverage actually used (no fixed 60/40 claim). */
+export function readinessExplanation(result: Pick<ReadinessResult, "coverage">): string {
+  switch (result.coverage) {
+    case "both":
+      return "Resume is 40% and mock interview is 60%.";
+    case "resume":
+      return "Based on your resume analysis only. Complete a mock interview for a full assessment.";
+    case "interview":
+      return "Based on your mock interview only. Analyze your resume for a full assessment.";
+    default:
+      return "Complete a resume analysis or mock interview to get a readiness score.";
+  }
 }

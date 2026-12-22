@@ -1,0 +1,715 @@
+{
+  "summary": {
+    "total": 70,
+    "counts": {
+      "PASS": 21,
+      "PARTIAL": 15,
+      "NOT_EXECUTED": 33,
+      "BLOCKED": 1
+    },
+    "browser_e2e_steps": 6,
+    "cross_runtime_or_api_service_steps": 23
+  },
+  "steps": [
+    {
+      "step": 1,
+      "description": "Register synthetic student",
+      "status": "PASS",
+      "evidence_type": "BROWSER_E2E",
+      "actual_result": "Signup completed via real browser form (email/password/confirm) and navigated to /dashboard",
+      "expected_result": "Registration completes and user is authenticated",
+      "test_or_evidence": "docs/remediation/evidence/m6-auth/auth-smoke.json",
+      "limitation": "Isolated local runtime only"
+    },
+    {
+      "step": 2,
+      "description": "Authenticate student",
+      "status": "PASS",
+      "evidence_type": "BROWSER_E2E",
+      "actual_result": "Login completed via real browser form and navigated to /dashboard",
+      "expected_result": "User authenticated",
+      "test_or_evidence": "docs/remediation/evidence/m6-auth/auth-smoke.json",
+      "limitation": "Isolated local runtime only"
+    },
+    {
+      "step": 3,
+      "description": "Open dashboard",
+      "status": "PASS",
+      "evidence_type": "BROWSER_E2E",
+      "actual_result": "Dashboard loaded after login with expected content (Welcome/Readiness visible), no redirect to /login",
+      "expected_result": "Dashboard loads for authenticated user",
+      "test_or_evidence": "docs/remediation/evidence/m6-auth/auth-smoke.json",
+      "limitation": ""
+    },
+    {
+      "step": 4,
+      "description": "Verify initial empty states",
+      "status": "PARTIAL",
+      "evidence_type": "BROWSER_E2E",
+      "actual_result": "Dashboard rendered but empty-state assertions not explicitly captured in smoke script",
+      "expected_result": "Empty states visible",
+      "test_or_evidence": "docs/remediation/evidence/m6-auth/auth-smoke.json",
+      "limitation": "No explicit empty-state assertions"
+    },
+    {
+      "step": 5,
+      "description": "Save personal information",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser",
+      "expected_result": "Personal info saved",
+      "test_or_evidence": "",
+      "limitation": "No browser session established"
+    },
+    {
+      "step": 6,
+      "description": "Add manual Python and Git skills",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser",
+      "expected_result": "Skills saved",
+      "test_or_evidence": "",
+      "limitation": ""
+    },
+    {
+      "step": 7,
+      "description": "Upload synthetic resume using mocked parsing",
+      "status": "PARTIAL",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "API-level resume replacement flow tested with mocked parser in pytest",
+      "expected_result": "Resume upload works in UI",
+      "test_or_evidence": "backend/tests/test_gap_report_staleness.py::test_resume_replacement_marks_existing_gap_report_stale",
+      "limitation": "No browser upload"
+    },
+    {
+      "step": 8,
+      "description": "Verify manual profile information survives",
+      "status": "PARTIAL",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Profile save/persistence verified in API tests",
+      "expected_result": "Profile persists in UI",
+      "test_or_evidence": "backend/tests/test_gap_report_staleness.py / test_analysis_refresh_journey.py",
+      "limitation": "No browser verification"
+    },
+    {
+      "step": 9,
+      "description": "Select Backend Developer",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Career target page loaded but no selection completed",
+      "expected_result": "",
+      "test_or_evidence": "",
+      "limitation": ""
+    },
+    {
+      "step": 10,
+      "description": "Persist career target preference",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed",
+      "expected_result": "",
+      "test_or_evidence": "",
+      "limitation": ""
+    },
+    {
+      "step": 11,
+      "description": "Resolve corresponding FastAPI backend UUID",
+      "status": "PASS",
+      "evidence_type": "UNIT_TEST",
+      "actual_result": "Resolver maps IDs/slugs to backend role",
+      "expected_result": "UUID resolved",
+      "test_or_evidence": "frontend/lib/target-resolution.test.ts; backend/tests/test_target_role_resolution.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 12,
+      "description": "Verify dashboard target display",
+      "status": "BLOCKED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Dashboard redirect prevented verification",
+      "expected_result": "",
+      "test_or_evidence": "",
+      "limitation": "Blocked by auth redirect"
+    },
+    {
+      "step": 13,
+      "description": "Verify gap analysis target selection",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser",
+      "expected_result": "",
+      "test_or_evidence": "",
+      "limitation": ""
+    },
+    {
+      "step": 14,
+      "description": "Generate deterministic skill gap analysis",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Gap analysis generated via API in isolated test",
+      "expected_result": "Report generated",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 15,
+      "description": "Verify matching skills",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "SQL recognized after profile update in journey test",
+      "expected_result": "Matched skills shown",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 16,
+      "description": "Verify controlled missing skill such as SQL",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "SQL missing before update",
+      "expected_result": "SQL shown missing",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 17,
+      "description": "Verify report is initially fresh",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "stale=false after initial analysis",
+      "expected_result": "Fresh report",
+      "test_or_evidence": "backend/tests/test_gap_report_staleness.py / test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 18,
+      "description": "Retrieve persisted gap report",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Gap report retrieved by API",
+      "expected_result": "Report persisted",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 19,
+      "description": "Request roadmap generation",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Regenerate endpoint accepted; service generation executed",
+      "expected_result": "Generation requested",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 20,
+      "description": "Complete isolated background processing",
+      "status": "PASS",
+      "evidence_type": "SERVICE_INTEGRATION",
+      "actual_result": "Background/service generation completed in tests",
+      "expected_result": "Processing completes",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No real worker process"
+    },
+    {
+      "step": 21,
+      "description": "Verify persisted roadmap retrieval returns HTTP 200",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "GET roadmap returned 200",
+      "expected_result": "HTTP 200",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 22,
+      "description": "Verify milestone content and target association",
+      "status": "PARTIAL",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Roadmap status/content checked; target association not fully UI-verified",
+      "expected_result": "Milestones/target correct",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 23,
+      "description": "Verify initial roadmap progress",
+      "status": "PARTIAL",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Ready roadmap verified; detailed progress not fully asserted in browser",
+      "expected_result": "Progress shown",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 24,
+      "description": "Open a real persisted linked challenge",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 25,
+      "description": "Execute a mocked run-only request",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 26,
+      "description": "Confirm no false milestone completion",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 27,
+      "description": "Submit an unsuccessful mocked evaluation",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 28,
+      "description": "Confirm failed-attempt persistence",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 29,
+      "description": "Confirm milestone remains incomplete",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 30,
+      "description": "Submit a successful mocked evaluation",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 31,
+      "description": "Verify challenge completion",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 32,
+      "description": "Verify the linked milestone is completed",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 33,
+      "description": "Submit another successful attempt",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 34,
+      "description": "Verify unique solved count does not inflate",
+      "status": "PARTIAL",
+      "evidence_type": "UNIT_TEST",
+      "actual_result": "Progress summary exposes unique_solved_challenges; full coding journey not run in this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 35,
+      "description": "Verify dashboard progress reflects the achievement",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes in connected runtime",
+      "test_or_evidence": "backend/tests/test_progress_summary.py; backend/tests/test_practice_roadmap_integration.py (existing)",
+      "limitation": "Existing tests cover parts; no browser/cross-runtime execution this session"
+    },
+    {
+      "step": 36,
+      "description": "Start a mock interview",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 37,
+      "description": "Submit a student answer",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 38,
+      "description": "Simulate AI provider failure",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 39,
+      "description": "Verify the submitted answer survives",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 40,
+      "description": "Verify fallback follow-up question",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 41,
+      "description": "Continue and complete the interview",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 42,
+      "description": "Retrieve interview history and available feedback",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing interview tests cover parts; no browser"
+    },
+    {
+      "step": 43,
+      "description": "Create a mentor conversation",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing mentor tests cover parts; no browser"
+    },
+    {
+      "step": 44,
+      "description": "Send a synthetic student question",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing mentor tests cover parts; no browser"
+    },
+    {
+      "step": 45,
+      "description": "Simulate provider unavailability",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing mentor tests cover parts; no browser"
+    },
+    {
+      "step": 46,
+      "description": "Verify the saved user message",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing mentor tests cover parts; no browser"
+    },
+    {
+      "step": 47,
+      "description": "Retry and verify duplicate prevention",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser/cross-runtime this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "Existing mentor tests cover parts; no browser"
+    },
+    {
+      "step": 48,
+      "description": "Add SQL to the student's manual skills",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Profile updated with SQL",
+      "expected_result": "Skill added",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 49,
+      "description": "Save the updated profile",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Profile save returned 200",
+      "expected_result": "Profile saved",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 50,
+      "description": "Verify the existing gap report becomes stale",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "stale=true after evidence update",
+      "expected_result": "Report stale",
+      "test_or_evidence": "backend/tests/test_gap_report_staleness.py / test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 51,
+      "description": "Verify the dashboard receives stale metadata",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "progress-summary returned stale metadata",
+      "expected_result": "Dashboard metadata stale",
+      "test_or_evidence": "backend/tests/test_progress_summary.py / test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 52,
+      "description": "Verify the gap report update notice",
+      "status": "PARTIAL",
+      "evidence_type": "CODE_INSPECTION",
+      "actual_result": "Gap report page renders AnalysisFreshnessNotice when stale",
+      "expected_result": "Notice visible in browser",
+      "test_or_evidence": "frontend/app/(dashboard)/gap-report/page.tsx",
+      "limitation": "No browser"
+    },
+    {
+      "step": 53,
+      "description": "Verify applicable roadmap update guidance",
+      "status": "PARTIAL",
+      "evidence_type": "CODE_INSPECTION",
+      "actual_result": "Roadmap page renders guidance/regenerate action based on freshness",
+      "expected_result": "Guidance visible in browser",
+      "test_or_evidence": "frontend/app/(dashboard)/roadmap/page.tsx",
+      "limitation": "No browser"
+    },
+    {
+      "step": 54,
+      "description": "Explicitly rerun gap analysis",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Re-analysis endpoint succeeded",
+      "expected_result": "Analysis rerun",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 55,
+      "description": "Verify SQL is recognized",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "SQL no longer reported as missing",
+      "expected_result": "SQL recognized",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 56,
+      "description": "Verify stale status clears",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "stale=false after re-analysis",
+      "expected_result": "Stale cleared",
+      "test_or_evidence": "backend/tests/test_gap_report_staleness.py / test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 57,
+      "description": "Verify the previous roadmap dependency state",
+      "status": "PARTIAL",
+      "evidence_type": "SERVICE_INTEGRATION",
+      "actual_result": "Roadmap timestamp remained older than refreshed gap (outdated dependency)",
+      "expected_result": "Dependency indicated",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": "No browser"
+    },
+    {
+      "step": 58,
+      "description": "Explicitly regenerate the roadmap",
+      "status": "PASS",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Roadmap regeneration/background flow completed to ready",
+      "expected_result": "Roadmap regenerated",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py",
+      "limitation": ""
+    },
+    {
+      "step": 59,
+      "description": "Verify matching earned progress is preserved",
+      "status": "PARTIAL",
+      "evidence_type": "SERVICE_INTEGRATION",
+      "actual_result": "Failed regeneration preserved done milestone; retry completed ready (carryover key-based)",
+      "expected_result": "Progress preserved",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py::test_failed_roadmap_regeneration_preserves_previous_progress / test_api_level_roadmap_regeneration_failure_then_retry_preserves_progress",
+      "limitation": "Retry carryover depends on matching action key"
+    },
+    {
+      "step": 60,
+      "description": "Refresh application state",
+      "status": "PASS",
+      "evidence_type": "BROWSER_E2E",
+      "actual_result": "Browser refresh/navigation to dashboard preserved authenticated session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "docs/remediation/evidence/m6-auth/auth-smoke.json",
+      "limitation": ""
+    },
+    {
+      "step": 61,
+      "description": "Verify persisted profile and progress",
+      "status": "PARTIAL",
+      "evidence_type": "BROWSER_E2E",
+      "actual_result": "Profile page loaded after auth; persistence of edited profile data not fully exercised in this smoke",
+      "expected_result": "Step passes",
+      "test_or_evidence": "docs/remediation/evidence/m6-auth/auth-smoke.json",
+      "limitation": "Profile edits not performed in this run"
+    },
+    {
+      "step": 62,
+      "description": "Retrieve readiness information",
+      "status": "PARTIAL",
+      "evidence_type": "UNIT_TEST",
+      "actual_result": "Persistence/readiness/target-specific contracts covered by automated tests; no browser persistence check",
+      "expected_result": "Step passes",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py; frontend/lib/readiness.test.ts; frontend/lib/readiness-sources.test.ts",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 63,
+      "description": "Verify available assessment calculation",
+      "status": "PARTIAL",
+      "evidence_type": "UNIT_TEST",
+      "actual_result": "Persistence/readiness/target-specific contracts covered by automated tests; no browser persistence check",
+      "expected_result": "Step passes",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py; frontend/lib/readiness.test.ts; frontend/lib/readiness-sources.test.ts",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 64,
+      "description": "Switch the target to Data Analyst",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 65,
+      "description": "Verify the previous target's data is not mislabeled",
+      "status": "PARTIAL",
+      "evidence_type": "API_INTEGRATION",
+      "actual_result": "Persistence/readiness/target-specific contracts covered by automated tests; no browser persistence check",
+      "expected_result": "Step passes",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py; frontend/lib/readiness.test.ts; frontend/lib/readiness-sources.test.ts",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 66,
+      "description": "Return to Backend Developer",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 67,
+      "description": "Verify historical progress remains available",
+      "status": "PARTIAL",
+      "evidence_type": "UNIT_TEST",
+      "actual_result": "Persistence/readiness/target-specific contracts covered by automated tests; no browser persistence check",
+      "expected_result": "Step passes",
+      "test_or_evidence": "backend/tests/test_analysis_refresh_journey.py; frontend/lib/readiness.test.ts; frontend/lib/readiness-sources.test.ts",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 68,
+      "description": "Sign out",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 69,
+      "description": "Sign in again",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "No browser end-to-end session completed"
+    },
+    {
+      "step": 70,
+      "description": "Verify saved preferences and persisted achievements",
+      "status": "NOT_EXECUTED",
+      "evidence_type": "NOT_EXECUTED",
+      "actual_result": "Not executed in browser this session",
+      "expected_result": "Step passes",
+      "test_or_evidence": "",
+      "limitation": "No browser end-to-end session completed"
+    }
+  ]
+}

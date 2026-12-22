@@ -35,7 +35,7 @@ async def _build_context(db: AsyncSession, user_id: str) -> str:
     parts: list[str] = []
     snapshot = (await db.execute(select(ProfileSnapshot).where(ProfileSnapshot.user_id == user_id))).scalar_one_or_none()
     if snapshot:
-        merged = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data)
+        merged = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data, snapshot.profile_data)
         if snapshot.headline:
             parts.append(f"Headline: {_clip(snapshot.headline, 120)}")
         if merged.skills:
@@ -189,23 +189,38 @@ async def send_message(db: AsyncSession, user_id: str, content: str, conversatio
     )).scalars().all())
     history = list(reversed(history))
 
-    user_msg = MentorMessage(user_id=user_id, conversation_id=conv.id, role="user", content=content)
-    db.add(user_msg)
-    if conv.title == "New chat":
-        conv.title = _title_from(content)
-    conv.updated_at = datetime.now(timezone.utc)
-    await db.flush()
+    # Dedupe: if the last persisted message is the same user content and there is
+    # no assistant reply after it (previous attempt failed after saving user msg),
+    # reuse it instead of inserting a duplicate.
+    user_msg = None
+    if history and history[-1].role == "user" and (history[-1].content or "").strip() == content:
+        # only reuse when there is no assistant answer after it
+        user_msg = history[-1]
+    if user_msg is None:
+        user_msg = MentorMessage(user_id=user_id, conversation_id=conv.id, role="user", content=content)
+        db.add(user_msg)
+        if conv.title == "New chat":
+            conv.title = _title_from(content)
+        conv.updated_at = datetime.now(timezone.utc)
+        await db.flush()
+        await db.commit()  # persist user message before LLM call
+        await db.refresh(user_msg)
+        await db.refresh(conv)
+        history = [*history, user_msg]
+    else:
+        # ensure it is persisted/visible
+        await db.commit()
 
     context = await _build_context(db, user_id)
-    prompt = _PROMPT_PATH.read_text(encoding="utf-8").replace("{context}", context).replace("{transcript}", _render_transcript([*history, user_msg]))
+    prompt = _PROMPT_PATH.read_text(encoding="utf-8").replace("{context}", context).replace("{transcript}", _render_transcript(history))
     resp = await orchestrator.call_llm(feature=_FEATURE, prompt=prompt, user_id=uuid.UUID(user_id))
+    answer = (resp.content or "").strip() or "I couldn't generate a response right now. Please try again."
+    assistant_msg = MentorMessage(user_id=user_id, conversation_id=conv.id, role="assistant", content=answer)
+    db.add(assistant_msg)
     db.add(LLMUsageLog(
         user_id=user_id, feature=_FEATURE, model=resp.model,
         tokens_in=resp.tokens_in, tokens_out=resp.tokens_out, cost_usd=resp.cost_usd,
     ))
-    answer = (resp.content or "").strip() or "I couldn't generate a response right now. Please try again."
-    assistant_msg = MentorMessage(user_id=user_id, conversation_id=conv.id, role="assistant", content=answer)
-    db.add(assistant_msg)
     conv.updated_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(conv)

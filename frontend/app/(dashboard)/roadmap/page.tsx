@@ -19,7 +19,11 @@ import {
   Target,
   Zap,
 } from "lucide-react";
-import { redirectExpired } from "@/lib/auth";
+import { getAccessToken, redirectExpired } from "@/lib/auth";
+import { loadResolvedSavedTarget } from "@/lib/target-resolution";
+import { getGapFreshness, roadmapUpdateGuidance } from "@/lib/analysis-freshness";
+import { AnalysisFreshnessNotice } from "@/components/analysis-freshness-notice";
+import { roadmapPollDecision } from "@/lib/roadmap-polling";
 
 interface Milestone {
   id: string;
@@ -39,6 +43,8 @@ interface Roadmap {
   gap_report_id: string;
   version: string;
   created_at: string;
+  status?: string;
+  error?: string | null;
   milestones: Milestone[];
 }
 
@@ -50,6 +56,9 @@ interface GapReport {
     skill: string;
     severity: string;
   }>;
+  created_at?: string;
+  stale?: boolean;
+  stale_reason?: string | null;
 }
 
 const brand = "#6366f1";
@@ -169,6 +178,8 @@ function RoadmapContent() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
+  const [targetNotice, setTargetNotice] = useState("");
+  const preferredRoleRef = useRef<string | null>(null);
 
   // Backend GET /api/roadmap/{id} returns {roadmap: {...}, milestones: [...]}.
   // Normalize to the frontend's Roadmap shape (milestones merged onto roadmap).
@@ -192,7 +203,20 @@ function RoadmapContent() {
         const data = await res.json();
         const roles = Array.isArray(data) ? data : data.roles || [];
         setTargetRoles(roles);
-        // No roles means no dependent fetch will run to clear the spinner.
+        if (!searchParams.get("role")) {
+          try {
+            const { preference, resolution } = await loadResolvedSavedTarget({ token: getAccessToken() });
+            if (resolution.status === "resolved") {
+              preferredRoleRef.current = resolution.backendRoleId;
+            } else if (resolution.status === "unsupported" && preference) {
+              setTargetNotice(`Saved career target "${preference.roleId}" is not available for backend roadmap analysis yet. Please select a supported role.`);
+            } else if (resolution.status === "unknown_role" && preference) {
+              setTargetNotice("Saved career target could not be matched. Please select a role.");
+            }
+          } catch {
+            /* ignore preference resolution failure; manual selection still works */
+          }
+        }
         if (roles.length === 0) setLoading(false);
       } else {
         setError("Failed to load target roles");
@@ -202,7 +226,7 @@ function RoadmapContent() {
       setError("Network error");
       setLoading(false);
     }
-  }, [router]);
+  }, [router, searchParams]);
 
   const fetchRoadmap = useCallback(async (roleId: string) => {
     // History updates and roles loading can both trigger the same fetch; an
@@ -250,6 +274,9 @@ function RoadmapContent() {
         target_role_id: gapData.target_role_id,
         target_role_name: gapData.target_role_name || "Unknown",
         gaps: gapData.gaps || [],
+        created_at: gapData.created_at,
+        stale: gapData.stale,
+        stale_reason: gapData.stale_reason,
       });
 
       const roadmapRes = await fetch(`/api/roadmap/${gapData.id}`, {
@@ -260,6 +287,9 @@ function RoadmapContent() {
         const next = normalizeRoadmap(await roadmapRes.json());
         if (!isCurrent()) return;
         setRoadmap(next);
+        if (next.status === "failed") {
+          setError(next.error || "Roadmap generation failed. Please try again.");
+        }
       } else if (roadmapRes.status === 404) {
         setRoadmap(null);
       } else {
@@ -316,7 +346,12 @@ function RoadmapContent() {
             const next = normalizeRoadmap(await roadmapRes.json());
             if (!isCurrent()) return;
             setRoadmap(next);
-            if (next.version !== previousVersion) break;
+            const decision = roadmapPollDecision(previousVersion, next);
+            if (decision === "failed") {
+              setError(next.error || "Generation failed. Please try again.");
+              break;
+            }
+            if (decision === "done") break;
           }
           attempts++;
         }
@@ -354,11 +389,16 @@ function RoadmapContent() {
   useEffect(() => {
     const requestedRole = searchParams.get("role");
     if (targetRoles.length === 0) return;
-    const roleId = requestedRole || targetRoles[0].id;
+    const preferred = preferredRoleRef.current;
+    const roleId = requestedRole || (preferred && targetRoles.some(r => r.id === preferred) ? preferred : "") || targetRoles[0].id;
     if (requestedRole) {
       setSelectedRoleId(requestedRole);
       const role = targetRoles.find((r) => r.id === requestedRole);
       if (role) setDomainQuery(role.name);
+    } else if (preferred && targetRoles.some(r => r.id === preferred)) {
+      const role = targetRoles.find((r) => r.id === preferred)!;
+      setSelectedRoleId(role.id);
+      setDomainQuery(role.name);
     } else {
       setSelectedRoleId(targetRoles[0].id);
       setDomainQuery(targetRoles[0].name);
@@ -544,6 +584,43 @@ function RoadmapContent() {
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
 
+          {targetNotice && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <p>{targetNotice}</p>
+            </div>
+          )}
+          {(() => {
+            const freshness = getGapFreshness(gapReport);
+            const guide = roadmapUpdateGuidance(freshness, !!roadmap, {
+              roadmapCreatedAt: roadmap?.created_at,
+              gapCreatedAt: gapReport?.created_at,
+              roadmapGapReportId: (roadmap as any)?.gap_report_id,
+              gapReportId: gapReport?.id,
+            });
+            if (!guide.show) return null;
+            if (guide.action === "update_gap") {
+              return (
+                <AnalysisFreshnessNotice
+                  title="Skill analysis needs an update"
+                  message={guide.message || (freshness.reason ?? "Your profile changed since this analysis.")}
+                  actionLabel="Update gap analysis"
+                  onAction={() => { if (selectedRoleId) router.push(`/gap-report?role=${selectedRoleId}`); }}
+                />
+              );
+            }
+            if (guide.action === "regenerate_roadmap") {
+              return (
+                <AnalysisFreshnessNotice
+                  title="Roadmap may be outdated"
+                  message={guide.message}
+                  actionLabel="Regenerate roadmap"
+                  onAction={() => { if (gapReport?.id) void generateRoadmap(gapReport.id); }}
+                  busy={generating}
+                />
+              );
+            }
+            return <AnalysisFreshnessNotice title="Freshness check" message={guide.message} />;
+          })()}
           {error && (
             <div role="alert" className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -554,8 +631,8 @@ function RoadmapContent() {
           {roadmap && milestones.length === 0 ? (
             <section className="rounded-2xl border border-[#e2e8f0] bg-white px-6 py-12 text-center">
               <Flag aria-hidden="true" className="mx-auto mb-4 h-12 w-12 text-[#64748b]" />
-              <h2 className="mb-2 text-xl font-semibold">No gaps to build a roadmap from</h2>
-              <p className="mb-6 text-sm text-[#334155]">Your profile currently matches this role. Update your profile or re-run gap analysis, then regenerate.</p>
+              <h2 className="mb-2 text-xl font-semibold">{roadmap.status === "failed" ? "Roadmap generation failed" : "No gaps to build a roadmap from"}</h2>
+              <p className="mb-6 text-sm text-[#334155]">{roadmap.status === "failed" ? (roadmap.error || "The roadmap could not be generated. Please try again.") : "Your profile currently matches this role. Update your profile or re-run gap analysis, then regenerate."}</p>
               <div className="flex flex-wrap justify-center gap-3">
                 <button onClick={() => generateRoadmap(roadmap.gap_report_id)} disabled={generating} style={{ background: brand }} className={primaryBtn}>
                   {generating ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />}

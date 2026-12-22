@@ -78,7 +78,7 @@ async def generate_roadmap(
 
     # Use the same merged profile gap analysis sees, so roadmap evidence is not
     # limited to GitHub languages.
-    merged = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data)
+    merged = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data, snapshot.profile_data)
 
     # Run in background
     background_tasks.add_task(
@@ -212,7 +212,7 @@ async def regenerate_roadmap(
     if not snapshot:
         raise HTTPException(status_code=404, detail="Profile snapshot not found")
 
-    merged = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data)
+    merged = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data, snapshot.profile_data)
 
     background_tasks.add_task(
         _generate_roadmap_background,

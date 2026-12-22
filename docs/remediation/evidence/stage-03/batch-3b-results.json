@@ -1,0 +1,87 @@
+{
+  "batch": "3B",
+  "timestamp": "2026-12-22T00:00:00Z",
+  "cases": [
+    {
+      "case_id": "E05",
+      "feature": "gap_analysis_deterministic_fallback",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E05_gap_analysis_deterministic_fallback_provider_unavailable",
+      "assertions": [
+        "POST /api/gap/analyze real endpoint",
+        "provider unavailable mocked at backend.services.gap_engine.orchestrator.call_llm (invoked once, feature=gap_analysis)",
+        "deterministic fallback produced gaps",
+        "SQL/Docker missing (matched false); Python/Git not missing",
+        "no invented skills outside role requirements",
+        "valid severities/reasons",
+        "report persisted and reload matched"
+      ]
+    },
+    {
+      "case_id": "E06",
+      "feature": "zero_gap_analysis",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E06_zero_gap_analysis_and_distinguishable_zero_gap_roadmap",
+      "assertions": [
+        "mixed-case/duplicate profile skills satisfied explicit-weight requirements",
+        "no missing required skills/no invented gaps",
+        "report persisted",
+        "zero-gap roadmap generation (no LLM key) returned ready status not failed, no fake missing-skill milestones"
+      ]
+    },
+    {
+      "case_id": "E07",
+      "feature": "roadmap_generation_success",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E07_successful_roadmap_generation_persists_milestones",
+      "assertions": [
+        "real run_roadmap_generation with mocked LLM valid JSON",
+        "provider mock invoked once feature=roadmap",
+        "roadmap ready, user/gap ownership correct",
+        "2 milestones persisted ordered, valid types/urls/statuses, no duplicates",
+        "GET /api/roadmap returns persisted roadmap"
+      ]
+    },
+    {
+      "case_id": "E08",
+      "feature": "roadmap_provider_failures_fallback_and_failure_marker",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[provider_exception|malformed_json|empty_response|missing_credentials]; test_E08b_background_generation_unexpected_failure_marks_failed_terminal_state",
+      "assertions": [
+        "provider exception/malformed/empty/missing credentials each fell back to deterministic ready milestones with SQL gap addressed",
+        "no pending/false success",
+        "background unexpected exception -> mark_generation_failed terminal failed status+error+version, GET returns 200 failed (not 404/pending)"
+      ]
+    },
+    {
+      "case_id": "E09",
+      "feature": "roadmap_regeneration_progress_preservation",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E09_roadmap_regeneration_failure_preserves_progress_and_success_carries_matching",
+      "assertions": [
+        "initial roadmap generated; milestone marked done via PATCH endpoint",
+        "background regeneration failure (real wrapper path) preserved milestones+completed progress, set failed+error, bumped version, no duplicate roadmap/milestones",
+        "successful regeneration cleared failure, carried matching (skill,action_type,action_id) completed milestone, new milestone not falsely completed",
+        "reload confirmed persisted state"
+      ]
+    }
+  ],
+  "independent_runs": [
+    {
+      "run": 1,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_gap_roadmap.py -vv",
+      "result": "9 passed in 4.21s"
+    },
+    {
+      "run": 2,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_gap_roadmap.py -vv",
+      "result": "9 passed in 4.17s"
+    },
+    {
+      "run": "combined",
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_resume_profile.py backend/tests/test_ai_evaluation_gap_roadmap.py -vv",
+      "result": "17 passed in 8.29s"
+    }
+  ],
+  "all_passed_both_runs": true
+}

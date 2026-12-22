@@ -382,7 +382,7 @@ async def get_snapshot_endpoint(
 
     merged = None
     if snapshot and (snapshot.resume_data or snapshot.github_data or snapshot.linkedin_data):
-        m = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data)
+        m = compute_merge(snapshot.github_data, snapshot.resume_data, snapshot.linkedin_data, snapshot.profile_data)
         merged = {
             "skills": [{"name": s.name, "source": s.source, "confidence": s.confidence} for s in m.skills],
             "experience": m.experience,
@@ -427,35 +427,66 @@ async def update_personal_info(
         if isinstance(v, str):
             data[k] = v.strip() or None
 
-    # Manual skills/projects/education/experience feed gap analysis via resume_data.
+    # Manual skills/projects/education/experience: store explicitly in profile_data
+    # and also merge into resume_data so existing gap/profile merge keeps working.
     manual_keys = ("skills", "projects", "education", "experience")
     manual = {k: data.pop(k) for k in manual_keys if k in data}
     if manual:
         base = dict(snapshot.resume_data) if snapshot and isinstance(snapshot.resume_data, dict) else {}
+        profile_base = dict(snapshot.profile_data) if snapshot and isinstance(snapshot.profile_data, dict) else {}
         for k, v in manual.items():
             if v is None:
                 continue
             if k == "skills":
-                existing = [s for s in (base.get("skills") or []) if isinstance(s, str)]
-                merged = list(dict.fromkeys([*existing, *[s.strip() for s in v if isinstance(s, str) and s.strip()]]))
-                base["skills"] = merged
+                cleaned = [s.strip() for s in v if isinstance(s, str) and s.strip()]
+                cleaned = list(dict.fromkeys(cleaned))
+                old_manual = profile_base.get("skills")
+                existing_resume = [s for s in (base.get("skills") or []) if isinstance(s, str)]
+                if isinstance(old_manual, list):
+                    # profile_data.skills is authoritative for manual entries; allow removal.
+                    old_manual_norm = {s.lower().strip() for s in old_manual if isinstance(s, str)}
+                    resume_only = [s for s in existing_resume if s.lower().strip() not in old_manual_norm]
+                    base["skills"] = list(dict.fromkeys([*resume_only, *cleaned]))
+                else:
+                    # Legacy: no explicit manual set known; additive merge to avoid data loss.
+                    base["skills"] = list(dict.fromkeys([*existing_resume, *cleaned]))
+                profile_base["skills"] = cleaned
             elif k in ("projects", "education", "experience"):
-                existing = [x for x in (base.get(k) or []) if isinstance(x, dict)]
-                # append only items that aren't already present (by name/title/institution)
-                seen = {json.dumps(x, sort_keys=True, default=str) for x in existing}
-                for item in v:
-                    if isinstance(item, dict):
+                cleaned_items = [item for item in v if isinstance(item, dict)]
+                old_manual = profile_base.get(k)
+                existing_resume = [x for x in (base.get(k) or []) if isinstance(x, dict)]
+                if isinstance(old_manual, list):
+                    old_keys = {json.dumps(x, sort_keys=True, default=str) for x in old_manual if isinstance(x, dict)}
+                    resume_only = [x for x in existing_resume if json.dumps(x, sort_keys=True, default=str) not in old_keys]
+                    merged_items = list(resume_only)
+                    seen = {json.dumps(x, sort_keys=True, default=str) for x in merged_items}
+                    for item in cleaned_items:
                         key = json.dumps(item, sort_keys=True, default=str)
                         if key not in seen:
-                            existing.append(item)
+                            merged_items.append(item)
                             seen.add(key)
-                base[k] = existing
+                    base[k] = merged_items
+                else:
+                    # Legacy: additive merge to avoid data loss.
+                    seen = {json.dumps(x, sort_keys=True, default=str) for x in existing_resume}
+                    for item in cleaned_items:
+                        key = json.dumps(item, sort_keys=True, default=str)
+                        if key not in seen:
+                            existing_resume.append(item)
+                            seen.add(key)
+                    base[k] = existing_resume
+                profile_base[k] = cleaned_items
         data["resume_data"] = base
+        data["profile_data"] = profile_base
 
+    evidence_keys = {"resume_data", "profile_data", "github_data", "linkedin_data"}
+    evidence_changed = any(k in evidence_keys for k in data.keys())
     if snapshot:
         for k, v in data.items():
             setattr(snapshot, k, v)
-        snapshot.computed_at = datetime.now(timezone.utc)
+        # Only bump freshness timestamp when analysis-relevant evidence changes.
+        if evidence_changed:
+            snapshot.computed_at = datetime.now(timezone.utc)
     else:
         snapshot = ProfileSnapshot(user_id=user.id, **data)
         db.add(snapshot)
@@ -490,7 +521,7 @@ async def upload_avatar(
     old_key = snapshot.avatar_key if snapshot else None
     if snapshot:
         snapshot.avatar_key = key
-        snapshot.computed_at = datetime.now(timezone.utc)
+        # Avatar is cosmetic; do not invalidate analysis freshness.
     else:
         snapshot = ProfileSnapshot(user_id=user.id, avatar_key=key)
         db.add(snapshot)
@@ -515,7 +546,7 @@ async def delete_avatar(
     if snapshot and snapshot.avatar_key:
         old_key = snapshot.avatar_key
         snapshot.avatar_key = None
-        snapshot.computed_at = datetime.now(timezone.utc)
+        # Avatar is cosmetic; do not invalidate analysis freshness.
         await db.commit()
         await db.refresh(snapshot)
         try:
@@ -597,6 +628,101 @@ async def export_my_data(
             "computed_at": snapshot.computed_at.isoformat() if snapshot and snapshot.computed_at else None,
         } if snapshot else None,
         "github_connection": {"github_username": github.github_username} if github else None,
+    }
+
+
+@router.get("/progress-summary")
+async def progress_summary(
+    target_role_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Authoritative progress summary for dashboard/readiness (FastAPI-side)."""
+    from backend.models.gap import GapReport
+    from backend.models.roadmap import Roadmap, RoadmapMilestone
+    from backend.models.challenge import ChallengeAttempt, UserProblemProgress
+    from backend.models.interview import InterviewSession
+
+    snap = (await db.execute(
+        select(ProfileSnapshot).where(ProfileSnapshot.user_id == user.id).order_by(ProfileSnapshot.computed_at.desc()).limit(1)
+    )).scalar_one_or_none()
+
+    resume = (snap.resume_data or {}) if snap and isinstance(snap.resume_data, dict) else {}
+    def has_text(v):
+        return isinstance(v, str) and v.strip() != ""
+    def has_items(v):
+        return isinstance(v, list) and len(v) > 0
+    sections = [has_text(resume.get("name")), has_text(resume.get("summary")), has_items(resume.get("skills")),
+                has_items(resume.get("experience")), has_items(resume.get("education")), has_items(resume.get("projects"))]
+    profile_completion = round((sum(1 for x in sections if x) / len(sections)) * 100)
+
+    gap = None
+    target_role_name = None
+    gap_stale = False
+    gap_stale_reason = None
+    if snap:
+        gap_q = select(GapReport).where(GapReport.snapshot_id == snap.id)
+        if target_role_id:
+            gap_q = gap_q.where(GapReport.target_role_id == target_role_id)
+        gap_q = gap_q.order_by(GapReport.created_at.desc()).limit(1)
+        gap = (await db.execute(gap_q)).scalar_one_or_none()
+        if gap:
+            from backend.models.target_role import TargetRoleProfile
+            role = (await db.execute(select(TargetRoleProfile).where(TargetRoleProfile.id == gap.target_role_id))).scalar_one_or_none()
+            target_role_name = role.name if role else None
+            try:
+                snap_at = snap.computed_at
+                rep_at = gap.created_at
+                if snap_at and rep_at:
+                    if snap_at.tzinfo is None:
+                        snap_at = snap_at.replace(tzinfo=timezone.utc)
+                    if rep_at.tzinfo is None:
+                        rep_at = rep_at.replace(tzinfo=timezone.utc)
+                    if snap_at > rep_at:
+                        gap_stale = True
+                        gap_stale_reason = "Profile changed after this analysis. Re-run gap analysis for fresh results."
+            except Exception:
+                gap_stale = False
+
+    roadmap = None
+    milestones = []
+    if gap:
+        roadmap = (await db.execute(select(Roadmap).where(Roadmap.gap_report_id == gap.id))).scalar_one_or_none()
+        if roadmap:
+            milestones = (await db.execute(select(RoadmapMilestone).where(RoadmapMilestone.roadmap_id == roadmap.id))).scalars().all()
+
+    solved = (await db.execute(select(UserProblemProgress).where(UserProblemProgress.user_id == user.id, UserProblemProgress.status == "solved"))).scalars().all()
+    attempts = (await db.execute(select(ChallengeAttempt).where(ChallengeAttempt.user_id == user.id))).scalars().all()
+    interviews = (await db.execute(select(InterviewSession).where(InterviewSession.user_id == user.id))).scalars().all()
+
+    total_ms = len(milestones)
+    done_ms = sum(1 for m in milestones if m.status == "done")
+    return {
+        "profile_completion": profile_completion,
+        "gap": {
+            "id": gap.id,
+            "target_role_id": gap.target_role_id,
+            "target_role_name": target_role_name,
+            "created_at": gap.created_at.isoformat() if gap and gap.created_at else None,
+            "gaps_count": len(gap.gaps or []),
+            "stale": gap_stale,
+            "stale_reason": gap_stale_reason,
+        } if gap else None,
+        "roadmap": {
+            "id": roadmap.id,
+            "status": getattr(roadmap, "status", "ready"),
+            "total_milestones": total_ms,
+            "completed_milestones": done_ms,
+            "progress_percent": round((done_ms / total_ms) * 100) if total_ms else 0,
+            "created_at": roadmap.created_at.isoformat() if roadmap.created_at else None,
+            "gap_report_id": roadmap.gap_report_id,
+        } if roadmap else None,
+        "coding": {
+            "solved_count": len(solved),
+            "attempt_count": len(attempts),
+            "unique_solved_challenges": len({p.challenge_id for p in solved}),
+        },
+        "interviews": {"count": len(interviews), "completed_count": sum(1 for i in interviews if getattr(i, "status", None) == "completed")},
     }
 
 

@@ -28,4 +28,5 @@ __all__ = [
     "InterviewTurn",
     "InterviewWeakTopic",
     "InterviewFeedback",
+    "ChallengeTopic",
 ]

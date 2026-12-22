@@ -1,0 +1,27 @@
+{
+  "ok": false,
+  "results": [
+    {
+      "step": "A_landing",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/ title=Career Platform"
+    },
+    {
+      "step": "B_register_page",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/register"
+    },
+    {
+      "step": "ERROR",
+      "status": "FAIL",
+      "detail": "TimeoutError: locator.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[name=\"email\"]').first()\u001b[22m\n"
+    }
+  ],
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Connecting to 'ws://localhost:4400/reticle' violates the following Content Security Policy directive: \"connect-src 'self' https: wss:\". The action has been blocked.",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Connecting to 'ws://localhost:4400/reticle' violates the following Content Security Policy directive: \"connect-src 'self' https: wss:\". The action has been blocked."
+  ],
+  "error": "TimeoutError: locator.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[name=\"email\"]').first()\u001b[22m\n"
+}

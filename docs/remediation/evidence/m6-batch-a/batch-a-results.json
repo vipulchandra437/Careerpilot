@@ -1,0 +1,146 @@
+{
+  "ok": true,
+  "email": "m6-1797868382151@example.com",
+  "results": [
+    {
+      "id": "A01",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "id": "A02",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "id": "A03",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/profile"
+    },
+    {
+      "id": "A04",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/profile"
+    },
+    {
+      "id": "A05",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/login"
+    },
+    {
+      "id": "A06",
+      "status": "PASS",
+      "detail": "[{\"route\":\"/dashboard\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true},{\"route\":\"/profile\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true},{\"route\":\"/roadmap\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true},{\"route\":\"/gap-report\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true},{\"route\":\"/mentor\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true},{\"route\":\"/practice\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true},{\"route\":\"/mock-interview\",\"url\":\"http://127.0.0.1:3010/login\",\"redirectedToLogin\":true}]"
+    },
+    {
+      "id": "A07",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "id": "A07_reload",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "id": "A08_invalid",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/login hasError=true"
+    },
+    {
+      "id": "A08_retry",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "id": "A09_unauth",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/login"
+    },
+    {
+      "id": "A09_login",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "id": "P01",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "P02",
+      "status": "PASS",
+      "detail": "skills Python,Git saved in P01"
+    },
+    {
+      "id": "P03",
+      "status": "PARTIAL",
+      "detail": "name=true python=false git=true"
+    },
+    {
+      "id": "P04",
+      "status": "PARTIAL",
+      "detail": "name=true python=false"
+    },
+    {
+      "id": "P05",
+      "status": "PARTIAL",
+      "detail": "name=true python=false"
+    },
+    {
+      "id": "P06",
+      "status": "PASS",
+      "detail": "status=200 updated=true"
+    },
+    {
+      "id": "P07",
+      "status": "PARTIAL",
+      "detail": "{\"s1\":200,\"s2\":200,\"skills\":[],\"pythonCount\":0}"
+    },
+    {
+      "id": "P08",
+      "status": "PASS",
+      "detail": "{\"status\":200,\"skills\":[],\"hasGit\":false}"
+    },
+    {
+      "id": "P09",
+      "status": "PARTIAL",
+      "detail": "{\"inv\":200,\"after\":{\"skills\":[]}}"
+    },
+    {
+      "id": "R01",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "R02",
+      "status": "PASS",
+      "detail": "status=200 (parse result in body)"
+    },
+    {
+      "id": "R03",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/resume-analyzer"
+    },
+    {
+      "id": "R04",
+      "status": "PARTIAL",
+      "detail": "{\"skills\":[],\"profileSkills\":[]}"
+    },
+    {
+      "id": "R05",
+      "status": "PARTIAL",
+      "detail": "skillsCount=0"
+    },
+    {
+      "id": "R06",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/resume-analyzer"
+    },
+    {
+      "id": "R07",
+      "status": "PARTIAL",
+      "detail": "status=404"
+    }
+  ]
+}

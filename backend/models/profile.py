@@ -22,6 +22,8 @@ class ProfileSnapshot(Base):
     github_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     avatar_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     resume_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Explicit storage for manual profile inputs (skills/projects/education/experience).
+    profile_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     github_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     linkedin_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)

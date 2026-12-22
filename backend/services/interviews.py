@@ -81,7 +81,7 @@ def _fallback_question(session: InterviewSession, turns: list[InterviewTurn], ta
     bank = {
         "technical": [
             f"Walk me through how you would design a simple REST API for a notes app as a {role}. What endpoints and data model would you choose?",
-            f"Tell me about a bug you debugged recently. What was the root cause and how did you fix it?",
+            "Tell me about a bug you debugged recently. What was the root cause and how did you fix it?",
             f"How would you improve the performance of a slow database query in a {domain} project?",
             "Explain the difference between a list and a hash map. When would you use each one?",
         ],
@@ -244,28 +244,31 @@ async def submit_answer(
     )
     await db.flush()
 
+    turns_after_answer = await get_turns(db, session)
+    degraded = False
     try:
         follow_up = await _next_question(
             db,
             session,
-            await get_turns(db, session),
+            turns_after_answer,
             session.target_role_name or "the user's target role",
         )
     except Exception:
-        # Never lose the student's answer: persist what exists, surface the error.
-        await db.commit()
-        return session, None
+        # Never lose the student's answer. Fall back to a deterministic question
+        # so the interview can continue without the LLM (Stage 3 degraded mode).
+        follow_up = _fallback_question(session, turns_after_answer, session.target_role_name or "the user's target role")
+        degraded = True
 
     db.add(
         InterviewTurn(
             session_id=session.id,
             role="interviewer",
             content=follow_up,
-            order_index=_next_order(await get_turns(db, session)),
+            order_index=_next_order(turns_after_answer),
         )
     )
     await db.commit()
-    return session, follow_up
+    return session, follow_up, degraded
 
 
 async def end_session(
@@ -484,7 +487,6 @@ def _deterministic_feedback(
                     "comment": "Solid answer — strengthen it by naming the specific mechanism or trade-off you chose.",
                 }
             )
-    total = len(students)
     structure_notes = (
         f"{len(students)} student turns analyzed. "
         + (

@@ -1,4 +1,6 @@
 ﻿"use client";
+import { loadResolvedSavedTarget } from "@/lib/target-resolution";
+import { getAccessToken } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -173,7 +175,15 @@ export default function ResumeAnalyzerPage() {
     (async () => {
       try {
         const res = await fetch("/api/gap/roles", { headers: tokenHeader() });
-        if (res.ok) setRoles(await res.json());
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : [];
+          setRoles(list);
+          const { resolution } = await loadResolvedSavedTarget({ token: getAccessToken() });
+          if (resolution.status === "resolved") {
+            setTargetRoleId((cur) => cur || (list.some((r: any) => r.id === resolution.backendRoleId) ? resolution.backendRoleId : cur));
+          }
+        }
       } catch { /* ignore */ }
       setLoading(false);
     })();

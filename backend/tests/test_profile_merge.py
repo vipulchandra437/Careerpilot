@@ -104,3 +104,13 @@ def test_compute_merge_empty():
     assert merged.experience == []
     assert merged.education == []
     assert merged.projects == []
+
+
+def test_compute_merge_includes_manual_profile_data():
+    merged = compute_merge(None, {"skills": ["Python"], "projects": [{"name": "resume"}]},
+                           None, {"skills": ["SQL"], "projects": [{"name": "manual"}], "education": [{"degree": "BS"}]})
+    names = [s.name for s in merged.skills]
+    assert "python" in names and "sql" in names
+    project_names = [p.get("name") for p in merged.projects]
+    assert "resume" in project_names and "manual" in project_names
+    assert merged.education[0]["degree"] == "BS"

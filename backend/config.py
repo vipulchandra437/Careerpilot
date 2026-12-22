@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     next_public_api_url: str = "http://localhost:3000"
     # Comma-separated origins allowed by CORS / CSRF origin checks.
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://careerpilot-sage-ten.vercel.app"
+    # Schema ownership: development auto-creates missing tables for convenience.
+    # Production/staging should use Alembic migrations (`alembic upgrade head`).
+    # Set DB_AUTO_CREATE=true only for legacy environments that intentionally
+    # rely on startup DDL (not recommended for production).
+    db_auto_create: bool | None = None
 
     @model_validator(mode="after")
     def validate_runtime_env(self):

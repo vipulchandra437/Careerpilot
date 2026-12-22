@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "email": "m6-1797867766998@example.com",
+  "results": [
+    {
+      "name": "registration",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "name": "login",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "name": "dashboard",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard hasContent=true"
+    },
+    {
+      "name": "profile",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/profile hasContent=true"
+    },
+    {
+      "name": "dashboard_refresh",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/dashboard"
+    },
+    {
+      "name": "profile_refresh",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:3010/profile"
+    }
+  ],
+  "reqs": [
+    {
+      "m": "POST",
+      "u": "http://127.0.0.1:3010/api/auth/signup",
+      "s": 201
+    },
+    {
+      "m": "GET",
+      "u": "http://127.0.0.1:3010/api/profile/snapshot",
+      "s": 200
+    },
+    {
+      "m": "GET",
+      "u": "http://127.0.0.1:3010/api/profile/snapshot",
+      "s": 200
+    }
+  ]
+}

@@ -104,10 +104,18 @@ export interface WeeklyDay {
 
 export interface DashboardData {
   readiness: number;
-  resumeScore: number;
-  interviewScore: number;
+  resumeScore: number | null;
+  interviewScore: number | null;
+  readinessCoverage: "both" | "interview" | "resume" | "none";
+  readinessAssessment: "complete" | "partial" | "not_assessed";
+  readinessSources: {
+    interview: { state: "available" | "missing" | "unavailable"; score: number | null; detail: string };
+    resume: { state: "available" | "missing" | "unavailable"; score: number | null; detail: string };
+  };
   features: FeatureView[];
   weeklyPractice: WeeklyDay[];
+  careerTarget: { roleId: string; title: string } | null;
+  gapFreshness?: { stale: boolean; reason: string | null; targetRoleId: string | null } | null;
 }
 
 export interface NextStep {

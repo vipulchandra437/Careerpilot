@@ -169,8 +169,13 @@ export default function InterviewReportPage() {
                   <p className="mt-4 text-sm text-muted">
                     Readiness <span className="font-bold text-ink">{readiness.score}/100</span>
                     <span className="ml-2 text-xs text-muted">
-                      interview {readiness.interviewComponent} (60%) · resume {readiness.resumeComponent} (40%)
-                      {readiness.coverage === "interview" ? " · analyse your resume to complete this score" : ""}
+                      {readiness.coverage === "both"
+                        ? `interview ${readiness.interviewComponent} (60%) · resume ${readiness.resumeComponent} (40%)`
+                        : readiness.coverage === "interview"
+                          ? "based on your mock interview only · analyse your resume to complete this score"
+                          : readiness.coverage === "resume"
+                            ? "based on your resume analysis only · complete a mock interview to complete this score"
+                            : "not assessed yet · complete a mock interview or analyse your resume"}
                     </span>
                   </p>
                 ) : null}

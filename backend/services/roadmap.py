@@ -192,6 +192,10 @@ async def _upsert_roadmap(
         break
     roadmap.status = "ready"
     roadmap.error = None
+    # Refresh timestamp so roadmap freshness can be compared to gap analysis time.
+    # (Semantic note: created_at acts as last-successful-generation time for in-place updates.)
+    from datetime import datetime, timezone
+    roadmap.created_at = datetime.now(timezone.utc)
 
     # Add milestones
     for i, m in enumerate(milestones_data):
@@ -232,6 +236,7 @@ async def mark_generation_failed(
     roadmap = (
         await db.execute(select(Roadmap).where(Roadmap.gap_report_id == gap_report_id))
     ).scalar_one_or_none()
+    existed = roadmap is not None
     if roadmap is None:
         roadmap = Roadmap(user_id=user_id, gap_report_id=gap_report_id, version="v1.0")
         db.add(roadmap)
@@ -242,6 +247,12 @@ async def mark_generation_failed(
             roadmap = (
                 await db.execute(select(Roadmap).where(Roadmap.gap_report_id == gap_report_id))
             ).scalar_one()
+            existed = True
+    if existed:
+        # Bump version so frontend polling can distinguish a new terminal failure
+        # from a pre-regeneration snapshot.
+        major = (roadmap.version or "v1.0").lstrip("v").split(".")[0]
+        roadmap.version = f"v{int(major) + 1 if major.isdigit() else 2}.0"
     roadmap.status = "failed"
     roadmap.error = str(error)[:500]
     await db.commit()

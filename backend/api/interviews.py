@@ -111,23 +111,21 @@ async def answer_question(
     if not req.content.strip():
         raise HTTPException(status_code=422, detail="Answer cannot be empty")
     try:
-        session, follow_up = await submit_answer(db, session_id, user.id, req.content)
+        session, follow_up, degraded = await submit_answer(db, session_id, user.id, req.content)
     except KeyError:
         raise HTTPException(status_code=404, detail="Interview session not found")
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    except Exception as exc:
-        detail = "Follow-up generation failed. Please try again."
-        msg = str(exc)
-        if "402" in msg or "credits" in msg.lower() or "budget" in msg.lower():
-            detail = "Follow-up generation failed: the AI provider rejected the request (quota/credits). Check OPENROUTER_API_KEY/credits."
-        elif "api key" in msg.lower() or "unauthorized" in msg.lower() or "401" in msg:
-            detail = "Follow-up generation failed: AI provider auth failed. Check OPENROUTER_API_KEY."
-        raise HTTPException(status_code=502, detail=detail)
-    if follow_up is None:
-        raise HTTPException(status_code=502, detail="Follow-up generation failed. Please try again.")
+    except Exception:
+        # submit_answer preserves the answer and falls back to deterministic questions;
+        # only unexpected service errors reach here.
+        raise HTTPException(status_code=502, detail="Could not continue the interview. Your answer was saved; please retry.")
     turns = await get_turns(db, session)
-    return transcript_out(session, turns)
+    out = transcript_out(session, turns)
+    out["degraded"] = degraded
+    if degraded:
+        out["message"] = "AI feedback is temporarily unavailable. Your answer has been saved and the interview can continue with practice questions."
+    return out
 
 
 @router.get("/weak-topics")

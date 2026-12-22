@@ -1,0 +1,79 @@
+{
+  "batch": "3A",
+  "timestamp": "2026-12-22T06:38:35.638759Z",
+  "cases": [
+    {
+      "case_id": "E01",
+      "feature": "resume_parsing",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_resume_profile.py::test_E01_resume_parsing_success",
+      "assertions": [
+        "POST /api/profile/resume returns 200",
+        "status ok and filename preserved",
+        "skills python/sql/git extracted",
+        "experience/education/projects present",
+        "orchestrator.call_llm invoked once with feature=resume_parsing and correct user_id",
+        "parsed data persisted to ProfileSnapshot.resume_data",
+        "data survives DB reload"
+      ]
+    },
+    {
+      "case_id": "E02",
+      "feature": "resume_provider_unavailable_fallback",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_resume_profile.py::test_E02_resume_provider_unavailable_fallback_preserves_manual_data",
+      "assertions": [
+        "provider failure (RuntimeError) actually exercised (mock awaited)",
+        "endpoint returns 200 with status ok (no unhandled exception)",
+        "deterministic fallback extracts python/sql/git from resume text",
+        "resume persisted to snapshot",
+        "existing manual profile_data skills preserved (Docker)",
+        "no error/fabricated AI success in response"
+      ]
+    },
+    {
+      "case_id": "E03",
+      "feature": "malformed_ai_response_handling",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[...5 cases]",
+      "assertions": [
+        "parameterized: invalid_json, missing_required_fields, wrong_types, empty_response, empty_lists",
+        "each returns 200/no unhandled exception",
+        "response structure lists preserved",
+        "mock invoked for each case",
+        "no corrupted persistence (resume_data dict with list fields)",
+        "existing manual profile_data preserved (Python)"
+      ]
+    },
+    {
+      "case_id": "E04",
+      "feature": "manual_profile_skills",
+      "status": "PASS",
+      "test": "backend/tests/test_ai_evaluation_resume_profile.py::test_E04_manual_profile_skills_persist_merge_and_survive_resume",
+      "assertions": [
+        "PUT /api/profile/personal saves skills Python/SQL/Git",
+        "profile_data and compat resume_data persisted",
+        "GET /api/profile/snapshot merged skills contain python/sql/git",
+        "no duplicate merged skills",
+        "repeated save consistent",
+        "resume upload (mocked provider) preserves manual skills and adds resume skills",
+        "removing Git removes manual-only skill (no stale)",
+        "data survives fresh DB session reload",
+        "unauthenticated PUT rejected (401/403)"
+      ]
+    }
+  ],
+  "independent_runs": [
+    {
+      "run": 1,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_resume_profile.py -vv",
+      "result": "8 passed in 7.82s"
+    },
+    {
+      "run": 2,
+      "command": ".venv/Scripts/python.exe -m pytest backend/tests/test_ai_evaluation_resume_profile.py -vv",
+      "result": "8 passed in 7.81s"
+    }
+  ],
+  "all_passed_both_runs": true
+}

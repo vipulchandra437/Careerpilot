@@ -1,0 +1,101 @@
+{
+  "timestamp": "2026-12-22T05:50:36.583738+00:00",
+  "results": [
+    {
+      "id": "LEG01",
+      "name": "Revision 019 confirmed (migration executed)",
+      "status": "PASS",
+      "detail": "o models (Topic, ProblemTopic) \u2014 schema no-op.\nINFO  [alembic.runtime.migration] Running upgrade 018_dsa_studio_models -> 019_dsa_studio_problems, DSA Studio Problem/Submission tables \u2014 schema no-op.\n"
+    },
+    {
+      "id": "LEG01",
+      "name": "Revision 019 confirmed",
+      "status": "PASS",
+      "detail": "rev=019_dsa_studio_problems"
+    },
+    {
+      "id": "LEG02",
+      "name": "profile_data column genuinely absent before 020",
+      "status": "PASS",
+      "detail": "profile_data_present=False (dropped in disposable DB to test 020)"
+    },
+    {
+      "id": "LEG03",
+      "name": "Synthetic user inserted",
+      "status": "PASS",
+      "detail": "user inserted"
+    },
+    {
+      "id": "LEG04",
+      "name": "Profile and resume JSON inserted",
+      "status": "PASS",
+      "detail": "resume_data with skills/experience inserted"
+    },
+    {
+      "id": "LEG05",
+      "name": "Existing relationships verified",
+      "status": "PASS",
+      "detail": "profile_count=1"
+    },
+    {
+      "id": "LEG06",
+      "name": "Upgrade to current head",
+      "status": "PASS",
+      "detail": "ation] Will assume transactional DDL.\nINFO  [alembic.runtime.migration] Running upgrade 019_dsa_studio_problems -> 020_profile_data_column, Add explicit profile_data column for manual profile inputs.\n"
+    },
+    {
+      "id": "LEG07",
+      "name": "profile_data column created",
+      "status": "PASS",
+      "detail": "profile_data=True rev=020_profile_data_column"
+    },
+    {
+      "id": "LEG08",
+      "name": "Original user preserved",
+      "status": "PASS",
+      "detail": "user_count=1"
+    },
+    {
+      "id": "LEG09",
+      "name": "Original profile preserved",
+      "status": "PASS",
+      "detail": "profile row exists"
+    },
+    {
+      "id": "LEG10",
+      "name": "Original resume_data preserved exactly",
+      "status": "PASS",
+      "detail": "resume_data_keys=['skills', 'experience']"
+    },
+    {
+      "id": "LEG11",
+      "name": "Existing nullable profile_data handled correctly",
+      "status": "PASS",
+      "detail": "profile_data=None"
+    },
+    {
+      "id": "LEG12",
+      "name": "New manual profile inputs persist",
+      "status": "PASS",
+      "detail": "{'manual_skills': ['Docker']}"
+    },
+    {
+      "id": "LEG13",
+      "name": "Manual and resume data merge correctly (stored separately)",
+      "status": "PASS",
+      "detail": "manual in profile_data, resume preserved"
+    },
+    {
+      "id": "LEG14",
+      "name": "Repeated upgrade preserves data",
+      "status": "PASS",
+      "detail": "rc=0 cnt=1"
+    },
+    {
+      "id": "LEG15",
+      "name": "Application startup succeeds (schema guard)",
+      "status": "PASS",
+      "detail": "guard accepted migrated DB"
+    }
+  ]
+}

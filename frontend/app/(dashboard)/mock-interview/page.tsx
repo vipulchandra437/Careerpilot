@@ -1,4 +1,6 @@
 "use client";
+import { loadResolvedSavedTarget } from "@/lib/target-resolution";
+import { getAccessToken, redirectExpired } from "@/lib/auth";
 
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -67,6 +69,7 @@ function MockInterviewContent() {
   const [waiting, setWaiting] = useState(false);
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [showTimer, setShowTimer] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -83,10 +86,21 @@ function MockInterviewContent() {
   }, []);
 
   useEffect(() => {
-    void fetch("/api/gap/roles", { headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` } })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setTargetRoles(Array.isArray(data) ? data : []))
-      .catch(() => setTargetRoles([]));
+    void (async () => {
+      try {
+        const res = await fetch("/api/gap/roles", { headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` } });
+        const data = res.ok ? await res.json() : [];
+        const roles = Array.isArray(data) ? data : [];
+        setTargetRoles(roles);
+        // Preselect saved preference (non-forced; user can change).
+        const { resolution } = await loadResolvedSavedTarget({ token: getAccessToken() });
+        if (resolution.status === "resolved") {
+          setTargetRoleId((cur) => cur || (roles.some((r: any) => r.id === resolution.backendRoleId) ? resolution.backendRoleId : cur));
+        }
+      } catch {
+        setTargetRoles([]);
+      }
+    })();
   }, []);
 
   useEffect(() => {
@@ -146,6 +160,7 @@ function MockInterviewContent() {
       const data = await res.json();
       if (res.ok) {
         setTranscript(data.transcript);
+        if (data.degraded && data.message) setNotice(data.message);
       } else {
         setError(data.detail || "Could not send your answer");
       }
@@ -239,6 +254,11 @@ function MockInterviewContent() {
           )}
         </div>
 
+        {notice && !error && (
+          <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-950/40 px-4 py-3 text-sm text-amber-200 backdrop-blur">
+            {notice}
+          </div>
+        )}
         {error && (
           <div className="mb-6 rounded-xl border border-red-500/30 bg-red-950/50 px-4 py-3 text-sm text-red-300 backdrop-blur">
             {error}

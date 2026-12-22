@@ -82,23 +82,42 @@ def compute_merge(
     github_data: dict | None,
     resume_data: dict | None,
     linkedin_data: dict | None,
+    profile_data: dict | None = None,
 ) -> MergedProfile:
-    """Merge data from all sources. Priority: GitHub activity > resume > LinkedIn tags."""
+    """Merge data from all sources. Priority: GitHub activity > resume/manual > LinkedIn tags."""
     github_skills = github_data.get("languages", {}) if github_data else {}
     resume_skills = resume_data.get("skills", []) if resume_data else []
+    manual_skills = profile_data.get("skills", []) if isinstance(profile_data, dict) else []
+    if isinstance(manual_skills, list):
+        # Explicit manual profile_data.skills is authoritative for manual entries.
+        # Keep resume-extracted skills too (they may exist alongside manual).
+        seen = {str(s).lower().strip() for s in resume_skills if isinstance(s, str)}
+        for s in manual_skills:
+            if isinstance(s, str) and s.strip() and s.lower().strip() not in seen:
+                resume_skills = [*resume_skills, s]
+                seen.add(s.lower().strip())
     linkedin_skills = linkedin_data.get("skills", []) if linkedin_data else []
 
     skills, skill_conflicts = _merge_skills(github_skills, resume_skills, linkedin_skills)
     source_conflicts = _detect_conflicts(github_data, resume_data, linkedin_data)
 
-    # Merge experience from resume (primary source)
+    # Merge experience from resume (primary source) + manual profile_data
     experience = list(resume_data.get("experience", [])) if resume_data else []
+    for item in (profile_data.get("experience") or []) if isinstance(profile_data, dict) else []:
+        if isinstance(item, dict) and item not in experience:
+            experience.append(item)
 
-    # Merge education from resume (primary source)
+    # Merge education from resume (primary source) + manual profile_data
     education = list(resume_data.get("education", [])) if resume_data else []
+    for item in (profile_data.get("education") or []) if isinstance(profile_data, dict) else []:
+        if isinstance(item, dict) and item not in education:
+            education.append(item)
 
-    # Merge projects from resume
+    # Merge projects from resume + manual profile_data
     projects = list(resume_data.get("projects", [])) if resume_data else []
+    for item in (profile_data.get("projects") or []) if isinstance(profile_data, dict) else []:
+        if isinstance(item, dict) and item not in projects:
+            projects.append(item)
 
     # Add GitHub repos as projects
     if github_data and github_data.get("repos"):

@@ -101,6 +101,6 @@ async def create_message(req: SendRequest, user=Depends(get_current_user), db: A
         elif status == 429:
             detail = "Mentor is busy right now. Please try again in a moment."
         else:
-            detail = "Mentor is unavailable right now. Please try again."
+            detail = "Mentor is temporarily unavailable. Your message was saved; please try again."
         raise HTTPException(status_code=502, detail=detail)
     return {"conversation": _conv(conv), "user_message": _msg(user_msg), "message": _msg(assistant_msg)}

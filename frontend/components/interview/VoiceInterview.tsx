@@ -58,6 +58,8 @@ export function VoiceInterview({ onExit }: Props) {
   const [ending, setEnding] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [speechSupported, setSpeechSupported] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const recognitionRef = useRef<BrowserRecognition | null>(null);
@@ -70,6 +72,14 @@ export function VoiceInterview({ onExit }: Props) {
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+    const ok = Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
+    setSpeechSupported(ok);
+    if (!ok) setNotice("Voice recognition is not supported in this browser. You can type your answers instead.");
+  }, []);
 
   const stopDevices = useCallback(() => {
     recognitionRef.current?.stop();
@@ -166,9 +176,10 @@ export function VoiceInterview({ onExit }: Props) {
           return;
         }
         if (!res.ok) throw new Error("Could not continue the interview");
-        const data = (await res.json()) as { question?: string; text?: string; done?: boolean };
+        const data = (await res.json()) as { question?: string; text?: string; done?: boolean; degraded?: boolean; message?: string };
         answersRef.current = nextAnswers;
         setAnswers(nextAnswers);
+        if (data.degraded && data.message) setNotice(data.message);
         if (data.done || !data.question && !data.text) {
           await finish(nextAnswers);
           return;
@@ -177,7 +188,7 @@ export function VoiceInterview({ onExit }: Props) {
         setTurnSeq((seq) => seq + 1);
         setInterviewerState("idle");
       } catch {
-        setError("Could not continue the interview. Try again.");
+        setError("Could not continue the interview. Your answer is preserved here; try sending again.");
         setInterviewerState("listening");
       }
     },
@@ -209,12 +220,13 @@ export function VoiceInterview({ onExit }: Props) {
         return;
       }
       if (!res.ok) throw new Error("Could not start the interview");
-      const data = (await res.json()) as { sessionId: string; question: string };
+      const data = (await res.json()) as { sessionId: string; question: string; degraded?: boolean; message?: string };
       setType(selectedType);
       setDifficulty(selectedDifficulty);
       setStream(media);
       setSessionId(data.sessionId);
       setQuestion(data.question);
+      if (data.degraded && data.message) setNotice(data.message);
       setStage("call");
     } catch {
       setError("Could not start the interview. Check your connection and try again.");
@@ -255,7 +267,11 @@ export function VoiceInterview({ onExit }: Props) {
       webkitSpeechRecognition?: RecognitionConstructor;
     };
     const Recognition = globalWindow.SpeechRecognition ?? globalWindow.webkitSpeechRecognition;
-    if (!Recognition) return;
+    if (!Recognition) {
+      setSpeechSupported(false);
+      setNotice("Voice recognition is not supported in this browser. You can type your answers instead.");
+      return;
+    }
     if (recognitionRef.current) {
       recognitionRef.current.stop();
       return;
@@ -274,7 +290,10 @@ export function VoiceInterview({ onExit }: Props) {
       }
       setCaption((finalText + interim).trim());
     };
-    recognition.onerror = () => setListening(false);
+    recognition.onerror = () => {
+      setListening(false);
+      setNotice("Microphone input was interrupted. You can keep typing your answer.");
+    };
     recognition.onend = () => {
       recognitionRef.current = null;
       setListening(false);
@@ -287,6 +306,7 @@ export function VoiceInterview({ onExit }: Props) {
     } catch {
       recognitionRef.current = null;
       setListening(false);
+      setNotice("Microphone could not be started. You can type your answer instead.");
     }
   };
 
@@ -339,6 +359,7 @@ export function VoiceInterview({ onExit }: Props) {
         </div>
 
         {error ? <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+        {notice ? <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{notice}</p> : null}
 
         <div className="grid flex-1 gap-5 lg:grid-cols-[1fr_18rem]">
           <div className="card flex flex-col p-5">
@@ -366,11 +387,12 @@ export function VoiceInterview({ onExit }: Props) {
                 <button
                   type="button"
                   onClick={startListening}
-                  disabled={ending}
+                  disabled={ending || !speechSupported}
                   aria-pressed={listening}
+                  title={speechSupported ? "Speak answer" : "Voice recognition unavailable; type your answer"}
                   className={`focus-ring flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                     listening ? "border-red-200 bg-red-50 text-red-700" : "border-line bg-soft text-ink hover:bg-soft"
-                  }`}
+                  } disabled:opacity-50`}
                   aria-label={listening ? "Stop listening" : "Speak answer"}
                 >
                   {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}

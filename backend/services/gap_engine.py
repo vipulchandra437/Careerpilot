@@ -18,6 +18,7 @@ re-running analysis updates, never duplicates (PRD §6.1).
 """
 
 import json
+from datetime import datetime, timezone
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -473,6 +474,8 @@ async def _upsert_report(
     report = result.scalar_one_or_none()
     if report:
         report.gaps = gaps
+        # Refresh analysis timestamp so stale detection can clear after re-analysis.
+        report.created_at = datetime.now(timezone.utc)
     else:
         report = GapReport(snapshot_id=snapshot_id, target_role_id=target_role_id, gaps=gaps)
         db.add(report)
@@ -491,6 +494,7 @@ async def _upsert_report(
             )
         ).scalar_one()
         report.gaps = gaps
+        report.created_at = datetime.now(timezone.utc)
         await db.commit()
     await db.refresh(report)
     return report

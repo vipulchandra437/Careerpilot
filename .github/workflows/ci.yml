@@ -33,6 +33,138 @@ jobs:
           DATABASE_URL: sqlite+aiosqlite:///./career_platform_test.db
         run: pytest backend/tests/ -v --cov=backend --cov-report=term-missing --cov-fail-under=60
 
+  db-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: careerpilot_test
+        options: >-
+          --health-cmd="pg_isready -U postgres -d careerpilot_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r backend/requirements.txt
+          pip install alembic pytest
+
+      - name: Alembic upgrade head (fresh Postgres)
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_test
+          APP_ENV: test
+          JWT_SECRET_KEY: test-secret-key-for-ci-only-1234567890
+        run: alembic upgrade head
+
+      - name: Verify schema and revision
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_test
+          APP_ENV: test
+          JWT_SECRET_KEY: test-secret-key-for-ci-only-1234567890
+        run: |
+          python - <<'PY'
+          import asyncio, os
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
+          from sqlalchemy.ext.asyncio import create_async_engine
+          from sqlalchemy import text
+
+          async def main():
+              cfg = Config('alembic.ini')
+              heads = set(ScriptDirectory.from_config(cfg).get_heads())
+              engine = create_async_engine(os.environ['DATABASE_URL'])
+              async with engine.begin() as conn:
+                  ver = (await conn.execute(text('select version_num from alembic_version'))).scalar_one()
+                  assert ver in heads, (ver, heads)
+                  for table in ['users','profile_snapshots','gap_reports','roadmap_milestones','interview_sessions','problems','submissions']:
+                      exists = (await conn.execute(text("select to_regclass(:t)"), {'t': f'public.{table}'})).scalar_one()
+                      assert exists is not None, table
+                  cols = (await conn.execute(text("select column_name from information_schema.columns where table_name='profile_snapshots'"))).scalars().all()
+                  assert 'profile_data' in cols
+                  fk = (await conn.execute(text("""
+                    select count(*) from information_schema.table_constraints
+                    where constraint_type='FOREIGN KEY' and table_schema='public'
+                  """))).scalar_one()
+                  assert fk > 0
+              await engine.dispose()
+              print('schema ok; head=', ver)
+
+          asyncio.run(main())
+          PY
+
+      - name: Alembic upgrade head (idempotent)
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_test
+          APP_ENV: test
+          JWT_SECRET_KEY: test-secret-key-for-ci-only-1234567890
+        run: alembic upgrade head
+
+      - name: Legacy upgrade smoke (synthetic)
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_legacy
+          APP_ENV: test
+          JWT_SECRET_KEY: test-secret-key-for-ci-only-1234567890
+        run: |
+          python - <<'PY'
+          import asyncio, os
+          import asyncpg
+          async def main():
+              conn = await asyncpg.connect('postgresql://postgres:postgres@localhost:5432/postgres')
+              await conn.execute('DROP DATABASE IF EXISTS careerpilot_legacy')
+              await conn.execute('CREATE DATABASE careerpilot_legacy')
+              await conn.close()
+          asyncio.run(main())
+          PY
+          DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_legacy alembic upgrade 019_dsa_studio_problems
+          python - <<'PY'
+          import asyncio, os, json, uuid
+          from sqlalchemy.ext.asyncio import create_async_engine
+          from sqlalchemy import text
+          async def main():
+              engine = create_async_engine(os.environ['DATABASE_URL'])
+              uid = str(uuid.uuid4())
+              async with engine.begin() as conn:
+                  await conn.execute(text("insert into users(id,email,hashed_password) values (:id,:e,'x')"), {'id':uid,'e':f'legacy-{uid[:8]}@example.com'})
+                  await conn.execute(text("insert into profile_snapshots(id,user_id,raw_text,resume_data,github_data,linkedin_data) values (:id,:uid,'r','{}','{}','{}')"), {'id':str(uuid.uuid4()),'uid':uid})
+              await engine.dispose()
+              print(uid)
+          asyncio.run(main())
+          PY
+          DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/careerpilot_legacy alembic upgrade head
+          python - <<'PY'
+          import asyncio, os
+          from sqlalchemy.ext.asyncio import create_async_engine
+          from sqlalchemy import text
+          async def main():
+              engine = create_async_engine(os.environ['DATABASE_URL'])
+              async with engine.begin() as conn:
+                  n = (await conn.execute(text('select count(*) from users'))).scalar_one()
+                  assert n >= 1
+                  cols = (await conn.execute(text("select column_name from information_schema.columns where table_name='profile_snapshots'"))).scalars().all()
+                  assert 'profile_data' in cols
+              await engine.dispose()
+              print('legacy upgrade ok')
+          asyncio.run(main())
+          PY
+
+      # Prisma Postgres migration verification: kept manual/local when a disposable
+      # Postgres runtime is available (schema.prod.prisma provider differs from
+      # sqlite schema.prisma). CI still verifies Prisma migrations on SQLite in the
+      # frontend job.
+
   frontend:
     runs-on: ubuntu-latest
     steps:

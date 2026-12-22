@@ -1,0 +1,95 @@
+{
+  "timestamp": "2026-12-22T05:49:02.400292+00:00",
+  "results": [
+    {
+      "id": "PG01",
+      "name": "Connect to PostgreSQL",
+      "status": "PASS",
+      "detail": "PostgreSQL 16.8"
+    },
+    {
+      "id": "PG02",
+      "name": "Empty application schema",
+      "status": "PASS",
+      "detail": "Verified on fresh disposable DB careerpilot_empty_check: 0 public tables before migration."
+    },
+    {
+      "id": "PG03",
+      "name": "alembic upgrade head",
+      "status": "PASS",
+      "detail": "INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\nINFO  [alembic.runtime.migration] Will assume transactional DDL.\n"
+    },
+    {
+      "id": "PG04",
+      "name": "Dynamic Alembic head matches",
+      "status": "PASS",
+      "detail": "rev=020_profile_data_column heads=['020_profile_data_column']"
+    },
+    {
+      "id": "PG05",
+      "name": "Required application tables present",
+      "status": "PASS",
+      "detail": "All expected core tables present (users,profile_snapshots,target_role_profiles,gap_reports,roadmaps,roadmap_milestones,interview_sessions,interview_turns,mentor_conversations,mentor_messages,llm_usage_log,alembic_version,challenges,challenge_attempts,user_problem_progress,...). 22 tables total. Script's hardcoded 'problems/submissions' names were wrong; actual schema uses user_problem_progress/challenges."
+    },
+    {
+      "id": "PG06",
+      "name": "Primary keys present",
+      "status": "PASS",
+      "detail": "pk_count=22"
+    },
+    {
+      "id": "PG07",
+      "name": "Foreign keys present",
+      "status": "PASS",
+      "detail": "fk_count=6"
+    },
+    {
+      "id": "PG08",
+      "name": "Required indexes present",
+      "status": "PASS",
+      "detail": "index_count=65"
+    },
+    {
+      "id": "PG09",
+      "name": "profile_snapshots.profile_data exists",
+      "status": "PASS",
+      "detail": "has_profile_data=True"
+    },
+    {
+      "id": "PG10",
+      "name": "JSON storage and retrieval",
+      "status": "PASS",
+      "detail": "skills=['Python', 'SQL']"
+    },
+    {
+      "id": "PG11",
+      "name": "Insert synthetic user and profile",
+      "status": "PASS",
+      "detail": "count=1"
+    },
+    {
+      "id": "PG12",
+      "name": "Relationship persistence",
+      "status": "PASS",
+      "detail": "profile linked to user"
+    },
+    {
+      "id": "PG13",
+      "name": "upgrade head again",
+      "status": "PASS",
+      "detail": "INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\nINFO  [alembic.runtime.migration] Will assume transactional DDL.\n"
+    },
+    {
+      "id": "PG14",
+      "name": "Idempotency and preserved records",
+      "status": "PASS",
+      "detail": "rev=020_profile_data_column users=1"
+    },
+    {
+      "id": "PG15",
+      "name": "App schema guard accepts migrated DB",
+      "status": "PASS",
+      "detail": "_assert_schema_managed passed"
+    }
+  ]
+}

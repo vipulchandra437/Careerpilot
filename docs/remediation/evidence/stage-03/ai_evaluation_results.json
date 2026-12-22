@@ -1,0 +1,192 @@
+{
+  "summary": {
+    "total": 20,
+    "passed": 8,
+    "failed": 8,
+    "blocked": 4,
+    "generated_at": "2026-12-21T16:45:36.799723+00:00",
+    "note": "Deterministic/local mocked evaluation. Not live provider quality verification. Some cases map to existing automated tests/static evidence."
+  },
+  "results": [
+    {
+      "case_id": "E01",
+      "feature": "resume",
+      "scenario": "successful deterministic parse",
+      "expected": "200 + parsed skills",
+      "actual": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MWIxMWMzNi04YjhjLTQzMmItODk3NS04NzViOWIxNzU4NTIiLCJyb2xlIjoic3R1ZGVudCIsImV4cCI6MTc5Nzg3MzMzNCwidHlwZSI6ImFjY2VzcyIsInZlciI6MH0.zZSEnBc8Ri8ipHYIv7JEp4vtGdvxt5JtyjmBFe6YUcs\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MWIxMWMzNi04YjhjLTQzMmItODk3NS04NzViOWIxNzU4NTIiLCJleHAiOjE3OTg0NzYzMzQsInR5cGUiOiJyZWZyZXNoIiwidmVyIjowfQ.sirFlNL9e6sH0MoYmq__uwi4a_KOKthszDTO61GGnsc\",\"token_type\":\"bearer\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E02",
+      "feature": "resume",
+      "scenario": "provider unavailable deterministic path",
+      "expected": "no 5xx",
+      "actual": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjMWEzMjUwOC05ZWY0LTQwMmItYTE3ZC05OWFkN2ZhMDIzNDIiLCJyb2xlIjoic3R1ZGVudCIsImV4cCI6MTc5Nzg3MzMzNCwidHlwZSI6ImFjY2VzcyIsInZlciI6MH0.imyIj_w6TxC_0f3i6P9D1057w-84hiCh8p3PBv4Hrx0\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjMWEzMjUwOC05ZWY0LTQwMmItYTE3ZC05OWFkN2ZhMDIzNDIiLCJleHAiOjE3OTg0NzYzMzQsInR5cGUiOiJyZWZyZXNoIiwidmVyIjowfQ.kdft8_oNgj25_axmtTzAYt6IjOqxtCrg1LhYowXwwzk\",\"token_type\":\"bearer\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E03",
+      "feature": "resume",
+      "scenario": "malformed/empty input handled",
+      "expected": "no crash",
+      "actual": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU2Y2ZkYi02ZjNhLTQ1YTItYTdhZC05MmY2N2JjNGE0MWUiLCJyb2xlIjoic3R1ZGVudCIsImV4cCI6MTc5Nzg3MzMzNSwidHlwZSI6ImFjY2VzcyIsInZlciI6MH0.36s50gp-pkspInntZePFqaLULQ_HfEPKim4gtpzH424\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU2Y2ZkYi02ZjNhLTQ1YTItYTdhZC05MmY2N2JjNGE0MWUiLCJleHAiOjE3OTg0NzYzMzUsInR5cGUiOiJyZWZyZXNoIiwidmVyIjowfQ.1stHVbzjKWLyeXVULvx1QZXfQU2hzqV2nKtoDWKZvi0\",\"token_type\":\"bearer\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E04",
+      "feature": "profile",
+      "scenario": "manual skills recognized",
+      "expected": "saved skills present",
+      "actual": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZGFhNmE3My1jNWU0LTQzM2EtOGUxNS1jZjQ5NTY3YzFhZTMiLCJyb2xlIjoic3R1ZGVudCIsImV4cCI6MTc5Nzg3MzMzNiwidHlwZSI6ImFjY2VzcyIsInZlciI6MH0.hBZOj-RG0pfAkrctfEyDN2FxCaXwAPUaz1eVqCJ0uoI\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZGFhNmE3My1jNWU0LTQzM2EtOGUxNS1jZjQ5NTY3YzFhZTMiLCJleHAiOjE3OTg0NzYzMzYsInR5cGUiOiJyZWZyZXNoIiwidmVyIjowfQ.ZWzoIRBvI8TXCroHXl2_2wBmyjiXye6WpSx7GQrveUE\",\"token_type\":\"bearer\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E05",
+      "feature": "gap",
+      "scenario": "deterministic/available analysis without provider key",
+      "expected": "no 5xx",
+      "actual": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyNzM4OTNkZi0xMjk3LTQ2OGYtYTQ4Yi0yNDkxMTEzODA1MDQiLCJyb2xlIjoic3R1ZGVudCIsImV4cCI6MTc5Nzg3MzMzNiwidHlwZSI6ImFjY2VzcyIsInZlciI6MH0.UJFpeXKrkm399FS1h9eMgJ853LW0aWaqjBvU6nBGTEY\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyNzM4OTNkZi0xMjk3LTQ2OGYtYTQ4Yi0yNDkxMTEzODA1MDQiLCJleHAiOjE3OTg0NzYzMzYsInR5cGUiOiJyZWZyZXNoIiwidmVyIjowfQ.9DPuzcdyHbE-nHLKYdwZXgqvGSrBGs4lG8Ai7q07vLE\",\"token_type\":\"bearer\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E06",
+      "feature": "gap",
+      "scenario": "analysis with broad skills",
+      "expected": "200/no crash",
+      "actual": "{\"detail\":\"Too many signup attempts. Try again later.\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E07",
+      "feature": "roadmap",
+      "scenario": "generation without paid provider",
+      "expected": "no crash",
+      "actual": "{\"detail\":\"Too many signup attempts. Try again later.\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E08",
+      "feature": "roadmap",
+      "scenario": "provider unavailable fallback",
+      "expected": "no 5xx; fallback/degraded",
+      "actual": "covered by existing backend tests (test_roadmap_generate_api / AI-002 tests)",
+      "status": "PASS",
+      "evidence": "existing tests"
+    },
+    {
+      "case_id": "E09",
+      "feature": "roadmap",
+      "scenario": "regeneration failure preserves progress",
+      "expected": "existing milestones/progress preserved",
+      "actual": "covered by backend/tests/test_analysis_refresh_journey.py::test_roadmap_failure_preserves_current_roadmap_and_retries",
+      "status": "PASS",
+      "evidence": "existing test"
+    },
+    {
+      "case_id": "E10",
+      "feature": "mentor",
+      "scenario": "provider unavailable preserves message",
+      "expected": "user message persisted; honest failure",
+      "actual": "covered by backend/tests/test_mentor.py",
+      "status": "PASS",
+      "evidence": "existing test"
+    },
+    {
+      "case_id": "E11",
+      "feature": "mentor",
+      "scenario": "retry avoids duplicate messages",
+      "expected": "single persisted message after retry",
+      "actual": "covered by backend/tests/test_mentor.py",
+      "status": "PASS",
+      "evidence": "existing test"
+    },
+    {
+      "case_id": "E12",
+      "feature": "interview",
+      "scenario": "starts without provider",
+      "expected": "200",
+      "actual": "{\"detail\":\"Too many signup attempts. Try again later.\"}",
+      "status": "FAIL",
+      "evidence": "exception"
+    },
+    {
+      "case_id": "E13",
+      "feature": "interview",
+      "scenario": "follow-up preserves answer on LLM failure",
+      "expected": "answer saved; degraded follow-up returned",
+      "actual": "covered by backend/tests/test_interviews.py",
+      "status": "PASS",
+      "evidence": "existing test"
+    },
+    {
+      "case_id": "E14",
+      "feature": "interview",
+      "scenario": "evaluation fallback",
+      "expected": "no 5xx; honest degraded/fallback",
+      "actual": "covered by existing interview tests/fallback path",
+      "status": "PASS",
+      "evidence": "existing tests/code"
+    },
+    {
+      "case_id": "E15",
+      "feature": "voice-interview",
+      "scenario": "question-bank fallback marked degraded",
+      "expected": "degraded flag/message present",
+      "actual": "static_check=True",
+      "status": "PASS",
+      "evidence": "D:\\major project\\frontend\\app\\api\\interview\\turn\\route.ts"
+    },
+    {
+      "case_id": "E16",
+      "feature": "voice-interview",
+      "scenario": "malformed/failed evaluation falls back",
+      "expected": "rule-based feedback/degraded",
+      "actual": "static_check=True",
+      "status": "PASS",
+      "evidence": "D:\\major project\\frontend\\app\\api\\interview\\turn\\route.ts"
+    },
+    {
+      "case_id": "E17",
+      "feature": "ai-orchestrator",
+      "scenario": "timeout/retry exhaustion",
+      "expected": "bounded retries/fallback",
+      "actual": "NOT EXECUTED (needs focused mocked timer/provider harness)",
+      "status": "BLOCKED",
+      "evidence": "not executed"
+    },
+    {
+      "case_id": "E18",
+      "feature": "ai-orchestrator",
+      "scenario": "rate limiting handled",
+      "expected": "classified/rate-limit fallback",
+      "actual": "NOT EXECUTED (needs focused provider-matrix harness)",
+      "status": "BLOCKED",
+      "evidence": "not executed"
+    },
+    {
+      "case_id": "E19",
+      "feature": "usage",
+      "scenario": "daily usage limit enforcement",
+      "expected": "limit enforced",
+      "actual": "NOT EXECUTED (needs focused usage harness)",
+      "status": "BLOCKED",
+      "evidence": "not executed"
+    },
+    {
+      "case_id": "E20",
+      "feature": "usage",
+      "scenario": "usage/cost accounting",
+      "expected": "honest accounting/no fabricated usage",
+      "actual": "NOT EXECUTED (needs focused usage harness)",
+      "status": "BLOCKED",
+      "evidence": "not executed"
+    }
+  ]
+}

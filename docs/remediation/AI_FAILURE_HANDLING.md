@@ -1,0 +1,30 @@
+# AI Failure Handling (Stage 3)
+
+## Error classes (current practical)
+- Provider/config/auth/quota: missing key, 401/403, 402/credits/quota.
+- Transient: timeout/network/5xx/provider outage.
+- Invalid output: malformed/empty JSON/invalid schema.
+- Limit: per-user daily LLM limit (HTTP 429 from orchestrator).
+- Unexpected app defect: do not mask; let surface/log.
+
+## Policy
+- **Interview start/follow-up:** preserve answer/session; use deterministic fallback question; no 502 for normal provider failure.
+- **Interview feedback:** deterministic fallback (no 500 on LLM failure).
+- **Resume parsing:** deterministic parser fallback.
+- **Gap:** deterministic matching is source of truth; LLM optional.
+- **Roadmap:** mark failed status/error; frontend shows retry; do not present failed empty roadmap as zero-gap success.
+- **Mentor:** currently returns error; needs future degraded UX.
+
+## Retries/timeouts
+- Existing orchestrator call is single request via OpenAI client (`asyncio.to_thread`); no app-level retry loop added.
+- Daily limit checked before call.
+- Future work: explicit timeout classification and bounded retries for transient errors only.
+
+## Usage accounting
+- LLMUsageLog written on successful LLM responses by feature services.
+- Deterministic fallbacks do not call orchestrator and do not log LLM usage.
+- Missing-key deterministic paths skip call.
+
+## Frontend states
+- Interview answer: continue with fallback question; response includes `degraded` and message.
+- Roadmap: failed status shows error + regenerate.

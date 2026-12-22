@@ -1,0 +1,60 @@
+﻿# Current Progress (Remediation)
+
+- Project: CareerPilot
+- Current branch: `main`
+- Baseline commit: `1b1646c`
+- Current remediation stage: **Stage 3 Batch 3B (E05-E09 gap/roadmap AI evaluation) complete; Batch 3C not started**
+
+## Stage 4.2 M6 Batch A (PAUSED)
+- Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
+- Reusable local e2e scripts: `scripts/e2e/start-local.ps1`, `scripts/e2e/stop-local.ps1`, `scripts/e2e/README.md`.
+
+## Stage 2 Batch 1 (this session)
+- Project identity verified (D:\major project, vipulchandra437/Careerpilot, main).
+- Test-count discrepancy root cause: `pytest --collect-only -q` now collects **313 tests** (includes new startup+migration tests). Prior "300 passed" was before those tests existed in the full-suite run; startup tests were also run separately. No tests deleted/renamed/disabled.
+- Startup guard hardened (`backend/main.py`): prod/staging verifies Alembic revision against dynamic script heads; detects missing/empty/outdated/unknown revision and missing critical tables/columns (incl. `profile_snapshots.profile_data`); actionable diagnostics; no schema mutation. Dev auto-create preserved; `DB_AUTO_CREATE` override supported. Tests: 12 passed (`backend/tests/test_startup_schema_ownership.py`).
+- Genuine pre-020 fixture: upgraded to 019, removed `profile_data` to assert genuine absence, inserted synthetic user/profile/resume_data, upgraded to head -> head revision, `profile_data` added, data preserved, NULL safe; reran upgrade head (idempotent). Test: 1 passed (`backend/tests/test_migration_020_profile_data.py`).
+- Read-only checker fixed (`scripts/verify_prod_db_readonly.py`): actual schema names, missing/empty/outdated/unknown revision detection, missing table/column detection, exit codes 0/1/2, no mutation. Verified on disposable local DBs only.
+- Tracker reconciled: original 28 IDs preserved, no dupes/missing/extra, statuses normalized (OPEN/PARTIALLY_RESOLVED/VERIFIED_RESOLVED/UNVERIFIED), counts sum 28. Validator: `scripts/validate_remediation_tracker.py` PASS (OPEN=10, UNVERIFIED=7, VERIFIED_RESOLVED=4, PARTIALLY_RESOLVED=7).
+
+## Validation (fresh this session)
+- Ruff: PASS
+- Pytest collect-only: 313 tests
+- Pytest: 313 passed, 1 warning
+- Coverage: 83.01% (required 60%) 
+- Tracker validator: PASS
+- Read-only checker disposable cases: PASS
+
+## Open / blocked
+- DB-002 (fresh Postgres migration not verified): blocked locally (docker/psql/pg_ctl absent).
+- DB-004 (prod DB alembic stamp/state unverified): no prod access.
+- Stage 3/4 remain paused. No Stage 5.
+
+
+## Stage 2 Batch 2 (this session)
+- Portable PostgreSQL 16.8 (EDB Windows binaries, temp runtime, 127.0.0.1:55432) used for disposable verification; server stopped after run, temp files preserved.
+- Fresh PG migration (PG01-PG15): PASS (15/15) on disposable DB. Evidence: docs/remediation/evidence/stage-02/postgresql/pg_fresh_results.json
+- Legacy PG migration (LEG01-LEG15): PASS on genuine pre-020 fixture (profile_data removed at 019 in disposable DB, data inserted, upgraded to head, data preserved, idempotent). Evidence: docs/remediation/evidence/stage-02/postgresql/pg_legacy_results.json
+- Prisma Postgres (PR01-PR15): PASS on disposable DB (validate, migrate deploy, CRUD/relations/rollback, repeat deploy, status up-to-date).
+- Lifespan integration tests added (2) + startup schema tests (12) + migration 020 test (1).
+- DB-002 moved to VERIFIED_RESOLVED (local Postgres fresh migration verified). DB-001 remains PARTIALLY_RESOLVED (remote CI/prod pending).
+- Full validation: ruff PASS; collect-only 315; pytest 315 passed, 2 warnings, 83.00% coverage; frontend lint/typecheck/test/build PASS; tracker validator PASS.
+
+
+## Stage 3 Batch 3A (this session)
+- Contract discovery recorded: docs/remediation/evidence/stage-03/batch-3a-contracts.md
+- Permanent eval tests: backend/tests/test_ai_evaluation_resume_profile.py (8 tests, 4 scenarios E01-E04 incl. 5 malformed cases).
+- E01-E04 PASS in two independent runs (8 passed each).
+- Provider boundary mocked (orchestrator.call_llm); no live AI calls, no .env changes.
+- Fixed my Batch 2 lint issues in backend/tests/test_startup_lifespan_integration.py (ruff clean).
+- Validation: profile_data_integrity 9 passed; profile_merge 6 passed; ruff PASS; collect-only 323; pytest -q 323 passed; coverage 323 passed, 83.35%.
+- AI-002 remains PARTIALLY_RESOLVED. E05-E20 pending.
+
+
+## Stage 3 Batch 3B (this session)
+- Contracts: docs/remediation/evidence/stage-03/batch-3b-contracts.md
+- Permanent eval tests: backend/tests/test_ai_evaluation_gap_roadmap.py (9 tests, E05-E09 + E08b failure-marker case).
+- E05-E09 PASS in two independent runs (9 passed each); combined 3A+3B 17 passed.
+- Provider boundary mocked (gap_engine/roadmap orchestrator.call_llm); no live AI calls.
+- Validation: related regressions 17 passed; ruff PASS; collect-only 332; pytest -q 332 passed, 2 warnings; coverage 84.14%; tracker validator PASS.
+- AI-002 remains PARTIALLY_RESOLVED. E10-E20 pending.

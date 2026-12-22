@@ -68,9 +68,10 @@ class RedactSensitiveQueryParams(logging.Filter):
 async def _apply_lightweight_migrations(conn):
     """Idempotent, non-destructive column migrations for pre-existing DBs.
 
-    The project relies on `Base.metadata.create_all`, which creates missing
-    TABLES but never ALTERs an existing table. This keeps an older dev or
-    deployed database usable after a model column changes.
+    DEVELOPMENT ONLY convenience path. Production schema changes must ship as
+    Alembic migrations (`alembic upgrade head`) so schema ownership is explicit.
+    `Base.metadata.create_all` creates missing TABLES but never ALTERs an existing
+    table; this helper covers a small set of legacy dev DB drift cases.
 
     Current migrations:
       - users.is_active (added for PRD §6.7 enable/disable)
@@ -122,11 +123,127 @@ async def _apply_lightweight_migrations(conn):
     await _ensure_generic_column("users", "is_active", "BOOLEAN NOT NULL DEFAULT 1")
     for col in ["full_name", "headline", "bio", "location", "phone", "website", "linkedin_url", "github_url", "avatar_key"]:
         await _ensure_generic_column("profile_snapshots", col, "TEXT")
+    await _ensure_generic_column("profile_snapshots", "profile_data", "JSON")
     await _ensure_generic_column("mentor_messages", "conversation_id", "TEXT")
     await _ensure_generic_column("challenges", "language", "TEXT NOT NULL DEFAULT 'python'")
 
 
 _db_ready = False
+
+
+def _db_auto_create_enabled(settings) -> bool:
+    if settings.db_auto_create is not None:
+        return bool(settings.db_auto_create)
+    return settings.environment.lower() == "development"
+
+
+def _expected_alembic_heads() -> set[str]:
+    """Resolve expected migration head(s) from Alembic scripts (source of truth)."""
+    from pathlib import Path
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    ini = Path(__file__).resolve().parent.parent / "alembic.ini"
+    cfg = Config(str(ini))
+    cfg.set_main_option("script_location", str(Path(__file__).resolve().parent.parent / "alembic"))
+    script = ScriptDirectory.from_config(cfg)
+    heads = set(script.get_heads())
+    if not heads:
+        raise RuntimeError("Alembic migration heads could not be resolved.")
+    return heads
+
+
+async def _assert_schema_managed(conn):
+    """Production/staging guard: require Alembic-managed schema, no silent DDL/mutation."""
+    from sqlalchemy import inspect, text
+
+    def _inspect(sync_conn):
+        insp = inspect(sync_conn)
+        tables = set(insp.get_table_names())
+        cols = {}
+        for t in ("profile_snapshots", "users", "roadmaps"):
+            if t in tables:
+                cols[t] = {c["name"] for c in insp.get_columns(t)}
+        return tables, cols
+
+    tables, cols = await conn.run_sync(_inspect)
+    if "alembic_version" not in tables:
+        raise RuntimeError(
+            "Database schema is not initialized (missing alembic_version). "
+            "Run `alembic upgrade head` before starting the API."
+        )
+    rows = (await conn.execute(text("SELECT version_num FROM alembic_version"))).fetchall()
+    versions = [r[0] for r in rows if r and r[0]]
+    if not versions:
+        raise RuntimeError("alembic_version is empty. Run `alembic upgrade head` before starting the API.")
+    if len(versions) != 1:
+        raise RuntimeError(
+            f"alembic_version has multiple revisions {versions}; database is in an incompatible migration state. "
+            "Resolve Alembic heads, then run `alembic upgrade head`."
+        )
+    current = versions[0]
+
+    expected_heads = _expected_alembic_heads()
+    if current not in {rev for head in expected_heads for rev in _revision_chain(head)} and current not in expected_heads:
+        # unknown revision (not in known chain)
+        known = _all_revision_ids()
+        if current not in known:
+            raise RuntimeError(
+                f"Database Alembic revision '{current}' is unknown to this application build. "
+                f"Expected head(s): {sorted(expected_heads)}. Deploy matching code/migrations or run a supported upgrade."
+            )
+    if current not in expected_heads:
+        raise RuntimeError(
+            f"Database Alembic revision '{current}' is outdated. Expected head(s): {sorted(expected_heads)}. "
+            "Run `alembic upgrade head` before starting the API."
+        )
+
+    required_tables = {"users", "profile_snapshots", "gap_reports", "roadmaps", "interview_sessions"}
+    missing_tables = sorted(required_tables - tables)
+    if missing_tables:
+        raise RuntimeError(
+            f"Database schema is missing required tables: {missing_tables}. "
+            "Run `alembic upgrade head` before starting the API."
+        )
+    required_columns = {
+        "profile_snapshots": {"profile_data"},
+        "users": {"id", "email"},
+        "roadmaps": {"id", "user_id"},
+    }
+    missing_cols = []
+    for table, req in required_columns.items():
+        present = cols.get(table, set())
+        for col in req:
+            if col not in present:
+                missing_cols.append(f"{table}.{col}")
+    if missing_cols:
+        raise RuntimeError(
+            f"Database schema is missing required columns: {missing_cols}. "
+            "Run `alembic upgrade head` before starting the API."
+        )
+    logger.info("Database schema verified (alembic revision %s, head match)", current)
+
+
+def _all_revision_ids() -> set[str]:
+    from pathlib import Path
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    ini = Path(__file__).resolve().parent.parent / "alembic.ini"
+    cfg = Config(str(ini))
+    cfg.set_main_option("script_location", str(Path(__file__).resolve().parent.parent / "alembic"))
+    script = ScriptDirectory.from_config(cfg)
+    return {rev.revision for rev in script.walk_revisions()}
+
+
+def _revision_chain(head: str) -> set[str]:
+    from pathlib import Path
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    ini = Path(__file__).resolve().parent.parent / "alembic.ini"
+    cfg = Config(str(ini))
+    cfg.set_main_option("script_location", str(Path(__file__).resolve().parent.parent / "alembic"))
+    script = ScriptDirectory.from_config(cfg)
+    return {rev.revision for rev in script.iterate_revisions(head, "base")}
 
 
 @asynccontextmanager
@@ -142,12 +259,15 @@ async def lifespan(app: FastAPI):
     global _db_ready
     if not _db_ready:
         try:
+            settings = get_settings()
             async with engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-                await _apply_lightweight_migrations(conn)
-            logger.info("Database tables created/verified")
-            # The deployed DB may predate the language column and the built-in bank.
-            # Keep startup self-healing so any database the app points at works.
+                if _db_auto_create_enabled(settings):
+                    await conn.run_sync(Base.metadata.create_all)
+                    await _apply_lightweight_migrations(conn)
+                    logger.info("Database tables created/verified (development auto-create)")
+                else:
+                    await _assert_schema_managed(conn)
+            # Seed operations are data initialization, not schema ownership.
             try:
                 from backend.seed_dsa import ensure_dsa_challenges
                 added = await ensure_dsa_challenges()
@@ -170,8 +290,8 @@ async def lifespan(app: FastAPI):
             # user who "registered" can never log back in). Fail loudly instead.
             logger.error(f"CRITICAL: Database unavailable, refusing to start: {e}")
             raise RuntimeError(
-                f"Database connection failed at startup: {e}. "
-                "Check DATABASE_URL and that the database is reachable."
+                f"Database startup check failed: {e}. "
+                "Check DATABASE_URL, database reachability, and Alembic migration state."
             ) from e
     yield
     # No engine.dispose() here: Mangum also runs shutdown after every request,

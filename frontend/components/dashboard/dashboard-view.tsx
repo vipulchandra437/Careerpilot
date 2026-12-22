@@ -11,6 +11,7 @@ import { StatusDonut } from "./status-donut";
 import { WeeklyPractice } from "./weekly-practice";
 import { FeatureGrid } from "./feature-grid";
 import { NextStepPanel } from "./next-step-panel";
+import { AnalysisFreshnessNotice } from "@/components/analysis-freshness-notice";
 
 export function DashboardView() {
   const router = useRouter();
@@ -76,19 +77,30 @@ export function DashboardView() {
           title="Welcome back 👋"
           subtitle="Here is where you stand and the one thing to do next."
         />
+        {data.gapFreshness?.stale ? (
+          <AnalysisFreshnessNotice
+            title="Your profile was updated"
+            message={data.gapFreshness.reason || "Refresh your skill analysis to keep your recommendations current."}
+            actionLabel="Review gap analysis"
+            onAction={() => router.push(data.gapFreshness?.targetRoleId ? `/gap-report?role=${data.gapFreshness.targetRoleId}` : "/gap-report")}
+          />
+        ) : null}
 
         <div className="grid gap-4 md:grid-cols-3">
           <ReadinessCard
             score={data.readiness}
             resumeScore={data.resumeScore}
             interviewScore={data.interviewScore}
+            coverage={data.readinessCoverage}
+            assessment={data.readinessAssessment}
+            sources={data.readinessSources}
           />
           <StatusDonut features={data.features} />
           <WeeklyPractice days={data.weeklyPractice} />
         </div>
 
         <h2 className="mb-4 mt-8 text-lg font-semibold text-ink">Your features</h2>
-        <FeatureGrid features={data.features} />
+        <FeatureGrid features={data.features} careerTarget={data.careerTarget} />
 
         <div className="mt-8">
           <NextStepPanel features={data.features} />

@@ -3,7 +3,12 @@
 import { jwtVerify } from "jose";
 import { z } from "zod";
 import { prisma } from "@/lib/interview/db";
-import { computeDashboardReadiness } from "@/lib/readiness";
+import {
+  finishedInterviewSessions,
+  interviewAssessment,
+  readinessFromSources,
+  resumeAssessment,
+} from "@/lib/readiness-sources";
 import {
   FEATURE_KEYS,
   FEATURES,
@@ -12,6 +17,33 @@ import {
   type FeatureStatus,
   type FeatureView,
 } from "@/lib/dashboard";
+import { ROLES } from "@/lib/targets";
+import { fetchProgressSummary, applyProgressSummaryToFeatures } from "@/lib/dashboard-progress";
+
+const backendUrl = (process.env.BACKEND_API_URL || "http://localhost:8000").replace(/\/$/, "");
+
+type RoleResolve =
+  | { status: "resolved"; id: string }
+  | { status: "unsupported" }
+  | { status: "unknown" }
+  | { status: "unavailable" };
+
+async function resolveBackendRoleId(frontendRoleId: string, token: string): Promise<RoleResolve> {
+  try {
+    const res = await fetch(`${backendUrl}/api/gap/roles/resolve?slug=${encodeURIComponent(frontendRoleId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (res.status === 404) return { status: "unknown" };
+    if (!res.ok) return { status: "unavailable" };
+    const body = await res.json() as any;
+    if (body?.resolved === true && typeof body.id === "string") return { status: "resolved", id: body.id };
+    if (body?.resolved === false && body?.reason === "no_backend_role") return { status: "unsupported" };
+    return { status: "unknown" };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
 
 // The FastAPI JWT lives in localStorage, so the client passes it to this
 // server action and the signature is checked again before any query runs.
@@ -46,8 +78,6 @@ const progressSchema = z.object({
 });
 
 const bounded = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
-const mean = (values: number[]) =>
-  values.length ? bounded(values.reduce((total, value) => total + value, 0) / values.length) : 0;
 const statusOf = (value: string): FeatureStatus =>
   value === "complete" || value === "in_progress" ? value : "planned";
 
@@ -62,44 +92,73 @@ export async function getDashboardData(token: string, timezone: string): Promise
   const timeZone = parsed.success ? parsed.data.timezone : "UTC";
 
   try {
-    // Interview/target data lives in the local Prisma DB; if it's unavailable
-    // (e.g. not migrated in a fresh sandbox) keep the dashboard usable.
-    let rows: Awaited<ReturnType<typeof prisma.featureProgress.findMany>> = [];
-    let sessions: { startedAt: Date; endedAt: Date | null; overallScore: number | null }[] = [];
-    let target: { id: string } | null = null;
+    // Each source is read separately so one failure does not erase the others.
+    // null means "could not be read" (unavailable), [] means "nothing stored" (missing).
+    let rows: Awaited<ReturnType<typeof prisma.featureProgress.findMany>> | null = null;
+    let sessions:
+      | { id: string; startedAt: Date; endedAt: Date | null; overallScore: number | null }[]
+      | null = null;
+    let target: { roleId: string } | null = null;
+    let progressSummary: Awaited<ReturnType<typeof fetchProgressSummary>> = { status: "unavailable" };
     try {
-      [rows, sessions, target] = await Promise.all([
-        prisma.featureProgress.findMany({ where: { userId } }),
-        prisma.interviewSession.findMany({
-          where: { userId },
-          select: { startedAt: true, endedAt: true, overallScore: true },
-        }),
-        prisma.targetPreference.findUnique({ where: { userId }, select: { id: true } }),
-      ]);
+      rows = await prisma.featureProgress.findMany({ where: { userId } });
     } catch {
-      // fall back to empty data below
+      rows = null;
     }
+    try {
+      sessions = await prisma.interviewSession.findMany({
+        where: { userId },
+        select: { id: true, startedAt: true, endedAt: true, overallScore: true },
+      });
+    } catch {
+      sessions = null;
+    }
+    try {
+      target = await prisma.targetPreference.findUnique({
+        where: { userId },
+        select: { roleId: true },
+      });
+    } catch {
+      target = null;
+    }
+    // Best-effort: authoritative FastAPI progress (role-specific when resolvable).
+    let roleResolve: RoleResolve | null = null;
+    try {
+      roleResolve = target?.roleId ? await resolveBackendRoleId(target.roleId, token) : null;
+      const backendRoleId = roleResolve?.status === "resolved" ? roleResolve.id : null;
+      // For unsupported/unknown target, do not fetch unrelated role progress as current target.
+      if (roleResolve?.status === "unsupported" || roleResolve?.status === "unknown") {
+        progressSummary = await fetchProgressSummary(token, null);
+      } else {
+        progressSummary = await fetchProgressSummary(token, backendRoleId);
+      }
+    } catch {
+      progressSummary = { status: "unavailable" };
+    }
+    const ps = progressSummary.status === "ok" ? progressSummary.summary : null;
+    const targetUnsupported = roleResolve?.status === "unsupported" || roleResolve?.status === "unknown";
 
-    const progress = new Map(rows.map((row) => [row.featureKey, row]));
-    const resumeScore = mean(
-      FEATURES.filter((feature) => feature.group === "resume").map(
-        (feature) => progress.get(feature.key)?.score ?? 0
-      )
+    const progress = new Map((rows ?? []).map((row) => [row.featureKey, row]));
+    const sessionsList = sessions ?? [];
+    const finished = finishedInterviewSessions(sessionsList);
+    const readinessSummary = readinessFromSources(
+      interviewAssessment(sessions),
+      resumeAssessment(rows)
     );
-    const finished = sessions.filter(
-      (session) =>
-        session.endedAt !== null &&
-        typeof session.overallScore === "number" &&
-        Number.isFinite(session.overallScore)
-    );
-    const interviewScore = mean(finished.map((session) => (session.overallScore ?? 0) * 10));
+    const readiness = readinessSummary.readiness;
+    // Display units are explicit: interview is shown 0-100, resume is 0-100.
+    const interviewScore =
+      readinessSummary.sources.interview.state === "available"
+        ? Math.round((readinessSummary.sources.interview.score ?? 0) * 10)
+        : null;
+    const resumeScore = readinessSummary.sources.resume.score;
 
-    const features: FeatureView[] = FEATURES.map((feature) => {
+    const baseFeatures: FeatureView[] = FEATURES.map((feature) => {
       if (feature.key === "mock-interviewer") {
         return {
           ...feature,
-          score: interviewScore,
-          status: finished.length ? "complete" : sessions.length ? "in_progress" : "planned",
+          score: interviewScore ?? 0,
+          status: finished.length ? "complete" : sessionsList.length ? "in_progress" : "planned",
         };
       }
       if (feature.key === "target-company" && target) {
@@ -112,6 +171,7 @@ export async function getDashboardData(token: string, timezone: string): Promise
         status: row ? statusOf(row.status) : "planned",
       };
     });
+    const features: FeatureView[] = applyProgressSummaryToFeatures(baseFeatures, ps, { targetUnsupported, existingProgress: progress });
 
     const days = lastSevenDays(timeZone);
     const keyFormatter = new Intl.DateTimeFormat("en-CA", {
@@ -121,7 +181,7 @@ export async function getDashboardData(token: string, timezone: string): Promise
       day: "2-digit",
     });
     const counts = new Map(days.map((day) => [day, 0]));
-    for (const session of sessions) {
+    for (const session of sessionsList) {
       const key = keyFormatter.format(session.startedAt);
       if (counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -135,11 +195,28 @@ export async function getDashboardData(token: string, timezone: string): Promise
     return {
       ok: true,
       data: {
-        readiness: computeDashboardReadiness({ resumeScore, interviewScore }),
+        readiness: readinessSummary.readiness.score,
         resumeScore,
         interviewScore,
+        readinessCoverage: readinessSummary.readiness.coverage,
+        readinessAssessment: readinessSummary.readiness.assessment,
+        readinessSources: {
+          interview: readinessSummary.sources.interview,
+          resume: readinessSummary.sources.resume,
+        },
         features,
         weeklyPractice,
+        careerTarget: target?.roleId
+          ? {
+              roleId: target.roleId,
+              title: (() => {
+                const base = ROLES.find((r) => r.id === target.roleId)?.title ?? target.roleId;
+                if (targetUnsupported) return `${base} (not supported for backend analysis)`;
+                return base;
+              })(),
+            }
+          : null,
+        gapFreshness: ps?.gap ? { stale: ps.gap.stale === true, reason: ps.gap.stale_reason ?? null, targetRoleId: ps.gap.target_role_id ?? null } : null,
       },
     };
   } catch {

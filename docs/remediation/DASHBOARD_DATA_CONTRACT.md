@@ -1,0 +1,19 @@
+﻿# Dashboard Data Contract (Stage 4.2 M3)
+
+| Dashboard metric | Display component | Authoritative source | API/field | Transformation | Missing-data behavior | Refresh behavior | Regression test | Verification status |
+|---|---|---|---|---|---|---|---|---|
+| Saved career target label | `FeatureGrid` (target-company card) | Prisma `TargetPreference` + static role catalog | `roleId` | map to title; append unsupported note when resolver says unsupported/unknown | shows "Choose a career target..." | reload dashboard / sign-in | `target-resolution.test.ts` (resolver), manual code path | code+tests (no browser E2E) |
+| Profile completion | Profile/Resume cards hints/score | FastAPI progress summary (profile snapshot) | `profile_completion` | clamp 0-100; profile-analysis score=completion | 0% / planned | dashboard reload fetches summary | `dashboard-progress.test.ts` case 2 | automated |
+| Roadmap progress (target-specific) | Roadmap feature card | FastAPI progress summary (roadmap/milestones) for resolved backend role | `roadmap.total_milestones`, `completed_milestones`, `status`, `progress_percent` | pct = done/total*100; status by done/total; failed/generating handled | no roadmap => planned; unsupported target => explicit unsupported hint (no other-role data) | dashboard reload; open roadmap after generation | `dashboard-progress.test.ts` 1,8,9,10,11,12,23,27, unsupported case | automated |
+| Coding attempts / unique solved | Coding tests card | FastAPI progress summary (challenge attempts/progress) | `coding.attempt_count`, `coding.unique_solved_challenges` (fallback solved_count) | accurate counts only; no misleading unique/attempt percentage (no reliable accuracy denominator) | 0 attempts => planned/0 | dashboard reload | `dashboard-progress.test.ts` 13,14,15,23 | automated |
+| Interview (voice) readiness/score | ReadinessCard + Mock interviewer card | Prisma `InterviewSession` (Next.js voice interviews) | `overallScore`, `endedAt`, `startedAt` | mean finished overallScore*10; readiness uses computeDashboardReadiness(60/40) unchanged | no sessions => planned/0 | dashboard reload | existing readiness tests; dashboard logic unchanged | code+existing tests |
+| Interview (voice) readiness/score | ReadinessCard + Mock interviewer card | Prisma `InterviewSession` (Next.js voice interviews) | `overallScore`, `endedAt`, `startedAt` | mean finished overallScore (0-10) -> shared readiness source; card shows 0-100 | no sessions => not assessed (never a fake 0) | dashboard reload | `readiness-sources.test.ts` | automated |
+| Resume/interview readiness score | ReadinessCard | `frontend/lib/readiness-sources.ts`: resume = Prisma FeatureProgress `resume-analysis` (0-100); interview = mean of completed interview sessions (0-10) | `readiness` result + `sources` states | one calculator `computeReadiness` (60/40 when both); partial assessment uses the available source only | missing => not assessed; unavailable => "temporarily unavailable", never a fabricated zero | reload | `readiness.test.ts`, `readiness-sources.test.ts` | automated |
+| Backend progress summary availability | all FastAPI-sourced enrichments | FastAPI `/api/profile/progress-summary` | whole response | normalize/validate; best-effort | falls back to stored FeatureProgress/empty states | next reload/retry | `dashboard-progress.test.ts` fetch failure/auth/invalid | automated |
+
+Notes: readiness weights unchanged. Backend text interviews are not merged into voice interview readiness score (separate systems). Stale gap metadata is preserved by backend; dashboard does not auto re-analyze.
+
+
+## Stage 4.2 M4 update
+- Readiness uses single authoritative calculator with coverage/assessment. Missing != genuine zero.
+- Coding tests card shows counts only; no misleading accuracy/completion percentage.

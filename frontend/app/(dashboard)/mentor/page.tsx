@@ -82,6 +82,7 @@ export default function MentorPage() {
     const optimistic: Msg = { id: `tmp-${Date.now()}`, role: "user", content, created_at: new Date().toISOString(), conversation_id: targetId };
     setMessages((m) => [...m, optimistic]);
     let sent = false;
+    let savedOnServer = false;
     try {
       const res = await fetch("/api/mentor/messages", {
         method: "POST",
@@ -90,7 +91,14 @@ export default function MentorPage() {
       });
       if (res.status === 401) { redirectExpired((path) => router.push(path)); return; }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.detail || "Mentor is unavailable."); return; }
+      if (!res.ok) {
+        const detail = data.detail || "Mentor is unavailable.";
+        savedOnServer = typeof detail === "string" && detail.toLowerCase().includes("saved");
+        setError(detail);
+        if (savedOnServer && targetId) await loadMessages(targetId);
+        else if (savedOnServer) await loadConversations();
+        return;
+      }
       const conv: Conv = data.conversation;
       const stillSameChat = activeIdRef.current === targetId;
       setActive(conv.id);
@@ -98,9 +106,10 @@ export default function MentorPage() {
       if (stillSameChat) setMessages((m) => [...m.filter((x) => x.id !== optimistic.id), data.user_message, data.message]);
       sent = true;
     } catch {
-      setError("Mentor is unavailable.");
+      setError("Mentor is unavailable. Your message was not sent; please try again.");
+      setInput((cur) => cur || content);
     } finally {
-      if (!sent) setMessages((m) => m.filter((x) => x.id !== optimistic.id));
+      if (!sent && !savedOnServer) setMessages((m) => m.filter((x) => x.id !== optimistic.id));
       setSending(false);
     }
   }

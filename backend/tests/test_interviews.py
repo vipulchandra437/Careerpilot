@@ -131,6 +131,18 @@ async def test_start_session_writes_opener_and_usage(db):
 
 
 @pytest.mark.asyncio
+async def test_start_session_falls_back_when_llm_unavailable(db):
+    with patch("backend.services.interviews.orchestrator") as orch:
+        orch.call_llm = AsyncMock(side_effect=RuntimeError("provider down"))
+        session = await start_session(db, "user-1", "technical", target_role_name="Backend Developer")
+    turns = await get_turns(db, session)
+    assert session.status == "in_progress"
+    assert len(turns) == 1
+    assert turns[0].role == "interviewer"
+    assert "Backend Developer" in turns[0].content or len(turns[0].content) > 10
+
+
+@pytest.mark.asyncio
 async def test_start_session_validates_type(db):
     with pytest.raises(ValueError):
         await start_session(db, "user-1", "brainstorm")
@@ -145,8 +157,10 @@ async def test_submit_answer_appends_then_follow_up(db):
 
     with patch("backend.services.interviews.orchestrator") as orch:
         orch.call_llm = AsyncMock(return_value=_resp("You said Django — why Django over FastAPI?"))
-        session, _ = await submit_answer(db, session.id, "user-1", "I mostly used Django at my last job.")
+        session, follow_up, degraded = await submit_answer(db, session.id, "user-1", "I mostly used Django at my last job.")
         follow_up_prompt = orch.call_llm.await_args.kwargs["prompt"]
+    assert degraded is False
+    assert "Django" in follow_up
 
     turns = await get_turns(db, session)
     assert [t.role for t in turns] == ["interviewer", "student", "interviewer"]
@@ -195,19 +209,22 @@ async def test_end_session_sets_status_and_ended_at(db):
 
 
 @pytest.mark.asyncio
-async def test_failed_follow_up_preserves_student_turn(db):
+async def test_failed_follow_up_preserves_student_turn_and_uses_fallback(db):
     with _mock_orchestrator("Opener Q?"):
         session = await start_session(db, "user-1", "technical")
     with patch("backend.services.interviews.orchestrator") as orch:
         orch.call_llm = AsyncMock(side_effect=RuntimeError("openrouter down"))
-        completed, follow_up = await submit_answer(db, session.id, "user-1", "my answer survives")
+        completed, follow_up, degraded = await submit_answer(db, session.id, "user-1", "my answer survives")
     assert completed.id == session.id
-    assert follow_up is None
+    assert degraded is True
+    assert isinstance(follow_up, str) and follow_up
     turns = await get_turns(db, session)
-    # opener + student answer persisted even though the follow-up call failed.
-    assert len(turns) == 2
-    assert turns[-1].role == "student"
-    assert turns[-1].content == "my answer survives"
+    # opener + student answer + deterministic fallback follow-up.
+    assert len(turns) == 3
+    assert turns[1].role == "student"
+    assert turns[1].content == "my answer survives"
+    assert turns[2].role == "interviewer"
+    assert turns[2].content == follow_up
 
 
 # ---------------------------------------------------------------------------

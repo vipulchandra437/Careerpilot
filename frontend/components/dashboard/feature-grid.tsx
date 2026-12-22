@@ -15,7 +15,7 @@ const pillTone: Record<FeatureStatus, "green" | "amber" | "slate"> = {
   planned: "slate",
 };
 
-export function FeatureGrid({ features }: { features: readonly FeatureView[] }) {
+export function FeatureGrid({ features, careerTarget }: { features: readonly FeatureView[]; careerTarget?: { roleId: string; title: string } | null }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {features.map((feature) => (
@@ -30,6 +30,9 @@ export function FeatureGrid({ features }: { features: readonly FeatureView[] }) 
             <ArrowUpRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </div>
           <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{feature.description}</p>
+          {feature.key === "target-company" && careerTarget ? (
+            <p className="mt-2 text-xs font-medium text-brand-700">Selected: {careerTarget.title}</p>
+          ) : null}
           <div className="mt-5 flex items-center justify-between text-xs text-muted">
             <span>
               Score <span className="font-semibold text-ink">{feature.score}/100</span>

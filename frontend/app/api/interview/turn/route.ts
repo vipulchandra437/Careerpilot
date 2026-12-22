@@ -50,7 +50,13 @@ async function nextQuestion(
     return { text: result.text, index: bankIndex, source: result.provider };
   } catch {
     // Every provider failed — the typed bank keeps the call running.
-    return { text: fallbackQuestion(type, bankIndex).text, index: bankIndex, source: "bank" };
+    return {
+      text: fallbackQuestion(type, bankIndex).text,
+      index: bankIndex,
+      source: "bank",
+      degraded: true,
+      message: "AI interviewer is temporarily unavailable. Continuing with a standard question.",
+    };
   }
 }
 
@@ -156,6 +162,7 @@ export async function POST(request: Request) {
   const answers = scoreAnswers(body.data.answers, sessionType);
   const rules = buildRuleReport(answers);
   let report: InterviewReportData = rules;
+  let evaluationDegraded = false;
   try {
     const result = await callInterviewLLM(
       "You assess mock interview answers. Return strict JSON only, no markdown. " +
@@ -167,9 +174,11 @@ export async function POST(request: Request) {
       }),
       { json: true, maxTokens: 800 }
     );
-    report = applyLlmReport(JSON.parse(result.text), answers, result.provider) ?? rules;
+    const parsed = applyLlmReport(JSON.parse(result.text), answers, result.provider);
+    if (parsed) { report = parsed; } else { evaluationDegraded = true; }
   } catch {
     // Validation failure or provider failure keeps the rule-based report.
+    evaluationDegraded = true;
   }
 
   await prisma.$transaction([
@@ -194,5 +203,9 @@ export async function POST(request: Request) {
     }),
   ]);
 
-  return NextResponse.json({ report });
+  return NextResponse.json({
+    report,
+    degraded: evaluationDegraded,
+    message: evaluationDegraded ? "AI evaluation is temporarily unavailable. Showing rule-based feedback." : undefined,
+  });
 }

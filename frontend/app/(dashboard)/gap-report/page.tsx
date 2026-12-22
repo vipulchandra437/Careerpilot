@@ -2,7 +2,10 @@
 
 import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { redirectExpired } from "@/lib/auth";
+import { getAccessToken, redirectExpired } from "@/lib/auth";
+import { loadResolvedSavedTarget } from "@/lib/target-resolution";
+import { getGapFreshness } from "@/lib/analysis-freshness";
+import { AnalysisFreshnessNotice } from "@/components/analysis-freshness-notice";
 import {
   ChevronLeft,
   AlertTriangle,
@@ -35,6 +38,8 @@ interface GapReport {
   target_role_name: string;
   gaps: Gap[];
   created_at: string;
+  stale?: boolean;
+  stale_reason?: string | null;
 }
 
 interface TargetRole {
@@ -90,8 +95,10 @@ function GapReportContent() {
   const [analyzing, setAnalyzing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [targetNotice, setTargetNotice] = useState("");
   const fetchedRoleRef = useRef("");
   const requestRef = useRef(0);
+  const preferredRoleRef = useRef<string | null>(null);
 
   const fetchTargetRoles = useCallback(async () => {
     try {
@@ -107,7 +114,21 @@ function GapReportContent() {
         const data = await res.json();
         const roles = Array.isArray(data) ? data : data.roles || [];
         setTargetRoles(roles);
-        // No roles means no dependent fetch will run to clear the spinner.
+        // Resolve saved frontend preference (static ID) to backend role UUID.
+        if (!searchParams.get("role")) {
+          try {
+            const { preference, resolution } = await loadResolvedSavedTarget({ token: getAccessToken() });
+            if (resolution.status === "resolved") {
+              preferredRoleRef.current = resolution.backendRoleId;
+            } else if (resolution.status === "unsupported" && preference) {
+              setTargetNotice(`Saved career target "${preference.roleId}" is not available for backend gap analysis yet. Please select a supported role.`);
+            } else if (resolution.status === "unknown_role" && preference) {
+              setTargetNotice("Saved career target could not be matched. Please select a role.");
+            }
+          } catch {
+            /* ignore preference resolution failure; manual selection still works */
+          }
+        }
         if (roles.length === 0) setLoading(false);
       } else {
         setError("Failed to load target roles");
@@ -117,7 +138,7 @@ function GapReportContent() {
       setError("Network error");
       setLoading(false);
     }
-  }, [router]);
+  }, [router, searchParams]);
 
   const fetchGapReport = useCallback(async (roleId: string) => {
     const requestId = ++requestRef.current;
@@ -236,7 +257,8 @@ function GapReportContent() {
 
   useEffect(() => {
     // Roles resolve after the deep link; fetch once for the winning role only.
-    const roleId = searchParams.get("role") || (targetRoles.length > 0 ? targetRoles[0].id : "");
+    const preferred = preferredRoleRef.current;
+    const roleId = searchParams.get("role") || (preferred && targetRoles.some(r => r.id === preferred) ? preferred : "") || (targetRoles.length > 0 ? targetRoles[0].id : "");
     if (!roleId || fetchedRoleRef.current === roleId) return;
     fetchedRoleRef.current = roleId;
     fetchGapReport(roleId);
@@ -293,12 +315,31 @@ function GapReportContent() {
           </select>
         </div>
 
+        {targetNotice && (
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p>{targetNotice}</p>
+          </div>
+        )}
         {error && (
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 backdrop-blur">
             <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 text-red-700" />
             <p>{error}</p>
           </div>
         )}
+
+        {gapReport && (() => {
+          const freshness = getGapFreshness(gapReport);
+          if (freshness.state !== "stale") return null;
+          return (
+            <AnalysisFreshnessNotice
+              title="Your profile changed since this analysis"
+              message={freshness.reason || "Run the analysis again to update your skill gaps."}
+              actionLabel="Update analysis"
+              onAction={() => analyzeGap(gapReport.target_role_id)}
+              busy={analyzing}
+            />
+          );
+        })()}
 
         {gapReport ? (
           <>
