@@ -40,11 +40,22 @@ Implemented (local). Backend timeout/retry ownership/classification added; front
 - R24 PASS bounded failure contract (no multiplication; existing mentor preservation tests remain).
 - R25 PASS bounded failure contract (no multiplication; existing interview persistence tests remain).
 
-## Validation (local)
-- New reliability tests: `pytest backend/tests/test_ai_reliability_batch4a.py backend/tests/test_ai_evaluation_reliability.py -q` PASS (30 passed). Run twice independently: PASS/PASS.
-- Unified eval: `run_ai_evaluation.py --run-id batch4a` PASS (45 cases, 63 backend passed, 16 frontend passed, 0 issues).
-- Backend: ruff PASS; collect 398; pytest -q -rs 395 passed, 2 skipped, 0 failed (after runner-test message fix); coverage not rerun in this tail (prior 85.25%; no coverage decrease expected).
-- Frontend: lint/typecheck/test/build/typecheck/audit PASS (13 files, 136 tests). 
+## Correction (post-4A)
+- Root cause (Retry-After): `_parse_retry_after` treated values >300s as invalid/None (causing fallback retry) and `_backoff_seconds` capped delay with `min(delay, 10.0)`, shortening valid server-requested waits (e.g. 20s became 10s).
+- Fix: parser now returns `(seconds, valid)`. Valid delays (including 0, past HTTP-date => 0) are respected exactly; invalid/negative/unparseable use bounded exponential backoff. Valid delays > `llm_retry_after_max_s` (default 60s) or > remaining total budget decline retry (fail fast, no sleep). No shortening.
+- Timeout/cancellation: orchestrator switched to `AsyncOpenAI` + `asyncio.wait_for(..., timeout=remaining)` with SDK per-request timeout retained; this enforces caller-visible total deadline during active request and allows cancellation without abandoned-thread retry multiplication. Sync fake-client compatibility kept for tests.
+- New permanent tests: `backend/tests/test_ai_reliability_batch4a_retry_after.py` (Retry-After 0/5/10/20/34/35/60/300/600, malformed, negative, past/future HTTP-date, budget exceed) + 3 deadline/cancellation tests in `test_ai_reliability_batch4a.py`.
+- Regression runs: corrected reliability tests twice independently PASS (41 passed, 41 passed).
+
+## Validation (local, fresh)
+- `pytest --collect-only -q`: 417 collected.
+- `pytest -ra`: 415 passed, 2 skipped, 0 failed, 2 warnings (128.83s).
+- Skips (exact): `backend/tests/test_startup_lifespan_integration.py::test_production_startup_rejects_unmigrated_database` (disposable postgres runtime not available), `...::test_staging_startup_rejects_outdated_migration_revision` (disposable postgres runtime not available).
+- `pytest backend/tests/ --cov=backend --cov-report=term-missing --cov-fail-under=60 -q`: 404 passed, 2 skipped, 85.93% (>=60%).
+- `ruff check backend/`: PASS.
+- Unified eval `--run-id batch4a-correction`: PASS (45 cases, 63 backend passed, 16 frontend passed, 0 issues).
+- `pip_audit -r backend/requirements.txt`: FAIL (known) — Pillow 13.0.0 CVE-2026-137940 only.
+- Frontend: lint PASS, typecheck PASS, test PASS (13 files, 136 tests), build PASS, typecheck PASS, audit 0 vulns.
 
 ## Remaining limitations
 - Daily limit still non-atomic (RB-04/RB-05).

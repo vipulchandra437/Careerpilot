@@ -112,3 +112,9 @@
 - Full backend `pytest -q -rs`: 395 passed, 2 skipped (disposable PG runtime unavailable), 0 failed. Ruff PASS.
 - Frontend lint/typecheck/test/build/audit: PASS (136 tests, 0 vulns).
 - Remaining blockers: RB-04..RB-11, Pillow upstream CVE, remote CI confirmation for latest push.
+
+## Batch 4A Final Correction (local)
+- Fixed Retry-After: valid server delays respected exactly (no min(delay,10) cap); values >300s no longer misclassified as missing; past HTTP-date treated as 0; invalid/negative/malformed use bounded backoff; excessive valid delay (>max_wait or >remaining budget) declines retry.
+- Timeout enforcement hardened: `AsyncOpenAI` + `asyncio.wait_for` enforces caller-visible total deadline during active request; cancellation propagates without abandoned-thread retry multiplication; SDK per-request timeout retained.
+- Fresh validation: collect 417; pytest -ra 415 passed/2 skipped/0 failed; coverage 85.93% (404 passed,2 skipped); ruff PASS; unified eval batch4a-correction PASS (45 cases, 63 backend/16 frontend); pip-audit FAIL only Pillow CVE-2026-137940.
+- Skips: 2x startup_lifespan_integration PG disposable-runtime not available.

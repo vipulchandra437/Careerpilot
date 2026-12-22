@@ -11,7 +11,7 @@
 - Max attempts: `llm_max_provider_attempts` default 2 (total attempts including first).
 - Retryable: timeout/connection, HTTP 429, HTTP 500/502/503/504.
 - Not retried: 400/invalid request, 401/403 auth, 402 insufficient credits/quota, unknown 4xx, cancellation.
-- Retry-After: seconds or HTTP-date parsed; ignored when missing/invalid/negative/>300s or when delay exceeds remaining budget; bounded backoff (0.5s exponential, cap 4s + <=0.25s jitter, total delay cap 10s).
+- Retry-After: seconds or HTTP-date parsed. Valid delays are respected exactly (never shortened). Invalid/missing/negative-unparseable => bounded exponential backoff (0.5s exponential, cap 4s + <=0.25s jitter, total delay cap 10s). Past HTTP-date => treated as 0 (already elapsed). Valid delay exceeding `llm_retry_after_max_s` (default 60s) or remaining total budget => retry declined (fail fast, no sleep).
 - Cancellation: `asyncio.CancelledError` propagates immediately.
 
 ## Frontend voice (owner: callInterviewLLM)

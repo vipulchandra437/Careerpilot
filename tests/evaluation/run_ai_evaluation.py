@@ -26,6 +26,7 @@ BACKEND_FILES = [
     "backend/tests/test_ai_evaluation_mentor_interviews.py",
     "backend/tests/test_ai_evaluation_reliability.py",
     "backend/tests/test_ai_reliability_batch4a.py",
+    "backend/tests/test_ai_reliability_batch4a_retry_after.py",
 ]
 FRONTEND_FILES = [
     "lib/interview/voice-turn.eval.test.ts",

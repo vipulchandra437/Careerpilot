@@ -1,5 +1,6 @@
 import asyncio
 import email.utils
+import inspect
 import random
 import time
 import uuid
@@ -32,7 +33,7 @@ class Orchestrator:
 
     def _get_client(self):
         if self._client is None:
-            self._client = openai.OpenAI(
+            self._client = openai.AsyncOpenAI(
                 base_url="https://openrouter.ai/api/v1",
                 api_key=settings.openrouter_api_key,
                 timeout=openai.Timeout(
@@ -47,42 +48,43 @@ class Orchestrator:
             )
         return self._client
 
-    def _classify_error(self, err: Exception) -> tuple[str, int | None, float | None]:
-        """Return (kind, status_code, retry_after_seconds_hint)."""
+    def _classify_error(self, err: Exception) -> tuple[str, int | None, float | None, bool]:
+        """Return (kind, status_code, retry_after_seconds, retry_after_valid)."""
         if isinstance(err, asyncio.CancelledError):
-            return ("cancelled", None, None)
+            return ("cancelled", None, None, False)
         status = getattr(err, "status_code", None)
         headers = getattr(getattr(err, "response", None), "headers", None) or {}
-        retry_after = self._parse_retry_after(headers.get("retry-after") if hasattr(headers, "get") else None)
+        retry_after, retry_after_valid = self._parse_retry_after(headers.get("retry-after") if hasattr(headers, "get") else None)
         if isinstance(err, openai.AuthenticationError) or status in (401, 403):
-            return ("auth", status or 401, retry_after)
+            return ("auth", status or 401, retry_after, retry_after_valid)
         if isinstance(err, openai.BadRequestError) or status == 400:
-            return ("invalid_request", 400, retry_after)
+            return ("invalid_request", 400, retry_after, retry_after_valid)
         if status == 402:
-            return ("quota", 402, retry_after)
+            return ("quota", 402, retry_after, retry_after_valid)
         if isinstance(err, openai.RateLimitError) or status == 429:
-            return ("rate_limit", 429, retry_after)
+            return ("rate_limit", 429, retry_after, retry_after_valid)
         if isinstance(err, (openai.APITimeoutError, TimeoutError)):
-            return ("timeout", status, retry_after)
+            return ("timeout", status, retry_after, retry_after_valid)
         if isinstance(err, openai.APIConnectionError):
-            return ("connection", status, retry_after)
+            return ("connection", status, retry_after, retry_after_valid)
         if status in (500, 502, 503, 504):
-            return ("transient_server", status, retry_after)
+            return ("transient_server", status, retry_after, retry_after_valid)
         if isinstance(err, openai.APIStatusError) or (isinstance(status, int) and status >= 500):
-            return ("server_error", status, retry_after)
+            return ("server_error", status, retry_after, retry_after_valid)
         if isinstance(status, int) and 400 <= status < 500:
-            return ("client_error", status, retry_after)
-        return ("unknown", status, retry_after)
+            return ("client_error", status, retry_after, retry_after_valid)
+        return ("unknown", status, retry_after, retry_after_valid)
 
-    def _parse_retry_after(self, value: object) -> float | None:
+    def _parse_retry_after(self, value: object) -> tuple[float | None, bool]:
+        """Return (seconds, valid). valid=False means malformed/unparseable/negative."""
         if value is None:
-            return None
+            return None, False
         if isinstance(value, (int, float)):
             seconds = float(value)
         else:
             text = str(value).strip()
             if not text:
-                return None
+                return None, False
             try:
                 seconds = float(text)
             except ValueError:
@@ -92,22 +94,20 @@ class Orchestrator:
                         dt = dt.replace(tzinfo=timezone.utc)
                     seconds = (dt - datetime.now(timezone.utc)).total_seconds()
                 except Exception:
-                    return None
-        if seconds < 0 or seconds > 300:
-            return None
-        return seconds
+                    return None, False
+        if seconds < 0:
+            # Past date / already-elapsed delay: valid, no wait needed.
+            return 0.0, True
+        return seconds, True
 
     def _should_retry(self, kind: str) -> bool:
         return kind in {"timeout", "connection", "rate_limit", "transient_server"}
 
-    def _backoff_seconds(self, attempt: int, retry_after: float | None) -> float:
+    def _backoff_seconds(self, attempt: int) -> float:
         # attempt is 1-based number of the failed attempt.
         base = min(0.5 * (2 ** (attempt - 1)), 4.0)
         jitter = random.uniform(0.0, 0.25)
-        delay = base + jitter
-        if retry_after is not None:
-            delay = max(delay, retry_after)
-        return min(delay, 10.0)
+        return min(base + jitter, 10.0)
 
     async def call_llm(
         self,
@@ -155,16 +155,19 @@ class Orchestrator:
             if remaining <= 0:
                 break
             try:
-                # The OpenAI client is synchronous; keep the FastAPI event loop free.
-                # Per-request timeout is enforced by the SDK (httpx) timeout config.
-                response = await asyncio.to_thread(
-                    client.chat.completions.create,
+                # Async client: cancellation propagates; SDK timeout enforces per-request bound.
+                # Accept sync fake clients in tests for backward compatibility.
+                raw = client.chat.completions.create(
                     model=model,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=temp,
                     max_tokens=tokens_limit,
                     timeout=min(float(settings.llm_request_timeout_s), remaining),
                 )
+                if inspect.isawaitable(raw):
+                    response = await asyncio.wait_for(raw, timeout=remaining)
+                else:
+                    response = raw
                 choice = response.choices[0]
                 usage = response.usage
                 tokens_in = usage.prompt_tokens if usage else 0
@@ -180,15 +183,21 @@ class Orchestrator:
                 raise
             except Exception as err:  # noqa: BLE001 - provider boundary
                 last_err = err
-                kind, _status, retry_after = self._classify_error(err)
+                kind, _status, retry_after, retry_after_valid = self._classify_error(err)
                 if kind == "cancelled":
                     raise
                 if attempt >= max_attempts or not self._should_retry(kind):
                     raise
-                delay = self._backoff_seconds(attempt, retry_after)
                 remaining = deadline - time.monotonic()
-                if delay > remaining:
-                    raise
+                if retry_after_valid and retry_after is not None:
+                    # Respect valid server-requested delay; never shorten it.
+                    if retry_after > float(settings.llm_retry_after_max_s) or retry_after > remaining:
+                        raise
+                    delay = retry_after
+                else:
+                    delay = self._backoff_seconds(attempt)
+                    if delay > remaining:
+                        raise
                 await asyncio.sleep(delay)
 
         if last_err is not None:

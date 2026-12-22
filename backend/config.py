@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     llm_request_timeout_s: float = 20.0
     llm_total_budget_s: float = 35.0
     llm_max_provider_attempts: int = 2  # total attempts, including the first call
+    llm_retry_after_max_s: float = 60.0  # decline retry when server asks to wait longer
 
     next_public_api_url: str = "http://localhost:3000"
     # Comma-separated origins allowed by CORS / CSRF origin checks.

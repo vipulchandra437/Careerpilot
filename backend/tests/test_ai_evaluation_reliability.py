@@ -50,11 +50,13 @@ class _FakeCompletions:
         self.effects = list(effects)
         self.calls = 0
 
-    def create(self, **kwargs):
+    async def create(self, **kwargs):
         self.calls += 1
         effect = self.effects.pop(0)
         if isinstance(effect, Exception):
             raise effect
+        if callable(effect):
+            return effect(**kwargs)
         return effect
 
 
@@ -74,6 +76,7 @@ def _patch_settings(st):
     st.llm_request_timeout_s = 20.0
     st.llm_total_budget_s = 35.0
     st.llm_max_provider_attempts = 2
+    st.llm_retry_after_max_s = 60.0
 
 
 @pytest.mark.asyncio
