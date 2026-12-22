@@ -48,3 +48,13 @@ CI asserted `['users','profile_snapshots','gap_reports','roadmap_milestones','in
 - Corrected shared schema verifier expectations to match real PG schema (actual FK/index names present in migrations; removed incorrect assumed FKs/indexes).
 - Restored 2 negative startup lifespan integration tests (prod rejects unmigrated DB, staging rejects outdated revision) using real disposable PG; both PASS.
 - Added cross-runtime PyJWT<->Next.js jose interop test (7 PASS).
+
+
+## Remote CI evidence (run 51023201492)
+- Workflow run: https://github.com/vipulchandra437/Careerpilot/actions/runs/51023201492 (commit f99175f context)
+- Database migrations job: PASS (remote).
+- Frontend dependency audit: PASS (remote).
+- Frontend tests: FAIL (Linux) due to hardcoded Windows `prisma.cmd` in `frontend/lib/interview/voice-turn.eval.test.ts` (122 passed, 11 skipped).
+- Backend dependency audit: FAIL due to upstream Pillow CVE-2026-137940 (13.1.0 not on PyPI).
+- Cross-platform fix applied locally (this working tree): prisma invocation now uses `process.execPath` + Prisma JS CLI entrypoint; temp-DB guard added; no `--accept-data-loss`.
+- Production database verification remains separate (no prod DB access).

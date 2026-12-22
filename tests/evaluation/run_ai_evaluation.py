@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -264,7 +265,8 @@ def main(argv: list[str] | None = None) -> int:
         (out_dir / f"{run_id}-backend.stdout.txt").write_text(backend_run["stdout"], encoding="utf-8")
         (out_dir / f"{run_id}-backend.stderr.txt").write_text(backend_run["stderr"], encoding="utf-8")
     if not args.skip_frontend:
-        cmd = ["npx.cmd", "vitest", "run", *FRONTEND_FILES, "--reporter=default", "--reporter=junit", f"--outputFile={frontend_junit}"]
+        npx = "npx.cmd" if os.name == "nt" else "npx"
+        cmd = [npx, "vitest", "run", *FRONTEND_FILES, "--reporter=default", "--reporter=junit", f"--outputFile={frontend_junit}"]
         frontend_run = run_cmd(cmd, ROOT / "frontend")
         (out_dir / f"{run_id}-frontend.stdout.txt").write_text(frontend_run["stdout"], encoding="utf-8")
         (out_dir / f"{run_id}-frontend.stderr.txt").write_text(frontend_run["stderr"], encoding="utf-8")

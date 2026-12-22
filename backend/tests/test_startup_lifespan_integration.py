@@ -109,7 +109,17 @@ def _pg_runtime():
     if not pg.exists() or not pwfile.exists():
         return None
     pw = pwfile.read_text(encoding='utf-8').strip()
-    return {'base': base, 'pg': base / 'pgsql', 'pw': pw, 'port': int(os.environ.get('CAREERPILOT_PG_PORT', '55432'))}
+    port = int(os.environ.get('CAREERPILOT_PG_PORT', '55432'))
+    # Skip when disposable server is not running (local-only temp runtime).
+    env = os.environ.copy()
+    env['PGPASSWORD'] = pw
+    probe = subprocess.run(
+        [str(base / 'pgsql' / 'bin' / 'psql.exe'), '-h', '127.0.0.1', '-p', str(port), '-U', 'postgres', '-d', 'postgres', '-c', 'select 1'],
+        capture_output=True, text=True, env=env,
+    )
+    if probe.returncode != 0:
+        return None
+    return {'base': base, 'pg': base / 'pgsql', 'pw': pw, 'port': port}
 
 
 def _pg_run(args, env=None):

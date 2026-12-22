@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -40,11 +40,17 @@ function getReq(sessionId: string, token: string) {
 beforeAll(async () => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-voice-"));
   dbPath = path.join(tmpDir, "test.db");
+  const tmpRoot = path.resolve(os.tmpdir());
+  const resolvedDb = path.resolve(dbPath);
+  if (!resolvedDb.startsWith(tmpRoot + path.sep)) {
+    throw new Error("Refusing to run prisma db push against non-temporary database path");
+  }
   process.env.INTERVIEW_DATABASE_URL = `file:${dbPath.replace(/\\/g, "/")}`;
   process.env.JWT_SECRET_KEY = "test-secret-key-for-voice-eval";
-  const prismaBin = path.resolve(__dirname, "../../node_modules/.bin/prisma.cmd");
-  execSync(`"${prismaBin}" db push --schema prisma/schema.prisma --skip-generate --accept-data-loss`, {
-    cwd: path.resolve(__dirname, "../.."),
+  const frontendRoot = path.resolve(__dirname, "../..");
+  const prismaCli = path.resolve(frontendRoot, "node_modules/prisma/build/index.js");
+  execFileSync(process.execPath, [prismaCli, "db", "push", "--schema", "prisma/schema.prisma", "--skip-generate"], {
+    cwd: frontendRoot,
     env: { ...process.env, INTERVIEW_DATABASE_URL: process.env.INTERVIEW_DATABASE_URL },
     stdio: "pipe",
   });

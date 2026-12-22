@@ -1,10 +1,12 @@
 """Cross-runtime auth interoperability (FastAPI PyJWT <-> Next.js jose)."""
 import json
 import os
+import shutil
 import subprocess
 from datetime import datetime, timedelta, timezone
 
 import jwt as pyjwt
+import pytest
 
 from backend.auth import (
     create_access_token,
@@ -18,6 +20,11 @@ from backend.config import get_settings
 def _node_verify(token: str, secret: str) -> dict:
     # Uses frontend's installed jose package to verify exactly like Next.js route.
     frontend = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend"))
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is required for cross-runtime jose verification")
+    if not os.path.exists(os.path.join(frontend, "node_modules", "jose")):
+        pytest.skip("frontend node_modules/jose not installed; cross-runtime verification unavailable")
     script = r"""
 import { jwtVerify } from 'jose';
 const token = process.argv[1];
@@ -30,7 +37,7 @@ try {
 }
 """.strip()
     r = subprocess.run(
-        ["node", "--input-type=module", "-e", script, token, secret],
+        [node, "--input-type=module", "-e", script, token, secret],
         cwd=frontend,
         capture_output=True,
         text=True,
