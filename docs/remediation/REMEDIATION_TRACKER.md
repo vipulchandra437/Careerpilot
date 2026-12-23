@@ -53,3 +53,7 @@
 ## Batch 4C reconciliation (2026-12-23)
 - AI-002: remains PARTIALLY_RESOLVED. Batch 4C implemented usage persistence/idempotency (RB-06), unknown usage/cost representation (RB-07), voice accounting (RB-08) and shared cross-runtime quota (RB-09), with E20 moved to VERIFIED. Remaining: corrective-retry quota policy approval, voice cost coverage for unpriced models, RB-10/RB-11, Pillow audit, DB-004, remote CI.
 - Evidence: docs/remediation/evidence/stage-03/batch-4c-results.json; STAGE_03_BATCH_4C_REPORT.md.
+
+## Batch 4C targeted closure (2026-12-23)
+- AI-002: remains PARTIALLY_RESOLVED. Trust-boundary closure completed for voice accounting (durable admissions, internal-auth recording, replay contract). Remaining: corrective-retry policy approval, RB-10/RB-11, Pillow audit, DB-004, remote CI.
+- Evidence: docs/remediation/evidence/stage-03/batch-4c-closure-results.json.

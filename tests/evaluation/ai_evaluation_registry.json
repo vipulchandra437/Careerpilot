@@ -585,8 +585,9 @@
         "backend/tests/test_ai_evaluation_reliability.py::test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication",
         "backend/tests/test_ai_usage_accounting.py::test_U10_sequential_duplicate_replay",
         "backend/tests/test_ai_usage_accounting.py::test_U12_distinct_operations_get_distinct_rows",
-        "backend/tests/test_voice_quota_api.py::test_V04_record_computes_cost_server_side",
-        "backend/tests/test_voice_quota_api.py::test_V06_record_replay_is_idempotent"
+        "backend/tests/test_voice_quota_api.py::test_A02_admission_is_a_durable_row_bound_to_user_and_day",
+        "backend/tests/test_voice_quota_api.py::test_A07_record_success_stores_server_computed_cost",
+        "backend/tests/test_voice_quota_api.py::test_A08_exact_replay_is_idempotent"
       ],
       "frontend_tests": [
         "lib/llm-quota.test.ts::admits before dispatch and records usage after success"

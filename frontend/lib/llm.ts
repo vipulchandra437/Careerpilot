@@ -105,7 +105,10 @@ async function admitVoiceQuota(authHeader?: string): Promise<string | null> {
   }
   if (!res.ok) throw new Error(`quota check unavailable (${res.status})`);
   const data = (await res.json()) as { operation_id?: string };
-  return typeof data.operation_id === "string" ? data.operation_id : null;
+  if (typeof data.operation_id !== "string" || data.operation_id.length === 0) {
+    throw new Error("quota admission response malformed");
+  }
+  return data.operation_id;
 }
 
 /** Best-effort usage record; accounting must never break the interview turn. */
@@ -123,7 +126,12 @@ async function recordVoiceUsage(
     if (!base) return;
     await fetch(`${base}/api/ai/usage/record`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: authHeader },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: authHeader,
+        // Server-to-server trust header; never rendered into browser code.
+        ...(process.env.INTERNAL_API_SECRET ? { "X-Internal-Auth": process.env.INTERNAL_API_SECRET } : {}),
+      },
       body: JSON.stringify({
         operation_id: operationId,
         provider,

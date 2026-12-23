@@ -120,3 +120,16 @@ describe("voice cross-runtime quota", () => {
     expect(bodies[0].tokens_in).toBe(0);
   });
 });
+
+  it("fails closed when the admission response is malformed", async () => {
+    stubProviderEnv();
+    const providerCalls: string[] = [];
+    global.fetch = vi.fn(async (url: any) => {
+      if (String(url).endsWith("/api/ai/quota/admit")) return json({ admitted: true, remaining: 3 });
+      providerCalls.push(String(url));
+      return json({ choices: [{ message: { content: "should not happen" } }] });
+    }) as any;
+
+    await expect(callInterviewLLM("sys", "user", { authHeader: "Bearer token" })).rejects.toThrow(/malformed/);
+    expect(providerCalls).toEqual([]);
+  });

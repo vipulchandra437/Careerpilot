@@ -255,10 +255,18 @@ class Orchestrator:
                     response = raw
                 choice = response.choices[0]
                 usage = response.usage
-                tokens_in = usage.prompt_tokens if usage else 0
-                tokens_out = usage.completion_tokens if usage else 0
-                cost_usd = self._estimate_cost_usd(model, tokens_in, tokens_out)
-                if usage is None:
+
+                def _valid(v: object) -> bool:
+                    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+                raw_in = getattr(usage, "prompt_tokens", None) if usage is not None else None
+                raw_out = getattr(usage, "completion_tokens", None) if usage is not None else None
+                tokens_known = _valid(raw_in) and _valid(raw_out)
+                tokens_in = int(raw_in) if tokens_known else 0
+                tokens_out = int(raw_out) if tokens_known else 0
+                cost_usd = self._estimate_cost_usd(model, tokens_in, tokens_out) if tokens_known else 0.0
+                if not tokens_known:
+                    # Missing/partial/invalid provider metadata: never claim a real zero.
                     usage_status, cost_status = "unknown", "unknown"
                 elif model not in settings.llm_pricing:
                     usage_status, cost_status = "known", "unknown"

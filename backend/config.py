@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     llm_max_provider_attempts: int = 2  # total attempts, including the first call
     llm_retry_after_max_s: float = 60.0  # decline retry when server asks to wait longer
 
+    # Server-to-server secret for the trusted voice runtime to submit provider
+    # usage (Batch 4C). Empty = usage recording is refused (fail closed); the
+    # browser never receives this value.
+    internal_api_secret: str = ""
+
     next_public_api_url: str = "http://localhost:3000"
     # Comma-separated origins allowed by CORS / CSRF origin checks.
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://careerpilot-sage-ten.vercel.app"

@@ -38,3 +38,8 @@ Challenge generation may invoke `call_llm` twice for one user action (one primar
 - Failed/cancelled voice attempts leave an admission without a usage row (conservative, same as backend).
 - Provider-billed cost reconciliation is not implemented; cost is estimated from the documented pricing table.
 - Voice provider models (Groq/Gemini/OpenRouter free) may not be in the pricing table, so their cost status is `unknown`.
+
+## Trust boundary (Batch 4C targeted closure, A7/A8)
+- `POST /api/ai/quota/admit` returns the id of a durable `llm_operation_admissions` row (user, purpose=voice_interview, UTC day), not a random id.
+- `POST /api/ai/usage/record` requires BOTH the user JWT and the server-to-server `X-Internal-Auth` secret (`INTERNAL_API_SECRET`; never exposed to the browser), accepts only an existing admission owned by that user for the current UTC day, and finalizes it once (`consumed_at`).
+- Replay contract: exact replay returns the stored record; conflicting replay returns 409; concurrent duplicates finalize once. Responses return stored values; cost is computed server-side.

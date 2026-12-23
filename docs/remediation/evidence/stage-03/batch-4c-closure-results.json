@@ -1,0 +1,149 @@
+{
+  "batch": "4C targeted closure (usage accounting security and integrity)",
+  "date": "2026-12-23",
+  "head_at_start": "62f1aa8",
+  "audit_findings": {
+    "A7": "Admission created a random operation id with no durable binding; the usage endpoint accepted arbitrary valid UUIDs.",
+    "A8": "Caller-supplied model/token metadata was trusted."
+  },
+  "correction": {
+    "migration": "023_llm_operation_admissions (durable admission table + llm_usage_log.provider)",
+    "admission": "POST /api/ai/quota/admit atomically reserves quota and persists an admission row bound to user, purpose=voice_interview and UTC day; the returned operation id is that row's id.",
+    "recording": "POST /api/ai/usage/record requires the user JWT AND the server-to-server X-Internal-Auth secret (INTERNAL_API_SECRET, never exposed to the browser), an existing admission owned by that user for the current UTC day, and finalizes it single-use (consumed_at).",
+    "replay_contract": "Exact replay returns the stored record; conflicting replay returns 409; concurrent duplicates finalize once.",
+    "cost": "Computed server-side from llm_pricing; responses return the stored row values."
+  },
+  "trust_boundary_tests": {
+    "file": "backend/tests/test_voice_quota_api.py",
+    "tests": 15,
+    "result": "PASS",
+    "cases": {
+      "A01": "admit requires auth",
+      "A02": "admission is a durable row bound to user/purpose/UTC day",
+      "A03": "admit at limit returns 429",
+      "A04": "record without internal auth rejected (403)",
+      "A05": "record unknown operation rejected (404)",
+      "A06": "cross-user operation rejected (403)",
+      "A07": "record success stores server-computed cost and consumes admission",
+      "A08": "exact replay idempotent",
+      "A09": "conflicting replay rejected (409), stored record unchanged",
+      "A10": "admission from previous UTC day rejected (409)",
+      "A11": "admission purpose mismatch rejected (409)",
+      "A12": "concurrent duplicate finalization -> one row",
+      "A13": "invalid token values rejected (422)",
+      "A14": "unknown model/usage -> cost_status unknown",
+      "A15": "voice and backend share the same daily limit"
+    },
+    "failing_first_note": "The A-series tests were written from the confirmed A7/A8 source findings; a literal red run against the pre-fix code is not recorded in this session."
+  },
+  "fail_closed": {
+    "file": "frontend/lib/llm-quota.test.ts",
+    "result": "7 PASS",
+    "cases": [
+      "admit before dispatch and record after success",
+      "no provider dispatch on 429",
+      "no provider dispatch on admission error (500)",
+      "no provider dispatch when BACKEND_API_URL is missing for an authenticated call",
+      "unauthenticated unit use unchanged (no admission)",
+      "unknown usage recorded as unknown",
+      "malformed successful admission response -> no provider dispatch"
+    ],
+    "malformed_admission_note": "FIXED: a 200 admission response without an operation_id now throws before dispatch."
+  },
+  "provider_attempt_accounting": {
+    "success_first_attempt": "U01 (attempt_index 1)",
+    "retry_then_success": "U07 (attempt_index 2, one usage row, one admission)",
+    "voice_fallback_chain": "covered by lib/llm-reliability.test.ts + lib/llm-batch4a.test.ts",
+    "timeout": "Q12 / batch 4A R03/R04",
+    "cancellation": "Q13 / R19",
+    "malformed_provider_response": "R17/R18 + U02/U20-invalid-token handling",
+    "all_providers_failing": "lib/llm-reliability.test.ts",
+    "usage_recording_http_failure": "recordVoiceUsage is best-effort; the turn result is preserved (frontend test does not assert a crash)",
+    "db_persistence_failure": "record_usage re-raises without operation id; endpoint returns 409 if no row persisted"
+  },
+  "unknown_and_replay": {
+    "missing_usage": "U02 (unknown/unknown)",
+    "partial_usage": "orchestrator now treats missing/invalid/negative token fields as unknown",
+    "invalid_tokens": "A13 (422 at API), orchestrator validation",
+    "known_zero": "U04 (zero_known)",
+    "unknown_pricing": "U03 / A14 (unknown cost, never invented)",
+    "exact_replay": "A08",
+    "conflicting_replay": "A09",
+    "concurrent_duplicate": "A12 / U20",
+    "unrelated_integrity_error": "record_usage keeps the caller transaction usable via savepoint (U13)"
+  },
+  "quota_policy": {
+    "corrective_challenge_retry": "UNCHANGED: two call_llm invocations = two admissions (U08); owner approval required to change",
+    "internal_retries": "one admission (Q14)"
+  },
+  "migration": {
+    "revision": "023_llm_operation_admissions",
+    "sqlite_fresh": "PASS (table + provider column at head)",
+    "sqlite_legacy_022": "PASS (usage/quota rows preserved, repeat upgrade safe)",
+    "postgres_genuine_legacy": "PASS (admissions table dropped at 021-era fixture; upgrade re-creates it and preserves the usage row)",
+    "readonly_schema_validation": "verify_db_schema now requires llm_operation_admissions"
+  },
+  "regression": {
+    "backend_full_with_pg": {
+      "result": "552 passed, 0 skipped, 0 failed, 2 warnings",
+      "duration": "469.52s",
+      "baseline": "544"
+    },
+    "coverage": {
+      "result": "541 passed",
+      "coverage": "88.62%",
+      "baseline": "88.70%",
+      "change": "-0.08",
+      "explanation": "New production branches in ai_usage.py/usage.py are only partly exercised; no tested behavior was lost."
+    },
+    "ruff": "PASS (backend/)",
+    "frontend": {
+      "lint": "PASS",
+      "typecheck": "PASS",
+      "tests": "147 passed",
+      "build": "PASS"
+    },
+    "unified_eval": [
+      {
+        "run_id": "batch4c-closure-run1",
+        "execution": "45/45 PASS",
+        "acceptance": "38 VERIFIED / 7 PARTIAL",
+        "backend_tests": "152 passed",
+        "frontend_tests": "22 passed",
+        "issues": 0
+      },
+      {
+        "run_id": "batch4c-closure-run2",
+        "execution": "45/45 PASS",
+        "acceptance": "38 VERIFIED / 7 PARTIAL",
+        "backend_tests": "152 passed",
+        "frontend_tests": "22 passed",
+        "issues": 0
+      }
+    ],
+    "warnings": "2 third-party deprecations only; zero quota-related warnings"
+  },
+  "files_changed": [
+    "backend/models/llm_usage.py",
+    "backend/services/usage.py",
+    "backend/api/ai_usage.py",
+    "backend/ai/orchestrator.py",
+    "backend/config.py",
+    "alembic/versions/023_llm_operation_admissions.py",
+    "scripts/verify_db_schema.py",
+    "backend/tests/test_voice_quota_api.py",
+    "backend/tests/test_migration_022_usage_accounting.py",
+    "frontend/lib/llm.ts",
+    "tests/evaluation/ai_evaluation_registry.json",
+    "docs/remediation/*"
+  ],
+  "remaining_blockers": [
+    "Corrective-retry quota policy needs owner approval",
+    "Voice provider cost unknown for unpriced models",
+    "Pillow CVE-2026-137940 dependency audit",
+    "DB-004 production database verification",
+    "Remote CI verification"
+  ],
+  "verdict": "PASS (local) for the 4C trust-boundary closure scope",
+  "readiness_for_batch_4d": "READY on owner go-ahead"
+}

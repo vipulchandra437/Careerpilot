@@ -187,3 +187,10 @@
 - Regression: backend with PG 544 passed/0 skipped/0 failed (3 warnings, none quota-related); coverage 88.70% (prev 88.26%); ruff PASS; frontend lint/typecheck/146 tests/build PASS; unified eval batch4c-final-run1/-run2 45/45 execution PASS, 38 VERIFIED / 7 PARTIAL (E20 VERIFIED), 0 issues.
 - Remaining: corrective-retry policy approval, voice cost unknown for unpriced provider models, Pillow CVE audit, DB-004, remote CI verification.
 - Evidence: `docs/remediation/evidence/stage-03/batch-4c-results.json`; report `docs/remediation/STAGE_03_BATCH_4C_REPORT.md`; policy `docs/remediation/AI_USAGE_ACCOUNTING_POLICY.md`.
+
+## Batch 4C targeted closure - trust boundary (2026-12-23)
+- A7/A8 fixed: operation ids are durable admissions bound to user/purpose/UTC day; recording requires the server-to-server internal secret in addition to the user JWT; caller metadata is validated and cost is server-computed; responses return stored records.
+- New `llm_operation_admissions` table (migration 023) and `llm_usage_log.provider`; exact replay idempotent, conflicting replay 409, cross-user/unknown/expired-purpose admissions rejected.
+- Fail-closed voice admission: no dispatch on 429, backend error, missing backend URL, malformed admission response or missing auth.
+- Regression: backend with PG 552 passed/0 skipped/0 failed (2 third-party warnings); coverage 88.62% (-0.08 explained by new partially exercised branches); ruff PASS; frontend lint/typecheck/147 tests/build PASS; unified eval batch4c-closure-run1/-run2 45/45 execution PASS, 38 VERIFIED / 7 PARTIAL, 0 issues.
+- Corrective-retry quota policy unchanged (2 admissions) pending owner approval. Evidence: `docs/remediation/evidence/stage-03/batch-4c-closure-results.json`.

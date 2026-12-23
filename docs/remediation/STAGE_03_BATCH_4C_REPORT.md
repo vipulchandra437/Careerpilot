@@ -137,3 +137,7 @@ Docs: `docs/remediation/AI_USAGE_ACCOUNTING_POLICY.md` (new), `STAGE_03_BATCH_4C
 - Audit: A4 (Q15 is not replay idempotency) is reconciled - replay idempotency is now proven by U10/U20; A5 (unknown cost as zero) is reconciled by explicit statuses. RB-06/RB-07/RB-08/RB-09 main gaps are implemented with remaining policy items listed above.
 - Roadmap: mark Batch 4C complete locally; Batch 4D next; corrective-retry policy approval is a pending decision.
 - Phase tracker: Stage 3 remains incomplete until 4D/5/6 and the release blockers; update AI-002 evidence to include Batch 4C.
+
+## Batch 4C targeted closure
+
+A7/A8 trust-boundary findings were corrected (durable admissions, internal-auth recording, server-computed cost, stored-record responses). Backend with PG: 552 passed. Coverage: 88.62% (-0.08, explained). Frontend: 147 tests, lint/typecheck/build PASS. Unified eval x2: 45/45 execution, 38 VERIFIED / 7 PARTIAL. Corrective-retry quota policy remains unchanged pending owner approval. Evidence: `batch-4c-closure-results.json`.

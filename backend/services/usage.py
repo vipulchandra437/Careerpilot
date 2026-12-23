@@ -30,6 +30,7 @@ async def record_usage(
     attempt_index: int = 1,
     usage_status: str = "known",
     cost_status: str = "estimated",
+    provider: str | None = None,
 ) -> LLMUsageLog | None:
     """Persist one usage row idempotently; returns the existing row on replay."""
     if operation_id:
@@ -57,6 +58,7 @@ async def record_usage(
         attempt_index=attempt_index if operation_id else None,
         usage_status=usage_status,
         cost_status=cost_status,
+        provider=provider,
     )
     try:
         if isinstance(db, AsyncSession):
