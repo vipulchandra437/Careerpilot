@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 3F (unified E01-E20 evaluation reconciliation) complete; Batch 4 not started**
+- Current remediation stage: **Stage 3 Batch 4B committed (HEAD 035e081 includes Batch 4B-1 warning-fix closure); Batch 4C not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -125,3 +125,14 @@
 - Startup PG negative tests passed while disposable PG was running.
 - Full pytest -ra: 434 passed, 5 skipped, 0 failed (PG-runtime-dependent tests skipped after PG stopped). Ruff PASS. Tracker PASS.
 - Remaining: Q20 process-worker proof, full Q01-Q20 on PG, migration fresh/existing PG scripted proof, frontend voice accounting (Batch 4C).
+
+
+## Stage 3 Batch 4B-1 (warning-fix closure, local verification 2026-12-23)
+- HEAD at verification: `035e081` (Batch 4B-1 warning-fix commit pushed on user request). Worktree contained only untracked audit folders.
+- Reviewed committed fix (`035e081`): quota SQL date/datetime params bound safely for PG (`Date`/`DateTime(tz)` bindparams) and SQLite (ISO string params + `date()`/`datetime()` comparisons) to remove Python 3.12 sqlite3 adapter deprecation warnings; added `backend/tests/test_ai_quota_warning_regressions.py`.
+- Targeted quota regressions: `pytest backend/tests/test_ai_quota_warning_regressions.py backend/tests/test_ai_quota_concurrency.py backend/tests/test_ai_quota_concurrency_pg.py -ra` -> 29 passed, 3 skipped, 0 warnings (3 PG-runtime skips).
+- Ruff: PASS.
+- Second independent full backend suite: `pytest -ra` -> 444 passed, 5 skipped, 2 warnings, 0 failed (285.90s). Skips: 5 disposable-PG-runtime tests. Warnings: 2 third-party deprecations only (anyio BlockingPortal alias via starlette testclient; FastAPI HTTP_422_UNPROCESSABLE_ENTITY deprecation) - zero quota-related warnings.
+- Coverage: `pytest backend/tests/ --cov=backend --cov-report=term-missing --cov-fail-under=60 -q` -> 433 passed, 5 skipped, 2 warnings, 85.96% total (>=60%). (backend/tests scope; full root collection is 449.)
+- Unified offline AI evaluation: `python tests/evaluation/run_ai_evaluation.py --run-id batch4b-warning-fix` -> 45 cases, execution 45 PASS / 0 FAIL / 0 BLOCKED / 0 NOT EXECUTED; acceptance 34 VERIFIED / 11 PARTIAL / 0 UNVERIFIED / 0 FAILED; backend 82 passed, frontend 16 passed, issues 0. Evidence: `docs/remediation/evidence/stage-03/unified/batch4b-warning-fix-report.json|.md`.
+- Remaining blockers: RB-05 full PG Q01-Q20 + Q20 process-worker + M01-M20 evidence; RB-06..RB-12; Pillow CVE-2026-137940 blocks pip-audit; remote CI/deploy verification; DB-004 prod read-only check.
