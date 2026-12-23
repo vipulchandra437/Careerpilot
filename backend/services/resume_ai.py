@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai.orchestrator import orchestrator
 from backend.config import get_settings
-from backend.models.llm_usage import LLMUsageLog
+from backend.services.usage import record_usage
 from backend.services.resume_parser import (
     ParsedResume,
     parse_resume,
@@ -106,11 +106,21 @@ def _parse_llm_json(raw: str) -> dict | None:
     }
 
 
-async def _log_usage(db: AsyncSession, user_id: str, rows: list[LLMUsageLog]) -> None:
-    """Persist llm_usage_log rows (Phase 6 requires this for every feature)."""
-    if not rows:
-        return
-    db.add_all(rows)
+async def _log_usage(db: AsyncSession, user_id: str, resp) -> None:
+    """Persist the usage row idempotently (one per operation/attempt)."""
+    await record_usage(
+        db,
+        user_id=user_id,
+        feature="resume_parsing",
+        model=resp.model,
+        tokens_in=resp.tokens_in,
+        tokens_out=resp.tokens_out,
+        cost_usd=resp.cost_usd,
+        operation_id=resp.operation_id,
+        attempt_index=resp.attempt_index,
+        usage_status=resp.usage_status,
+        cost_status=resp.cost_status,
+    )
     await db.commit()
 
 
@@ -150,20 +160,7 @@ async def parse_resume_with_ai(
                 structured["experience"] or structured["education"] or structured["projects"]
             ):
                 if db is not None:
-                    await _log_usage(
-                        db,
-                        user_id,
-                        [
-                            LLMUsageLog(
-                                user_id=user_id,
-                                feature="resume_parsing",
-                                model=resp.model,
-                                tokens_in=resp.tokens_in,
-                                tokens_out=resp.tokens_out,
-                                cost_usd=resp.cost_usd,
-                            )
-                        ],
-                    )
+                    await _log_usage(db, user_id, resp)
                 return ParsedResume(
                     skills=skills,
                     experience=structured["experience"],

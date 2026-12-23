@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai.orchestrator import orchestrator
-from backend.models.llm_usage import LLMUsageLog
+from backend.services.usage import record_usage
 from backend.models.target_role import TargetRoleProfile
 
 _PROMPT_PATH = Path(__file__).resolve().parent.parent / "ai" / "prompts" / "resume_analysis.txt"
@@ -152,15 +152,18 @@ async def analyze_resume(
         resp = await orchestrator.call_llm(feature="resume_analysis", prompt=prompt, user_id=user_id)
         parsed = _parse_json(resp.content)
         if parsed:
-            db.add(
-                LLMUsageLog(
-                    user_id=user_id,
-                    feature="resume_analysis",
-                    model=resp.model,
-                    tokens_in=resp.tokens_in,
-                    tokens_out=resp.tokens_out,
-                    cost_usd=resp.cost_usd,
-                )
+            await record_usage(
+                db,
+                user_id=user_id,
+                feature="resume_analysis",
+                model=resp.model,
+                tokens_in=resp.tokens_in,
+                tokens_out=resp.tokens_out,
+                cost_usd=resp.cost_usd,
+                operation_id=resp.operation_id,
+                attempt_index=resp.attempt_index,
+                usage_status=resp.usage_status,
+                cost_status=resp.cost_status,
             )
             await db.commit()
             return _normalize_analysis(parsed)

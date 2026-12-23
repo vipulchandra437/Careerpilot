@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="22" failures="0" errors="0" time="4.0360856">
+    <testsuite name="lib/llm-batch4a.test.ts" timestamp="2026-12-23T12:31:59.537Z" hostname="Vipul" tests="3" failures="0" errors="0" skipped="0" time="0.0280274">
+        <testcase classname="lib/llm-batch4a.test.ts" name="Batch 4A frontend LLM reliability R21-R23 &gt; R21 respects total provider-chain deadline (no extra provider call after budget)" time="0.0102371">
+        </testcase>
+        <testcase classname="lib/llm-batch4a.test.ts" name="Batch 4A frontend LLM reliability R21-R23 &gt; R22 recovers to next provider after 429 and returns usable response" time="0.0120855">
+        </testcase>
+        <testcase classname="lib/llm-batch4a.test.ts" name="Batch 4A frontend LLM reliability R21-R23 &gt; R23 all providers unavailable terminates deterministically" time="0.0026125">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/llm-quota.test.ts" timestamp="2026-12-23T12:31:59.540Z" hostname="Vipul" tests="6" failures="0" errors="0" skipped="0" time="0.0365047">
+        <testcase classname="lib/llm-quota.test.ts" name="voice cross-runtime quota &gt; admits before dispatch and records usage after success" time="0.0169421">
+        </testcase>
+        <testcase classname="lib/llm-quota.test.ts" name="voice cross-runtime quota &gt; does not dispatch any provider when the quota is exhausted" time="0.005305">
+        </testcase>
+        <testcase classname="lib/llm-quota.test.ts" name="voice cross-runtime quota &gt; fails closed when the admission check errors" time="0.0044089">
+        </testcase>
+        <testcase classname="lib/llm-quota.test.ts" name="voice cross-runtime quota &gt; fails closed when the backend URL is missing for an authenticated call" time="0.0014579">
+        </testcase>
+        <testcase classname="lib/llm-quota.test.ts" name="voice cross-runtime quota &gt; keeps unauthenticated unit use working without an admission call" time="0.0018943">
+        </testcase>
+        <testcase classname="lib/llm-quota.test.ts" name="voice cross-runtime quota &gt; records unknown usage when the provider returns no usage metadata" time="0.0031558">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/llm-reliability.test.ts" timestamp="2026-12-23T12:31:59.543Z" hostname="Vipul" tests="2" failures="0" errors="0" skipped="0" time="0.0209988">
+        <testcase classname="lib/llm-reliability.test.ts" name="frontend llm reliability (E17/E18 cross-runtime) &gt; tries next provider on non-ok/empty and returns first usable response" time="0.0138655">
+        </testcase>
+        <testcase classname="lib/llm-reliability.test.ts" name="frontend llm reliability (E17/E18 cross-runtime) &gt; throws when no provider is available / all fail (no infinite retry)" time="0.004047">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/interview/voice-turn.eval.test.ts" timestamp="2026-12-23T12:31:59.545Z" hostname="Vipul" tests="11" failures="0" errors="0" skipped="0" time="3.9505547">
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15A valid provider response" time="0.0961953">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15B provider unavailable falls back to question bank with degraded metadata" time="0.0226697">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15D/E15E empty or invalid provider output falls back to bank question" time="0.0190457">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15C missing provider config falls back with degraded metadata" time="0.0183925">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15F/G timeout and rate-limit simulation fall back" time="0.0207595">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15H recovery on later turn after failure" time="0.0234976">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16A valid AI evaluation" time="0.0432536">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16B/D/E/F/H malformed/invalid provider output falls back to rule-based report" time="0.036419">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16B provider unavailable falls back to rule-based and persists report" time="0.0597776">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16 ownership: other user cannot read session report" time="0.0391766">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="Connected voice journey (persistence + recovery) &gt; failure then recovery then finish persists one answer/report" time="0.0455936">
+        </testcase>
+    </testsuite>
+</testsuites>

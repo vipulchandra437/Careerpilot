@@ -582,18 +582,22 @@
       ],
       "backend_tests": [
         "backend/tests/test_ai_evaluation_reliability.py::test_E20_cost_calculation_controlled_pricing_and_edge_cases",
-        "backend/tests/test_ai_evaluation_reliability.py::test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication"
+        "backend/tests/test_ai_evaluation_reliability.py::test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication",
+        "backend/tests/test_ai_usage_accounting.py::test_U10_sequential_duplicate_replay",
+        "backend/tests/test_ai_usage_accounting.py::test_U12_distinct_operations_get_distinct_rows",
+        "backend/tests/test_voice_quota_api.py::test_V04_record_computes_cost_server_side",
+        "backend/tests/test_voice_quota_api.py::test_V06_record_replay_is_idempotent"
       ],
-      "frontend_tests": [],
+      "frontend_tests": [
+        "lib/llm-quota.test.ts::admits before dispatch and records usage after success"
+      ],
       "expected_assertions": [
         "pricing formula correct",
         "unknown/missing usage -> 0 not fabricated"
       ],
       "provider_simulation": "mocked provider usage metadata",
-      "db_evidence": "limited (orchestrator returns values; caller persistence not fully asserted)",
-      "known_limitations": [
-        "caller persistence/duplicate prevention/cross-runtime voice accounting incomplete"
-      ],
+      "db_evidence": "LLMUsageLog rows with operation/attempt identity in disposable DB",
+      "known_limitations": [],
       "execution_status": "NOT_EXECUTED",
       "acceptance_status": "UNVERIFIED"
     },

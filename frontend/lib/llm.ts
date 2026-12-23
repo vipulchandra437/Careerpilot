@@ -5,6 +5,18 @@ export interface LLMResult {
   text: string;
   provider: string;
   model: string;
+  /** Batch 4C accounting metadata (present when a cross-runtime admission happened). */
+  operationId?: string;
+  tokensIn?: number;
+  tokensOut?: number;
+  usageStatus?: "known" | "unknown";
+}
+
+export class QuotaExceededError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "QuotaExceededError";
+  }
 }
 
 interface ProviderSpec {
@@ -75,11 +87,64 @@ function parseRetryAfterMs(value: string | null, nowMs: number): number | null {
   return delay;
 }
 
+/** Reserve one daily AI slot in the FastAPI backend (shared limit). Fails closed. */
+async function admitVoiceQuota(authHeader?: string): Promise<string | null> {
+  if (!authHeader) return null; // unauthenticated unit use: no cross-runtime admission
+  const base = process.env.BACKEND_API_URL;
+  if (!base) throw new Error("quota check unavailable: BACKEND_API_URL is not configured");
+  const res = await fetch(`${base}/api/ai/quota/admit`, { method: "POST", headers: { Authorization: authHeader } });
+  if (res.status === 429) {
+    let detail = "Daily AI limit reached. Please try again tomorrow.";
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (body?.detail) detail = String(body.detail);
+    } catch {
+      // keep the default message
+    }
+    throw new QuotaExceededError(detail);
+  }
+  if (!res.ok) throw new Error(`quota check unavailable (${res.status})`);
+  const data = (await res.json()) as { operation_id?: string };
+  return typeof data.operation_id === "string" ? data.operation_id : null;
+}
+
+/** Best-effort usage record; accounting must never break the interview turn. */
+async function recordVoiceUsage(
+  operationId: string,
+  authHeader: string,
+  provider: string,
+  model: string,
+  tokensIn: number,
+  tokensOut: number,
+  usageStatus: "known" | "unknown"
+): Promise<void> {
+  try {
+    const base = process.env.BACKEND_API_URL;
+    if (!base) return;
+    await fetch(`${base}/api/ai/usage/record`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: authHeader },
+      body: JSON.stringify({
+        operation_id: operationId,
+        provider,
+        model,
+        tokens_in: tokensIn,
+        tokens_out: tokensOut,
+        usage_status: usageStatus,
+      }),
+    });
+  } catch {
+    // ignore: the turn already succeeded and the admission was consumed
+  }
+}
+
 export async function callInterviewLLM(
   system: string,
   user: string,
-  options: { json?: boolean; maxTokens?: number; signal?: AbortSignal } = {}
+  options: { json?: boolean; maxTokens?: number; signal?: AbortSignal; authHeader?: string } = {}
 ): Promise<LLMResult> {
+  // Cross-runtime admission BEFORE any provider dispatch (RB-08/RB-09).
+  const operationId = await admitVoiceQuota(options.authHeader);
   const deadline = Date.now() + TOTAL_BUDGET_MS;
   for (const provider of providers()) {
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
@@ -126,13 +191,25 @@ export async function callInterviewLLM(
       }
       const data = (await response.json()) as {
         choices?: { message?: { content?: string } }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const content = data.choices?.[0]?.message?.content?.trim();
       if (!content) continue;
+      const usage = data.usage;
+      const tokensIn = typeof usage?.prompt_tokens === "number" ? usage.prompt_tokens : 0;
+      const tokensOut = typeof usage?.completion_tokens === "number" ? usage.completion_tokens : 0;
+      const usageStatus: "known" | "unknown" = usage ? "known" : "unknown";
+      if (operationId && options.authHeader) {
+        await recordVoiceUsage(operationId, options.authHeader, provider.name, provider.model, tokensIn, tokensOut, usageStatus);
+      }
       return {
         text: options.json ? content : plainSpokenText(content),
         provider: provider.name,
         model: provider.model,
+        operationId: operationId ?? undefined,
+        tokensIn,
+        tokensOut,
+        usageStatus,
       };
     } catch (err) {
       if (options.signal?.aborted) throw err;

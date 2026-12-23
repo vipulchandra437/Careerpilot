@@ -3,17 +3,16 @@
 Server-side role-gated (RULES §2): every route depends on `require_admin`.
 
 Aggregations over `users` (signups) and `llm_usage_log` (feature calls/tokens).
-NOTE: `llm_usage_log.cost_usd` is hardcoded 0.0 by the orchestrator today
-(P4-4), so per-feature cost will read $0 until Phase 6 metering lands — the
-endpoint returns real call/token counts and the raw cost figure; the UI labels
-it honestly rather than hiding it.
+Batch 4C: totals only include rows with a KNOWN usage/cost status. Rows with
+`usage_status='unknown'`, `cost_status='unknown'` or legacy NULL metadata are
+counted separately and never folded into known totals as if they were zero.
 """
 
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select, func, extract
+from sqlalchemy import select, func, extract, case
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
@@ -22,6 +21,9 @@ from backend.models.llm_usage import LLMUsageLog
 from backend.api.dependencies import require_admin
 
 router = APIRouter(prefix="/admin/usage", tags=["admin-usage"])
+
+_KNOWN_USAGE = LLMUsageLog.usage_status == "known"
+_KNOWN_COST = LLMUsageLog.cost_status.in_(["estimated", "zero_known"])
 
 
 class SignupPoint(BaseModel):
@@ -35,6 +37,9 @@ class FeatureUsage(BaseModel):
     tokens_in: int
     tokens_out: int
     cost_usd: float
+    unknown_usage_calls: int
+    unknown_cost_calls: int
+    legacy_calls: int
 
 
 class UsageSummary(BaseModel):
@@ -44,6 +49,9 @@ class UsageSummary(BaseModel):
     total_tokens_in: int
     total_tokens_out: int
     total_cost_usd: float
+    unknown_usage_calls: int
+    unknown_cost_calls: int
+    legacy_calls: int
     signups_over_time: list[SignupPoint]
     feature_usage: list[FeatureUsage]
 
@@ -71,13 +79,16 @@ async def usage_summary(
         for year, month, count in month_rows
     ]
 
-    # Feature usage aggregated from llm_usage_log.
+    # Feature usage: known totals plus explicit unknown/legacy counters.
     feat_stmt = select(
         LLMUsageLog.feature,
         func.count(LLMUsageLog.id),
-        func.sum(LLMUsageLog.tokens_in),
-        func.sum(LLMUsageLog.tokens_out),
-        func.sum(LLMUsageLog.cost_usd),
+        func.coalesce(func.sum(case((_KNOWN_USAGE, LLMUsageLog.tokens_in), else_=0)), 0),
+        func.coalesce(func.sum(case((_KNOWN_USAGE, LLMUsageLog.tokens_out), else_=0)), 0),
+        func.coalesce(func.sum(case((_KNOWN_COST, LLMUsageLog.cost_usd), else_=0)), 0),
+        func.count(case((LLMUsageLog.usage_status == "unknown", 1))),
+        func.count(case((LLMUsageLog.cost_status == "unknown", 1))),
+        func.count(case((LLMUsageLog.usage_status.is_(None), 1))),
     ).group_by(LLMUsageLog.feature)
     feat_rows = (await db.execute(feat_stmt)).all()
     feature_usage = [
@@ -87,8 +98,11 @@ async def usage_summary(
             tokens_in=int(ti or 0),
             tokens_out=int(to or 0),
             cost_usd=float(cost or 0.0),
+            unknown_usage_calls=int(uc or 0),
+            unknown_cost_calls=int(cc or 0),
+            legacy_calls=int(lc or 0),
         )
-        for f, c, ti, to, cost in feat_rows
+        for f, c, ti, to, cost, uc, cc, lc in feat_rows
     ]
 
     from datetime import timedelta, timezone
@@ -100,14 +114,23 @@ async def usage_summary(
         await db.execute(select(func.count(LLMUsageLog.id)))
     ).scalar_one()
     total_tokens_in = (
-        await db.execute(select(func.sum(LLMUsageLog.tokens_in)))
+        await db.execute(select(func.coalesce(func.sum(case((_KNOWN_USAGE, LLMUsageLog.tokens_in), else_=0)), 0)))
     ).scalar_one() or 0
     total_tokens_out = (
-        await db.execute(select(func.sum(LLMUsageLog.tokens_out)))
+        await db.execute(select(func.coalesce(func.sum(case((_KNOWN_USAGE, LLMUsageLog.tokens_out), else_=0)), 0)))
     ).scalar_one() or 0
     total_cost_usd = (
-        await db.execute(select(func.sum(LLMUsageLog.cost_usd)))
+        await db.execute(select(func.coalesce(func.sum(case((_KNOWN_COST, LLMUsageLog.cost_usd), else_=0)), 0)))
     ).scalar_one() or 0
+    unknown_usage_calls = (
+        await db.execute(select(func.count(case((LLMUsageLog.usage_status == "unknown", 1)))))
+    ).scalar_one()
+    unknown_cost_calls = (
+        await db.execute(select(func.count(case((LLMUsageLog.cost_status == "unknown", 1)))))
+    ).scalar_one()
+    legacy_calls = (
+        await db.execute(select(func.count(case((LLMUsageLog.usage_status.is_(None), 1)))))
+    ).scalar_one()
 
     return UsageSummary(
         total_users=total_users,
@@ -116,6 +139,9 @@ async def usage_summary(
         total_tokens_in=int(total_tokens_in),
         total_tokens_out=int(total_tokens_out),
         total_cost_usd=float(total_cost_usd),
+        unknown_usage_calls=int(unknown_usage_calls),
+        unknown_cost_calls=int(unknown_cost_calls),
+        legacy_calls=int(legacy_calls),
         signups_over_time=signups_over_time,
         feature_usage=feature_usage,
     )

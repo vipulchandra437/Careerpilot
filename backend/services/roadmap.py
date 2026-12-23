@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.ai.orchestrator import orchestrator, LLMResponse
 from backend.config import get_settings
 from backend.models.gap import GapReport
-from backend.models.llm_usage import LLMUsageLog
+from backend.services.usage import record_usage
 from backend.models.roadmap import Roadmap, RoadmapMilestone
 from backend.services.gap_engine import _build_evidence_text
 from backend.services.profile_merge import MergedProfile
@@ -282,13 +282,17 @@ async def run_roadmap_generation(
                 user_id=user_id,
             )
             # Every model call is logged, even when its output fails validation.
-            usage_row = LLMUsageLog(
+            usage_row = dict(
                 user_id=user_id,
                 feature="roadmap",
                 model=resp.model,
                 tokens_in=resp.tokens_in,
                 tokens_out=resp.tokens_out,
                 cost_usd=resp.cost_usd,
+                operation_id=resp.operation_id,
+                attempt_index=resp.attempt_index,
+                usage_status=resp.usage_status,
+                cost_status=resp.cost_status,
             )
             parsed = _parse_roadmap_json(resp.content)
             if parsed and "milestones" in parsed:
@@ -306,7 +310,7 @@ async def run_roadmap_generation(
     roadmap = await _upsert_roadmap(db, user_id, gap_report.id, llm_milestones, version)
 
     if usage_row is not None:
-        db.add(usage_row)
+        await record_usage(db, **usage_row)
         await db.commit()
 
     return roadmap

@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.ai.orchestrator import orchestrator
 from backend.models.gap import GapReport
-from backend.models.llm_usage import LLMUsageLog
+from backend.services.usage import record_usage
 from backend.models.mentor import MentorConversation, MentorMessage
 from backend.models.profile import ProfileSnapshot
 from backend.models.roadmap import Roadmap, RoadmapMilestone
@@ -217,10 +217,19 @@ async def send_message(db: AsyncSession, user_id: str, content: str, conversatio
     answer = (resp.content or "").strip() or "I couldn't generate a response right now. Please try again."
     assistant_msg = MentorMessage(user_id=user_id, conversation_id=conv.id, role="assistant", content=answer)
     db.add(assistant_msg)
-    db.add(LLMUsageLog(
-        user_id=user_id, feature=_FEATURE, model=resp.model,
-        tokens_in=resp.tokens_in, tokens_out=resp.tokens_out, cost_usd=resp.cost_usd,
-    ))
+    await record_usage(
+        db,
+        user_id=user_id,
+        feature=_FEATURE,
+        model=resp.model,
+        tokens_in=resp.tokens_in,
+        tokens_out=resp.tokens_out,
+        cost_usd=resp.cost_usd,
+        operation_id=resp.operation_id,
+        attempt_index=resp.attempt_index,
+        usage_status=resp.usage_status,
+        cost_status=resp.cost_status,
+    )
     conv.updated_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(conv)

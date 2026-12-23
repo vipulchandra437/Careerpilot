@@ -83,10 +83,10 @@ class TestParseResumeWithAI:
         with patch("backend.services.resume_ai.orchestrator") as mock_orch:
             mock_orch.call_llm = AsyncMock(return_value=_dummy_resp(good_json))
             db = AsyncMock()
-            db.add_all = Mock()
+            db.add = Mock()
             with patch("backend.services.resume_ai.settings.openrouter_api_key", "test"):
                 await parse_resume_with_ai("resume.txt", _CLEAN, "user-1", db)
-            db.add_all.assert_called_once()
+            db.add.assert_called_once()
             db.commit.assert_awaited()
 
     @pytest.mark.asyncio

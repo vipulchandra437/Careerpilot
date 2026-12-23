@@ -23,6 +23,14 @@ class LLMResponse:
     tokens_in: int
     tokens_out: int
     cost_usd: float
+    # Accounting metadata (Batch 4C): one operation id per logical call_llm
+    # invocation; attempt_index is the provider attempt that produced this reply.
+    operation_id: str = ""
+    attempt_index: int = 1
+    # known | unknown  (unknown = provider returned no usage metadata)
+    usage_status: str = "known"
+    # estimated | unknown | zero_known  (unknown = model has no documented price)
+    cost_status: str = "estimated"
 
 
 class Orchestrator:
@@ -135,7 +143,7 @@ class Orchestrator:
                 seed_sql = text(
                     """
                     INSERT INTO llm_daily_usage (id, user_id, usage_date, request_count, updated_at)
-                    SELECT CAST(:id AS varchar), CAST(:uid AS varchar), CAST(:day AS date), COUNT(*), CAST(:now AS timestamptz)
+                    SELECT CAST(:id AS varchar), CAST(:uid AS varchar), CAST(:day AS date), COUNT(DISTINCT COALESCE(operation_id, 'legacy:' || id)), CAST(:now AS timestamptz)
                     FROM llm_usage_log
                     WHERE user_id = CAST(:uid AS varchar) AND created_at >= CAST(:start AS timestamptz) AND created_at < CAST(:end AS timestamptz)
                     ON CONFLICT DO NOTHING
@@ -164,7 +172,7 @@ class Orchestrator:
                 seed_sql = text(
                     """
                     INSERT OR IGNORE INTO llm_daily_usage (id, user_id, usage_date, request_count, updated_at)
-                    SELECT :id, :uid, :day, COUNT(*), :now
+                    SELECT :id, :uid, :day, COUNT(DISTINCT COALESCE(operation_id, 'legacy:' || id)), :now
                     FROM llm_usage_log
                     WHERE user_id = :uid AND datetime(created_at) >= datetime(:start) AND datetime(created_at) < datetime(:end)
                     """
@@ -195,6 +203,16 @@ class Orchestrator:
             await db.commit()
             return int(new_count)
 
+    async def admit(self, user_id: uuid.UUID) -> int:
+        """Public daily-quota admission (cross-runtime voice path, Batch 4C)."""
+        return await self._reserve_daily_quota(user_id)
+
+    def daily_limit(self) -> int:
+        return int(settings.llm_daily_call_limit)
+
+    def estimate_cost(self, model: str, tokens_in: int, tokens_out: int) -> float:
+        return self._estimate_cost_usd(model, tokens_in, tokens_out)
+
     async def call_llm(
         self,
         feature: str,
@@ -204,13 +222,14 @@ class Orchestrator:
         temperature: float | None = None,
         max_tokens: int | None = None,
     ) -> LLMResponse:
-        """Call LLM through OpenRouter. Logs to llm_usage_log via the caller."""
+        """Call LLM through OpenRouter. Callers persist usage via the returned metadata."""
         await self._reserve_daily_quota(user_id)
 
         model = model_override or self._default_model(feature)
         client = self._get_client()
         temp = self._default_temperature(feature) if temperature is None else temperature
         tokens_limit = self._default_max_tokens(feature) if max_tokens is None else max_tokens
+        operation_id = str(uuid.uuid4())
 
         deadline = time.monotonic() + float(settings.llm_total_budget_s)
         max_attempts = max(1, int(settings.llm_max_provider_attempts))
@@ -238,12 +257,25 @@ class Orchestrator:
                 usage = response.usage
                 tokens_in = usage.prompt_tokens if usage else 0
                 tokens_out = usage.completion_tokens if usage else 0
+                cost_usd = self._estimate_cost_usd(model, tokens_in, tokens_out)
+                if usage is None:
+                    usage_status, cost_status = "unknown", "unknown"
+                elif model not in settings.llm_pricing:
+                    usage_status, cost_status = "known", "unknown"
+                elif tokens_in == 0 and tokens_out == 0:
+                    usage_status, cost_status = "known", "zero_known"
+                else:
+                    usage_status, cost_status = "known", "estimated"
                 return LLMResponse(
                     content=choice.message.content or "",
                     model=model,
                     tokens_in=tokens_in,
                     tokens_out=tokens_out,
-                    cost_usd=self._estimate_cost_usd(model, tokens_in, tokens_out),
+                    cost_usd=cost_usd,
+                    operation_id=operation_id,
+                    attempt_index=attempt,
+                    usage_status=usage_status,
+                    cost_status=cost_status,
                 )
             except asyncio.CancelledError:
                 raise

@@ -24,6 +24,7 @@ from backend.api.challenges import router as challenges_router
 from backend.api.dsa import router as dsa_router
 from backend.api.interviews import router as interviews_router
 from backend.api.mentor import router as mentor_router
+from backend.api.ai_usage import router as ai_usage_router
 from backend.database import engine, Base
 
 logger = logging.getLogger(__name__)
@@ -385,6 +386,7 @@ app.include_router(challenges_router, prefix="/api")
 app.include_router(dsa_router, prefix="/api")
 app.include_router(interviews_router, prefix="/api")
 app.include_router(mentor_router, prefix="/api")
+app.include_router(ai_usage_router, prefix="/api")
 
 
 @app.exception_handler(RequestValidationError)

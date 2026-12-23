@@ -1,4 +1,4 @@
-"""Mock-interview service (architecture.md §3.7, PRD §6.4-6.5).
+﻿"""Mock-interview service (architecture.md Â§3.7, PRD Â§6.4-6.5).
 
 Session flow:
 
@@ -8,11 +8,11 @@ Session flow:
     and append it. Nothing is scripted: each question is a fresh LLM call.
   - end_session / get_session.
   - generate_feedback / get_feedback: post-session communication feedback
-    (PRD §6.5). Every feedback item references a real transcript turn by id and
+    (PRD Â§6.5). Every feedback item references a real transcript turn by id and
     quotes it verbatim; if the LLM path fails, a deterministic fallback still
-    produces per-turn, quote-grounded feedback — never generic filler.
+    produces per-turn, quote-grounded feedback â€” never generic filler.
 
-All LLM calls go through backend.ai.orchestrator (RULES §1) with feature
+All LLM calls go through backend.ai.orchestrator (RULES Â§1) with feature
 "mock_interview" / "communication_feedback" and are logged to llm_usage_log.
 """
 
@@ -32,10 +32,10 @@ from backend.models.interview import (
     InterviewTurn,
     SESSION_TYPES,
 )
-from backend.models.llm_usage import LLMUsageLog
 from backend.models.roadmap import Roadmap, RoadmapMilestone
 from backend.models.weak_topic import InterviewWeakTopic
 from backend.services.coding_challenges import generate_challenge
+from backend.services.usage import record_usage
 
 _PROMPT_PATH = Path(__file__).resolve().parent.parent / "ai" / "prompts" / "interview.txt"
 _CLOSE_PROMPT_PATH = Path(__file__).resolve().parent.parent / "ai" / "prompts" / "interview_close.txt"
@@ -45,7 +45,7 @@ _FEEDBACK_FEATURE = "communication_feedback"
 _FEEDBACK_CATEGORIES = ("clarity", "structure", "conciseness")
 
 _CLOSE_FALLBACK = (
-    "That's a good place to wrap up — thanks for the session. Go ahead and "
+    "That's a good place to wrap up â€” thanks for the session. Go ahead and "
     "generate the communication feedback; it quotes your actual answers so you "
     "can see exactly which parts to keep and which to tighten."
 )
@@ -134,15 +134,18 @@ async def _next_question_with_status(
         if not turns:
             return _fallback_question(session, turns, target_role_name, weak_topics), True
         raise
-    db.add(
-        LLMUsageLog(
-            user_id=session.user_id,
-            feature=_FEATURE,
-            model=resp.model,
-            tokens_in=resp.tokens_in,
-            tokens_out=resp.tokens_out,
-            cost_usd=resp.cost_usd,
-        )
+    await record_usage(
+        db,
+        user_id=session.user_id,
+        feature=_FEATURE,
+        model=resp.model,
+        tokens_in=resp.tokens_in,
+        tokens_out=resp.tokens_out,
+        cost_usd=resp.cost_usd,
+        operation_id=resp.operation_id,
+        attempt_index=resp.attempt_index,
+        usage_status=resp.usage_status,
+        cost_status=resp.cost_status,
     )
     try:
         return clean_question(resp.content), False
@@ -249,7 +252,7 @@ async def submit_answer(
     """Persist the student answer and produce the adaptive follow-up question.
 
     Returns (session, latest_interviewer_turn). The follow-up is None only if
-    generation failed after the answer was saved — the transcript still records
+    generation failed after the answer was saved â€” the transcript still records
     the student turn so nothing is lost.
     """
     if not content or not content.strip():
@@ -344,7 +347,7 @@ async def conclude_session(
     The closing is a real LLM turn that cites one honest observation from the
     candidate's answers (never a generic goodbye); on LLM failure a
     deterministic closing is used so ending NEVER depends on the model. Closing
-    is idempotent — an already-ended session returns unchanged.
+    is idempotent â€” an already-ended session returns unchanged.
     """
     session = await get_session(db, session_id, user_id)
     if session.status != "in_progress":
@@ -365,15 +368,18 @@ async def conclude_session(
             prompt=prompt,
             user_id=session.user_id,
         )
-        db.add(
-            LLMUsageLog(
-                user_id=session.user_id,
-                feature=_FEATURE,
-                model=resp.model,
-                tokens_in=resp.tokens_in,
-                tokens_out=resp.tokens_out,
-                cost_usd=resp.cost_usd,
-            )
+        await record_usage(
+            db,
+            user_id=session.user_id,
+            feature=_FEATURE,
+            model=resp.model,
+            tokens_in=resp.tokens_in,
+            tokens_out=resp.tokens_out,
+            cost_usd=resp.cost_usd,
+            operation_id=resp.operation_id,
+            attempt_index=resp.attempt_index,
+            usage_status=resp.usage_status,
+            cost_status=resp.cost_status,
         )
         closing = clean_closing(resp.content)
     except Exception:
@@ -394,7 +400,7 @@ async def conclude_session(
 
 
 # ---------------------------------------------------------------------------
-# Communication Feedback (PRD §6.5)
+# Communication Feedback (PRD Â§6.5)
 # ---------------------------------------------------------------------------
 
 def _normalize_ws(text: str) -> str:
@@ -440,7 +446,7 @@ def _validate_feedback_items(
 
     The turn id is a hard requirement; a quote that does not match the turn's
     content is replaced with a guaranteed-verbatim excerpt so every persisted
-    item always points at actual transcript text (DESIGN §2.7).
+    item always points at actual transcript text (DESIGN Â§2.7).
     """
     if not isinstance(items, list):
         return []
@@ -494,7 +500,7 @@ def _deterministic_feedback(
                     "turn_id": t.id,
                     "category": "clarity",
                     "quote": _snapshot_quote(t.content),
-                    "comment": "This answer is very brief — expand with a concrete example so the interviewer can assess depth.",
+                    "comment": "This answer is very brief â€” expand with a concrete example so the interviewer can assess depth.",
                 }
             )
         elif n > 700:
@@ -503,7 +509,7 @@ def _deterministic_feedback(
                     "turn_id": t.id,
                     "category": "conciseness",
                     "quote": _snapshot_quote(t.content),
-                    "comment": "This answer is long — lead with the direct answer and cut repetition.",
+                    "comment": "This answer is long â€” lead with the direct answer and cut repetition.",
                 }
             )
         elif session_type == "behavioral":
@@ -512,7 +518,7 @@ def _deterministic_feedback(
                     "turn_id": t.id,
                     "category": "structure",
                     "quote": _snapshot_quote(t.content),
-                    "comment": "Behavioral answer should follow STAR — state Situation, Task, Action, and Result explicitly.",
+                    "comment": "Behavioral answer should follow STAR â€” state Situation, Task, Action, and Result explicitly.",
                 }
             )
         else:
@@ -521,7 +527,7 @@ def _deterministic_feedback(
                     "turn_id": t.id,
                     "category": "clarity",
                     "quote": _snapshot_quote(t.content),
-                    "comment": "Solid answer — strengthen it by naming the specific mechanism or trade-off you chose.",
+                    "comment": "Solid answer â€” strengthen it by naming the specific mechanism or trade-off you chose.",
                 }
             )
     structure_notes = (
@@ -730,15 +736,18 @@ async def generate_feedback(
             prompt=prompt,
             user_id=session.user_id,
         )
-        db.add(
-            LLMUsageLog(
-                user_id=session.user_id,
-                feature=_FEEDBACK_FEATURE,
-                model=resp.model,
-                tokens_in=resp.tokens_in,
-                tokens_out=resp.tokens_out,
-                cost_usd=resp.cost_usd,
-            )
+        await record_usage(
+            db,
+            user_id=session.user_id,
+            feature=_FEEDBACK_FEATURE,
+            model=resp.model,
+            tokens_in=resp.tokens_in,
+            tokens_out=resp.tokens_out,
+            cost_usd=resp.cost_usd,
+            operation_id=resp.operation_id,
+            attempt_index=resp.attempt_index,
+            usage_status=resp.usage_status,
+            cost_status=resp.cost_status,
         )
         parsed = _parse_feedback_json(resp.content)
         if parsed:

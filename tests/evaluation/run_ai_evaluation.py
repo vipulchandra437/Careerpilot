@@ -29,11 +29,14 @@ BACKEND_FILES = [
     "backend/tests/test_ai_reliability_batch4a_retry_after.py",
     "backend/tests/test_ai_quota_concurrency.py",
     "backend/tests/test_batch4b3_feature_quota.py",
+    "backend/tests/test_ai_usage_accounting.py",
+    "backend/tests/test_voice_quota_api.py",
 ]
 FRONTEND_FILES = [
     "lib/interview/voice-turn.eval.test.ts",
     "lib/llm-reliability.test.ts",
     "lib/llm-batch4a.test.ts",
+    "lib/llm-quota.test.ts",
 ]
 
 

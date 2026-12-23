@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.ai.orchestrator import orchestrator, LLMResponse
 from backend.config import get_settings
 from backend.models.challenge import Challenge, ChallengeAttempt, ChallengeProgress, UserProblemProgress
-from backend.models.llm_usage import LLMUsageLog
+from backend.services.usage import record_usage
 from backend.models.roadmap import RoadmapMilestone
 from backend.sandbox.executor import run_code, RunResult
 
@@ -194,14 +194,19 @@ async def generate_challenge(
                     feature="challenge_generation", prompt=prompt, user_id=user_id
                 )
                 # Meter the call before parsing: invalid JSON still cost tokens.
-                db.add(LLMUsageLog(
+                await record_usage(
+                    db,
                     user_id=user_id,
                     feature="challenge_generation",
                     model=resp.model,
                     tokens_in=resp.tokens_in,
                     tokens_out=resp.tokens_out,
                     cost_usd=resp.cost_usd,
-                ))
+                    operation_id=resp.operation_id,
+                    attempt_index=resp.attempt_index,
+                    usage_status=resp.usage_status,
+                    cost_status=resp.cost_status,
+                )
                 parsed = _parse_challenge_json(resp.content)
                 if parsed:
                     normalized = _validate_challenge(parsed, skill, language)

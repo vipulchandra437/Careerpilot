@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 4B-3 (authenticated AI quota integration + SQLite locking + PG/migration regression) complete locally; Batch 4C not started**
+- Current remediation stage: **Stage 3 Batch 4C (AI usage persistence, cost accounting, idempotency, voice/cross-runtime quota) complete locally; Batch 4D not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -178,3 +178,12 @@
 - The four previously repaired CI-only tests: 4 passed under the no-API-key CI simulation.
 - Final backend regression: 519 passed, 0 skipped, 0 failed, 2 third-party warnings. Unified eval batch4b3-sqlite-reconcile-run1/-run2: 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL, 124 backend + 16 frontend, 0 issues.
 - Evidence: `docs/remediation/evidence/stage-03/batch-4b3-sqlite-ci-reconciliation.json`.
+
+
+## Stage 3 Batch 4C (usage accounting/idempotency/voice quota, local, 2026-12-23)
+- RB-06/RB-07/RB-08/RB-09 implemented: operation/attempt identity, idempotent usage persistence, explicit usage/cost statuses, server-computed voice cost, shared backend/voice daily admission. Migration `022_llm_usage_accounting` additive (fresh SQLite + genuine legacy PostgreSQL + repeat upgrade PASS).
+- Defects fixed: no duplicate protection, unknown-as-zero, attempt-inflated quota seeding, unaccounted voice path. Evidence: U01-U20 + V01-V09 + `frontend/lib/llm-quota.test.ts`.
+- Policy discrepancy: corrective challenge retry currently consumes 2 admissions (U08); proposed one-admission policy needs owner approval. Q15 is not replay idempotency (A4 reconciled).
+- Regression: backend with PG 544 passed/0 skipped/0 failed (3 warnings, none quota-related); coverage 88.70% (prev 88.26%); ruff PASS; frontend lint/typecheck/146 tests/build PASS; unified eval batch4c-final-run1/-run2 45/45 execution PASS, 38 VERIFIED / 7 PARTIAL (E20 VERIFIED), 0 issues.
+- Remaining: corrective-retry policy approval, voice cost unknown for unpriced provider models, Pillow CVE audit, DB-004, remote CI verification.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4c-results.json`; report `docs/remediation/STAGE_03_BATCH_4C_REPORT.md`; policy `docs/remediation/AI_USAGE_ACCOUNTING_POLICY.md`.

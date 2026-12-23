@@ -1,0 +1,114 @@
+{
+  "batch": "4C",
+  "objective": "AI usage persistence, cost accounting, idempotency, voice/cross-runtime quota, E20 reconciliation",
+  "date": "2026-12-23",
+  "head_at_start": "422b0ad",
+  "environment": {
+    "postgres": "PostgreSQL 16.8 disposable local runtime, 127.0.0.1 only",
+    "ai_provider": "mocked provider boundary; no live or paid calls",
+    "production_access": false,
+    "secrets": "not printed"
+  },
+  "inventory": {
+    "backend_call_sites": [
+      "backend/services/interviews.py (opening question, follow-up, closing, feedback)",
+      "backend/services/resume_analysis.py",
+      "backend/services/resume_ai.py (resume parsing)",
+      "backend/services/roadmap.py",
+      "backend/services/gap_engine.py",
+      "backend/services/coding_challenges.py",
+      "backend/services/mentor.py"
+    ],
+    "voice_call_sites": [
+      "frontend/app/api/interview/turn/route.ts -> frontend/lib/llm.ts (question + finish evaluation)"
+    ],
+    "persistence": "callers persist via backend/services/usage.py::record_usage",
+    "quota_point": "backend/ai/orchestrator.py::_reserve_daily_quota (before provider dispatch)",
+    "readers": ["backend/api/admin_usage.py", "backend/api/admin_users.py"]
+  },
+  "defects_found_and_fixed": [
+    {
+      "id": "B4C-D01",
+      "title": "Usage persistence had no durable identity or duplicate protection",
+      "root_cause": "Callers inserted LLMUsageLog rows directly; no operation/attempt key, no replay guard.",
+      "fix": "Added operation_id/attempt_index/usage_status/cost_status columns (migration 022), a unique (operation_id, attempt_index) constraint and an idempotent record_usage helper used by all backend callers.",
+      "evidence": ["U10", "U11 (PG concurrent)", "U12", "V06"]
+    },
+    {
+      "id": "B4C-D02",
+      "title": "Missing usage metadata and unknown pricing were indistinguishable from a true zero",
+      "root_cause": "LLMResponse only carried numeric tokens/cost; no status.",
+      "fix": "LLMResponse and LLMUsageLog now carry usage_status and cost_status; admin aggregates exclude unknown/legacy rows and report their counts.",
+      "evidence": ["U01", "U02", "U03", "U04"]
+    },
+    {
+      "id": "B4C-D03",
+      "title": "Quota seeding counted provider attempts as separate admissions",
+      "root_cause": "Seed SQL used COUNT(*) over llm_usage_log.",
+      "fix": "Seed counts COUNT(DISTINCT COALESCE(operation_id, 'legacy:' || id)).",
+      "evidence": ["U19"]
+    },
+    {
+      "id": "B4C-D04",
+      "title": "Voice interview path had no daily quota enforcement or usage accounting",
+      "root_cause": "Next.js voice chain dispatched providers directly.",
+      "fix": "Backend /api/ai/quota/admit (atomic shared admission) and /api/ai/usage/record (server-computed cost, idempotent); voice route admits before dispatch and records afterwards; fails closed when admission is unavailable.",
+      "evidence": ["V01-V09", "lib/llm-quota.test.ts"]
+    }
+  ],
+  "migration": {
+    "revision": "022_llm_usage_accounting",
+    "type": "additive nullable columns + unique constraint + index",
+    "preserves": ["LLMUsageLog rows", "LLMDailyUsage counters"],
+    "tests": {
+      "sqlite_fresh": "PASS",
+      "sqlite_legacy_021_rows_preserved_and_repeatable": "PASS",
+      "postgres_genuine_legacy_column_absence_then_upgrade": "PASS",
+      "startup_readonly_schema_validation_at_head": "PASS (verify_db_schema includes new columns)"
+    }
+  },
+  "U_matrix": {
+    "U01": "PASS known usage + pricing (estimated)",
+    "U02": "PASS missing usage metadata -> unknown/unknown",
+    "U03": "PASS unknown model pricing -> cost unknown, 0 not fabricated",
+    "U04": "PASS genuine zero -> zero_known",
+    "U05": "REFERENCED Q12 (timeout after admission keeps reservation)",
+    "U06": "REFERENCED Q11 (provider failure after admission)",
+    "U07": "PASS retry then success: attempt_index 2, one usage row",
+    "U08": "PASS current behavior recorded: corrective challenge retry = 2 admissions (policy change needs owner approval)",
+    "U09": "PASS quota rejection: no dispatch, no usage row",
+    "U10": "PASS sequential replay -> 1 row",
+    "U11": "PASS PostgreSQL concurrent duplicate finalization -> 1 row (see U20)",
+    "U12": "PASS distinct operations -> 2 rows",
+    "U13": "PASS persistence conflict then session recovery",
+    "U14": "PASS operation ownership (other user -> PermissionError)",
+    "U15": "REFERENCED Q10 (UTC day reset)",
+    "U16": "REFERENCED Q02 (exhausted quota)",
+    "U17": "PASS backend voice record endpoint (V04-V09)",
+    "U18": "PASS shared limit: voice admit + backend mentor share one counter (V08)",
+    "U19": "PASS quota seed counts logical operations, not attempts",
+    "U20": "PASS PostgreSQL concurrent duplicate finalization"
+  },
+  "regression": {
+    "backend_full_with_pg": {"result": "544 passed, 0 skipped, 0 failed, 3 warnings", "duration": "398.27s", "baseline": "519"},
+    "coverage": {"result": "533 passed", "coverage": "88.70%", "baseline": "88.26%", "change": "+0.44"},
+    "ruff": "PASS",
+    "frontend": {"lint": "PASS", "typecheck": "PASS", "tests": "146 passed", "build": "PASS"},
+    "unified_eval": [
+      {"run_id": "batch4c-final-run1", "execution": "45/45 PASS", "acceptance": "38 VERIFIED / 7 PARTIAL", "backend_tests": "146 passed", "frontend_tests": "22 passed", "issues": 0},
+      {"run_id": "batch4c-final-run2", "execution": "45/45 PASS", "acceptance": "38 VERIFIED / 7 PARTIAL", "backend_tests": "146 passed", "frontend_tests": "22 passed", "issues": 0}
+    ],
+    "warnings": "2 third-party deprecations + resource warning fixed before final run; zero quota-related warnings"
+  },
+  "E20": "MOVED TO VERIFIED: persistence/idempotency/unknown-cost/voice accounting now mapped and executed",
+  "remaining_partial_cases": ["E17", "E18", "E14 (4D)", "E15/E16 (5)", "E01/E03 (6)", "other carried cases"],
+  "remaining_blockers": [
+    "Corrective-retry quota policy needs owner approval (currently 2 admissions)",
+    "Voice provider cost unknown when the model is not in the backend pricing table",
+    "Pillow CVE-2026-137940 dependency audit (release blocker)",
+    "DB-004 production database verification",
+    "Remote CI verification of these changes"
+  ],
+  "verdict": "PASS (local) for Batch 4C scope, with the corrective-retry policy decision and CI verification outstanding",
+  "readiness_for_batch_4d": "READY on owner go-ahead"
+}

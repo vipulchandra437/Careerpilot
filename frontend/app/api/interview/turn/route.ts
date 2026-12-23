@@ -34,7 +34,8 @@ async function nextQuestion(
   previousQuestion: string,
   answer: string,
   bankIndex: number,
-  followUp: boolean
+  followUp: boolean,
+  authHeader?: string
 ) {
   const bank = questionBank(type);
   const topic = bank[Math.min(Math.max(bankIndex, 0), bank.length - 1)];
@@ -45,7 +46,7 @@ async function nextQuestion(
     const result = await callInterviewLLM(
       spokenSystem(type, difficulty),
       `Previous question: ${previousQuestion}\nCandidate answer: ${answer}\n${task}`,
-      { maxTokens: 160 }
+      { maxTokens: 160, authHeader }
     );
     const text = (result.text || "").trim();
     if (!text) throw new Error("empty provider response");
@@ -143,7 +144,7 @@ export async function POST(request: Request) {
     if (bankIndex >= questionBank(type).length) {
       return NextResponse.json({ question: "", done: true, index: bankIndex });
     }
-    const next = await nextQuestion(type, difficulty, question, answer, bankIndex, followUp);
+    const next = await nextQuestion(type, difficulty, question, answer, bankIndex, followUp, request.headers.get("authorization") ?? undefined);
     return NextResponse.json({ ...next, done: false });
   }
 
@@ -174,7 +175,7 @@ export async function POST(request: Request) {
         answers: answers.map((a) => ({ question: a.question, answer: a.text, checks: a.metrics.checks })),
         ruleScore: rules.overallScore,
       }),
-      { json: true, maxTokens: 800 }
+      { json: true, maxTokens: 800, authHeader: request.headers.get("authorization") ?? undefined }
     );
     const parsed = applyLlmReport(JSON.parse(result.text), answers, result.provider);
     if (parsed) { report = parsed; } else { evaluationDegraded = true; }

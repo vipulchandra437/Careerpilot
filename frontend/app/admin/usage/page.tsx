@@ -16,6 +16,9 @@ interface FeatureUsage {
   tokens_in: number;
   tokens_out: number;
   cost_usd: number;
+  unknown_usage_calls?: number;
+  unknown_cost_calls?: number;
+  legacy_calls?: number;
 }
 
 interface UsageSummary {
@@ -25,6 +28,9 @@ interface UsageSummary {
   total_tokens_in: number;
   total_tokens_out: number;
   total_cost_usd: number;
+  unknown_usage_calls?: number;
+  unknown_cost_calls?: number;
+  legacy_calls?: number;
   signups_over_time: SignupPoint[];
   feature_usage: FeatureUsage[];
 }
@@ -162,6 +168,7 @@ export default function AdminUsagePage() {
                         <span className="capitalize text-muted">{f.feature}</span>
                         <span className="text-muted">
                           {f.calls} calls · {f.tokens_in.toLocaleString()} in / {f.tokens_out.toLocaleString()} out
+                          {(f.unknown_usage_calls || f.legacy_calls) ? ` · ${(f.unknown_usage_calls || 0) + (f.legacy_calls || 0)} incomplete` : ""}
                         </span>
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-soft">
@@ -179,8 +186,8 @@ export default function AdminUsagePage() {
             <div className={cardClass}>
               <h2 className="mb-1 text-base font-semibold">LLM cost per feature</h2>
               <p className="mb-4 text-xs text-muted">
-                Cost metering is not wired yet (orchestrator records $0 cost — Phase 6); showing live
-                call/token counts instead of fabricated dollars.
+                Totals include only known usage and estimated cost. Calls with missing usage
+                metadata, unknown model pricing or legacy records are excluded and counted separately.
               </p>
               {data.feature_usage.length === 0 ? (
                 <p className="text-sm text-muted">No usage recorded yet.</p>

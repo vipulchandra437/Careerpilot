@@ -20,3 +20,7 @@
 
 ## Migration
 - Alembic `021_llm_daily_usage_quota` (additive). Seeds `llm_daily_usage` from existing `llm_usage_log` counts per user/day.
+
+## Corrective challenge retry (Batch 4C note)
+- Current behavior: challenge generation can invoke `call_llm` twice for one user action (one primary + one corrective retry), consuming two admissions. Recorded by test U08.
+- Proposed policy (NOT applied, needs owner approval): one admission per logical challenge-generation action.

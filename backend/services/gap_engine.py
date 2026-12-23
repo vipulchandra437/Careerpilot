@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.ai.orchestrator import orchestrator, LLMResponse
 from backend.config import get_settings
 from backend.models.gap import GapReport
-from backend.models.llm_usage import LLMUsageLog
+from backend.services.usage import record_usage
 from backend.services.profile_merge import MergedProfile
 
 if TYPE_CHECKING:
@@ -433,13 +433,17 @@ async def run_gap_analysis(
                 user_id=user_id,
             )
             # Meter the call before parsing: a malformed reply still cost tokens.
-            usage_row = LLMUsageLog(
+            usage_row = dict(
                 user_id=user_id,
                 feature="gap_analysis",
                 model=resp.model,
                 tokens_in=resp.tokens_in,
                 tokens_out=resp.tokens_out,
                 cost_usd=resp.cost_usd,
+                operation_id=resp.operation_id,
+                attempt_index=resp.attempt_index,
+                usage_status=resp.usage_status,
+                cost_status=resp.cost_status,
             )
             parsed = _parse_llm_json(resp.content)
             if parsed:
@@ -453,7 +457,7 @@ async def run_gap_analysis(
     report = await _upsert_report(db, snapshot_id, target_role.id, gaps)
 
     if usage_row is not None:
-        db.add(usage_row)
+        await record_usage(db, **usage_row)
         await db.commit()
 
     return report

@@ -218,16 +218,23 @@ async def test_usage_summary_aggregates(client, _setup_db):
     await _write_user(role=UserRole.student, email="s2@example.com")
     maker = async_sessionmaker(_engine, expire_on_commit=False)
     async with maker() as db:
+        # Known usage: included in totals.
         db.add(LLMUsageLog(user_id=admin.id, feature="gap_analysis", model="gpt-4o",
-                           tokens_in=10, tokens_out=5, cost_usd=0.0))
+                           tokens_in=10, tokens_out=5, cost_usd=0.001,
+                           operation_id="11111111-1111-4111-8111-111111111111", attempt_index=1,
+                           usage_status="known", cost_status="estimated"))
+        # Legacy row (NULL metadata): excluded from known totals, counted separately.
+        db.add(LLMUsageLog(user_id=admin.id, feature="gap_analysis", model="gpt-4o",
+                           tokens_in=99, tokens_out=99, cost_usd=0.0))
         await db.commit()
 
     r = await client.get("/api/admin/usage", headers=await _token(admin))
     assert r.status_code == 200
     data = r.json()
     assert data["total_users"] == 3
-    assert data["total_feature_calls"] == 1
+    assert data["total_feature_calls"] == 2
     assert data["total_tokens_in"] == 10
+    assert data["legacy_calls"] == 1
     assert any(f["feature"] == "gap_analysis" for f in data["feature_usage"])
     # signups_over_time should include at least one month bucket for the admin.
     assert len(data["signups_over_time"]) >= 1

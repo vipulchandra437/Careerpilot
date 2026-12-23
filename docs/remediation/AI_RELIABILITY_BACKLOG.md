@@ -65,6 +65,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: documented pass/fail evidence on Postgres.
 
 ## RB-06 Token usage persistence and duplicate prevention
+- Status: IMPLEMENTED (Batch 4C, local) - operation_id/attempt_index unique key, idempotent record_usage, replay + concurrent duplicate tests.
 - Related: AI-002
 - Severity: High
 - Affected: `backend/ai/orchestrator.py`, callers logging `LLMUsageLog`
@@ -77,6 +78,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: one record per actual provider attempt/charge as policy defines.
 
 ## RB-07 Unknown pricing and missing usage metadata representation
+- Status: IMPLEMENTED (Batch 4C, local) - usage_status/cost_status columns; unknown != zero; legacy rows stay ambiguous.
 - Related: AI-002
 - Severity: Medium
 - Affected: `backend/ai/orchestrator.py`, `backend/models/llm_usage.py`
@@ -88,6 +90,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: unknown != fabricated zero unless policy explicitly states estimate.
 
 ## RB-08 Voice provider usage accounting
+- Status: IMPLEMENTED (Batch 4C, local) - backend admit/record endpoints; voice route admits before dispatch and records usage. Physical mic/browser lifecycle remains Batch 5.
 - Related: AI-002
 - Severity: High
 - Affected: `frontend/lib/llm.ts`, voice turn route
@@ -100,6 +103,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: voice usage visible/enforced per policy.
 
 ## RB-09 Cross-runtime quota consistency
+- Status: IMPLEMENTED (Batch 4C, local) - voice and backend share llm_daily_usage (V08). Policy doc: AI_USAGE_ACCOUNTING_POLICY.md.
 - Related: AI-002
 - Severity: Medium
 - Affected: backend orchestrator + frontend voice LLM

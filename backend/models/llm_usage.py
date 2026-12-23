@@ -9,6 +9,10 @@ from backend.database import Base
 
 class LLMUsageLog(Base):
     __tablename__ = "llm_usage_log"
+    __table_args__ = (
+        # Idempotency key: one row per (logical operation, provider attempt).
+        UniqueConstraint("operation_id", "attempt_index", name="uq_llm_usage_operation_attempt"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
@@ -18,6 +22,14 @@ class LLMUsageLog(Base):
     tokens_out: Mapped[int] = mapped_column(Integer, nullable=False)
     cost_usd: Mapped[float] = mapped_column(Numeric(10, 6), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    # Batch 4C accounting metadata. Nullable: historical rows keep NULL and are
+    # treated as legacy (ambiguous), never silently as a known true zero.
+    operation_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    attempt_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # known | unknown
+    usage_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # estimated | unknown | zero_known
+    cost_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 class LLMDailyUsage(Base):
