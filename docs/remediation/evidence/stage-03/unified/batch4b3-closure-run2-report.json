@@ -1,0 +1,1208 @@
+{
+  "run_id": "batch4b3-closure-run2",
+  "generated_at": "2026-12-23T08:51:03.545939+00:00",
+  "command": "tests/evaluation/run_ai_evaluation.py --run-id batch4b3-closure-run2",
+  "registry": "D:\\major project\\tests\\evaluation\\ai_evaluation_registry.json",
+  "backend_run": {
+    "command": [
+      "D:\\major project\\.venv\\Scripts\\python.exe",
+      "-m",
+      "pytest",
+      "backend/tests/test_ai_evaluation_resume_profile.py",
+      "backend/tests/test_ai_evaluation_gap_roadmap.py",
+      "backend/tests/test_ai_evaluation_mentor_interviews.py",
+      "backend/tests/test_ai_evaluation_reliability.py",
+      "backend/tests/test_ai_reliability_batch4a.py",
+      "backend/tests/test_ai_reliability_batch4a_retry_after.py",
+      "backend/tests/test_ai_quota_concurrency.py",
+      "backend/tests/test_batch4b3_feature_quota.py",
+      "-q",
+      "--junitxml=D:\\major project\\docs\\remediation\\evidence\\stage-03\\unified\\batch4b3-closure-run2-backend-junit.xml"
+    ],
+    "cwd": "D:\\major project",
+    "exit_code": 0,
+    "duration_seconds": 49.447,
+    "stdout": "........................................................................ [ 58%]\n...................................................                      [100%]\n123 passed in 47.55s\n",
+    "stderr": ""
+  },
+  "frontend_run": {
+    "command": [
+      "npx.cmd",
+      "vitest",
+      "run",
+      "lib/interview/voice-turn.eval.test.ts",
+      "lib/llm-reliability.test.ts",
+      "lib/llm-batch4a.test.ts",
+      "--reporter=default",
+      "--reporter=junit",
+      "--outputFile=D:\\major project\\docs\\remediation\\evidence\\stage-03\\unified\\batch4b3-closure-run2-frontend-junit.xml"
+    ],
+    "cwd": "D:\\major project\\frontend",
+    "exit_code": 0,
+    "duration_seconds": 7.262,
+    "stdout": "\n\u001b[1m\u001b[46m RUN \u001b[49m\u001b[22m \u001b[36mv3.2.7 \u001b[39m\u001b[90mD:/major project/frontend\u001b[39m\n\n \u001b[32m\u2713\u001b[39m lib/llm-reliability.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 15\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m lib/llm-batch4a.test.ts \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 21\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m lib/interview/voice-turn.eval.test.ts \u001b[2m(\u001b[22m\u001b[2m11 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 2891\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (16)\u001b[39m\n\u001b[2m   Start at \u001b[22m 14:20:58\n\u001b[2m   Duration \u001b[22m 4.52s\u001b[2m (transform 327ms, setup 0ms, collect 478ms, tests 2.93s, environment 1ms, prepare 642ms)\u001b[22m\n\nJUNIT report written to D:/major project/docs/remediation/evidence/stage-03/unified/batch4b3-closure-run2-frontend-junit.xml\n",
+    "stderr": ""
+  },
+  "backend_junit": "D:\\major project\\docs\\remediation\\evidence\\stage-03\\unified\\batch4b3-closure-run2-backend-junit.xml",
+  "frontend_junit": "D:\\major project\\docs\\remediation\\evidence\\stage-03\\unified\\batch4b3-closure-run2-frontend-junit.xml",
+  "summary": {
+    "total_cases": 45,
+    "execution_pass": 45,
+    "execution_fail": 0,
+    "execution_blocked": 0,
+    "execution_not_executed": 0,
+    "acceptance_verified": 37,
+    "acceptance_partial": 8,
+    "acceptance_unverified": 0,
+    "acceptance_failed": 0,
+    "backend_total": 123,
+    "backend_passed": 123,
+    "backend_failed": 0,
+    "backend_skipped": 0,
+    "frontend_total": 16,
+    "frontend_passed": 16,
+    "frontend_failed": 0,
+    "frontend_skipped": 0,
+    "issues": []
+  },
+  "cases": [
+    {
+      "case_id": "E01",
+      "feature": "resume",
+      "required_behavior": "Resume parsing succeeds and persists structured fields safely",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E01_resume_parsing_success",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E01_resume_parsing_success",
+          "time": 0.917,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "does not prove live provider quality"
+      ]
+    },
+    {
+      "case_id": "E02",
+      "feature": "resume",
+      "required_behavior": "Provider unavailable falls back safely without losing manual data",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E02_resume_provider_unavailable_fallback_preserves_manual_data",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E02_resume_provider_unavailable_fallback_preserves_manual_data",
+          "time": 0.471,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E03",
+      "feature": "resume",
+      "required_behavior": "Malformed AI output handled safely",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[not-json at all-invalid_json]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[not-json at all-invalid_json]",
+          "time": 0.578,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{}-missing_required_fields]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{}-missing_required_fields]",
+          "time": 0.458,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{\"experience\": \"oops\", \"education\": 1, \"projects\": false}-wrong_types]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{\"experience\": \"oops\", \"education\": 1, \"projects\": false}-wrong_types]",
+          "time": 0.461,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[-empty_response]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[-empty_response]",
+          "time": 0.468,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{\"experience\": [], \"education\": [], \"projects\": []}-empty_lists]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E03_malformed_ai_response_handled_safely[{\"experience\": [], \"education\": [], \"projects\": []}-empty_lists]",
+          "time": 0.461,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "parameterized subcases"
+      ]
+    },
+    {
+      "case_id": "E04",
+      "feature": "profile",
+      "required_behavior": "Manual profile skills persist/merge and survive resume flow",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_resume_profile.py::test_E04_manual_profile_skills_persist_merge_and_survive_resume",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_resume_profile.py::test_E04_manual_profile_skills_persist_merge_and_survive_resume",
+          "time": 0.536,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E05",
+      "feature": "gap",
+      "required_behavior": "Gap analysis deterministic fallback when provider unavailable",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E05_gap_analysis_deterministic_fallback_provider_unavailable",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E05_gap_analysis_deterministic_fallback_provider_unavailable",
+          "time": 0.109,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E06",
+      "feature": "gap",
+      "required_behavior": "Zero-gap analysis handled and distinguishable",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E06_zero_gap_analysis_and_distinguishable_zero_gap_roadmap",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E06_zero_gap_analysis_and_distinguishable_zero_gap_roadmap",
+          "time": 0.092,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E07",
+      "feature": "roadmap",
+      "required_behavior": "Successful roadmap generation persists milestones",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E07_successful_roadmap_generation_persists_milestones",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E07_successful_roadmap_generation_persists_milestones",
+          "time": 0.098,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E08",
+      "feature": "roadmap",
+      "required_behavior": "Roadmap provider failures fallback safely; background failure terminal state",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[provider_exception]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[provider_exception]",
+          "time": 0.079,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[malformed_json]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[malformed_json]",
+          "time": 0.076,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[empty_response]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[empty_response]",
+          "time": 0.077,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[missing_credentials]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08_roadmap_provider_failures_use_deterministic_fallback[missing_credentials]",
+          "time": 0.073,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08b_background_generation_unexpected_failure_marks_failed_terminal_state",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E08b_background_generation_unexpected_failure_marks_failed_terminal_state",
+          "time": 0.079,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E09",
+      "feature": "roadmap",
+      "required_behavior": "Regeneration failure preserves progress; success carries matching",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E09_roadmap_regeneration_failure_preserves_progress_and_success_carries_matching",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_gap_roadmap.py::test_E09_roadmap_regeneration_failure_preserves_progress_and_success_carries_matching",
+          "time": 0.175,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E10",
+      "feature": "mentor",
+      "required_behavior": "Mentor provider unavailable preserves user message and returns safe error",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10_mentor_provider_unavailable_preserves_user_message",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10_mentor_provider_unavailable_preserves_user_message",
+          "time": 0.928,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10b_mentor_missing_provider_config_safe_error",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E10b_mentor_missing_provider_config_safe_error",
+          "time": 0.47,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E11",
+      "feature": "mentor",
+      "required_behavior": "Mentor retry avoids duplicate messages",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E11_mentor_retry_and_duplicate_prevention",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E11_mentor_retry_and_duplicate_prevention",
+          "time": 0.63,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E12",
+      "feature": "interview-text",
+      "required_behavior": "Text interview starts without provider using deterministic fallback",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[missing_credentials]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[missing_credentials]",
+          "time": 0.459,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[provider_unavailable]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[provider_unavailable]",
+          "time": 0.452,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[empty_response]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[empty_response]",
+          "time": 0.453,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[malformed_output]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E12_interview_start_without_provider_uses_deterministic_fallback[malformed_output]",
+          "time": 0.454,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E13",
+      "feature": "interview-text",
+      "required_behavior": "Text interview follow-up preserves answer on provider failure",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E13_interview_followup_failure_preserves_answer_and_degrades",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E13_interview_followup_failure_preserves_answer_and_degrades",
+          "time": 0.606,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E14",
+      "feature": "interview-text",
+      "required_behavior": "Text interview evaluation fallback is deterministic and safe",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14_interview_evaluation_fallback_is_deterministic_and_safe",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14_interview_evaluation_fallback_is_deterministic_and_safe",
+          "time": 2.766,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[missing_credentials]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[missing_credentials]",
+          "time": 1.132,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[empty_response]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[empty_response]",
+          "time": 1.387,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[invalid_json]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[invalid_json]",
+          "time": 1.429,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[missing_fields]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[missing_fields]",
+          "time": 2.083,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[invalid_scores]",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14b_evaluation_malformed_or_missing_provider_falls_back[invalid_scores]",
+          "time": 1.22,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14c_evaluation_short_and_no_student_answers",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_mentor_interviews.py::test_E14c_evaluation_short_and_no_student_answers",
+          "time": 1.71,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "feedback source/fallback indicator not stored in schema (Batch 3C)"
+      ]
+    },
+    {
+      "case_id": "E15",
+      "feature": "interview-voice",
+      "required_behavior": "Voice question generation falls back safely and recovers",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "lib/interview/voice-turn.eval.test.ts::E15 voice question generation fallback (real route)",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "E15 voice question generation fallback (real route) > E15A valid provider response",
+            "E15 voice question generation fallback (real route) > E15B provider unavailable falls back to question bank with degraded metadata",
+            "E15 voice question generation fallback (real route) > E15D/E15E empty or invalid provider output falls back to bank question",
+            "E15 voice question generation fallback (real route) > E15C missing provider config falls back with degraded metadata",
+            "E15 voice question generation fallback (real route) > E15F/G timeout and rate-limit simulation fall back",
+            "E15 voice question generation fallback (real route) > E15H recovery on later turn after failure"
+          ],
+          "count": 6,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "browser/mic not tested"
+      ]
+    },
+    {
+      "case_id": "E16",
+      "feature": "interview-voice",
+      "required_behavior": "Voice evaluation falls back to rule-based safely and persists report",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "lib/interview/voice-turn.eval.test.ts::E16 voice evaluation fallback (real route)",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "E16 voice evaluation fallback (real route) > E16A valid AI evaluation",
+            "E16 voice evaluation fallback (real route) > E16B/D/E/F/H malformed/invalid provider output falls back to rule-based report",
+            "E16 voice evaluation fallback (real route) > E16B provider unavailable falls back to rule-based and persists report",
+            "E16 voice evaluation fallback (real route) > E16 ownership: other user cannot read session report"
+          ],
+          "count": 4,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "no duplicate-finish stress test; browser not tested"
+      ]
+    },
+    {
+      "case_id": "E17",
+      "feature": "ai-reliability",
+      "required_behavior": "Timeout/retry/provider failure behavior bounded and safe",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E17A_successful_first_request_records_usage_fields",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E17A_successful_first_request_records_usage_fields",
+          "time": 0.09,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E17B_E17C_E17E_timeout_and_repeated_timeout_no_app_retry_loop",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E17B_E17C_E17E_timeout_and_repeated_timeout_no_app_retry_loop",
+          "time": 1.44,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E17K_L_empty_and_malformed_provider_response_handling",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E17K_L_empty_and_malformed_provider_response_handling",
+          "time": 0.178,
+          "message": ""
+        },
+        {
+          "expected": "lib/llm-reliability.test.ts::throws when no provider is available / all fail (no infinite retry)",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "frontend llm reliability (E17/E18 cross-runtime) > throws when no provider is available / all fail (no infinite retry)"
+          ],
+          "count": 1,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "live provider timeout/latency not exercised offline (mocked boundary)"
+      ]
+    },
+    {
+      "case_id": "E18",
+      "feature": "ai-reliability",
+      "required_behavior": "Rate limiting/quota handled safely and bounded",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E17F_G_H_I_J_provider_errors_propagate_no_retry",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E17F_G_H_I_J_provider_errors_propagate_no_retry",
+          "time": 2.456,
+          "message": ""
+        },
+        {
+          "expected": "lib/llm-reliability.test.ts::tries next provider on non-ok/empty and returns first usable response",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "frontend llm reliability (E17/E18 cross-runtime) > tries next provider on non-ok/empty and returns first usable response"
+          ],
+          "count": 1,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "quota-exhaustion messaging is not uniform across features: mentor returns 429, while opening-question/gap/roadmap/resume paths use deterministic fallbacks without an AI-skip label",
+        "no live provider 429 response exercised offline"
+      ]
+    },
+    {
+      "case_id": "E19",
+      "feature": "ai-usage",
+      "required_behavior": "Daily usage limit enforced per user and UTC day",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E19_daily_usage_limit_enforced_before_provider_call",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E19_daily_usage_limit_enforced_before_provider_call",
+          "time": 0.104,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E19G_daily_reset_boundary_uses_utc_day",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E19G_daily_reset_boundary_uses_utc_day",
+          "time": 0.093,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_quota_concurrency.py::test_Q02_student_exactly_at_daily_limit",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_quota_concurrency.py::test_Q02_student_exactly_at_daily_limit",
+          "time": 0.089,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_quota_concurrency.py::test_Q04_one_remaining_slot_10_concurrent_requests",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_quota_concurrency.py::test_Q04_one_remaining_slot_10_concurrent_requests",
+          "time": 0.11,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_quota_concurrency.py::test_Q10_utc_midnight_reset",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_quota_concurrency.py::test_Q10_utc_midnight_reset",
+          "time": 0.092,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_quota_concurrency.py::test_Q14_internal_retries_do_not_consume_extra_quota",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_quota_concurrency.py::test_Q14_internal_retries_do_not_consume_extra_quota",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "E20",
+      "feature": "ai-usage",
+      "required_behavior": "Token usage/cost accounting is honest and bounded",
+      "execution_status": "PASS",
+      "acceptance_status": "PARTIAL",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E20_cost_calculation_controlled_pricing_and_edge_cases",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E20_cost_calculation_controlled_pricing_and_edge_cases",
+          "time": 0.001,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_ai_evaluation_reliability.py::test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_evaluation_reliability.py::test_E20_orchestrator_returns_token_usage_and_cost_no_fabrication",
+          "time": 0.089,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": [
+        "caller persistence/duplicate prevention/cross-runtime voice accounting incomplete"
+      ]
+    },
+    {
+      "case_id": "R01",
+      "feature": "Backend provider success",
+      "required_behavior": "successful first attempt returns content and one call",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R01_successful_first_attempt",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R01_successful_first_attempt",
+          "time": 0.091,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R02",
+      "feature": "Backend timeout",
+      "required_behavior": "connection timeout retries bounded and can recover",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R02_connection_timeout_bounded_retry",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R02_connection_timeout_bounded_retry",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R03",
+      "feature": "Backend timeout",
+      "required_behavior": "read timeout bounded retries then exhausts",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R03_read_timeout_bounded_retry_then_exhaust",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R03_read_timeout_bounded_retry_then_exhaust",
+          "time": 0.091,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R04",
+      "feature": "Backend deadline",
+      "required_behavior": "total operation deadline exhaustion prevents calls",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R04_total_operation_deadline_exhaustion",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R04_total_operation_deadline_exhaustion",
+          "time": 0.088,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R05",
+      "feature": "Backend retry",
+      "required_behavior": "transient failure followed by success",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R05_transient_failure_then_success",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R05_transient_failure_then_success",
+          "time": 0.087,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R06",
+      "feature": "Backend retry",
+      "required_behavior": "repeated transient failure exhaustion",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R06_repeated_transient_failure_exhaustion",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R06_repeated_transient_failure_exhaustion",
+          "time": 0.091,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R07",
+      "feature": "Backend classification",
+      "required_behavior": "invalid request without retry",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R07_invalid_request_without_retry",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R07_invalid_request_without_retry",
+          "time": 0.087,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R08",
+      "feature": "Backend classification",
+      "required_behavior": "invalid credentials without duplicate attempts",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R08_invalid_credentials_without_duplicate_attempts",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R08_invalid_credentials_without_duplicate_attempts",
+          "time": 0.086,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R09",
+      "feature": "Backend classification",
+      "required_behavior": "insufficient credits without repeated consumption",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R09_insufficient_credits_without_repeated_consumption",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R09_insufficient_credits_without_repeated_consumption",
+          "time": 0.087,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R10",
+      "feature": "Backend rate limit",
+      "required_behavior": "429 with valid Retry-After",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R10_rate_limit_with_valid_retry_after",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R10_rate_limit_with_valid_retry_after",
+          "time": 0.088,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R11",
+      "feature": "Backend rate limit",
+      "required_behavior": "429 without Retry-After uses bounded backoff",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R11_rate_limit_without_retry_after_uses_bounded_backoff",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R11_rate_limit_without_retry_after_uses_bounded_backoff",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R12",
+      "feature": "Backend rate limit",
+      "required_behavior": "invalid Retry-After ignored",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R12_invalid_retry_after_ignored",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R12_invalid_retry_after_ignored",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R13",
+      "feature": "Backend rate limit",
+      "required_behavior": "excessive Retry-After does not sleep forever",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R13_excessive_retry_after_does_not_sleep_forever",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R13_excessive_retry_after_does_not_sleep_forever",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R14",
+      "feature": "Backend rate limit",
+      "required_behavior": "HTTP-date Retry-After supported",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R14_http_date_retry_after_supported",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R14_http_date_retry_after_supported",
+          "time": 0.089,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R15",
+      "feature": "Backend transient",
+      "required_behavior": "HTTP 500 recovery",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R15_provider_http_500_recovery",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R15_provider_http_500_recovery",
+          "time": 0.089,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R16",
+      "feature": "Backend transient",
+      "required_behavior": "HTTP 503 exhaustion",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R16_provider_http_503_exhaustion",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R16_provider_http_503_exhaustion",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R17",
+      "feature": "Backend malformed",
+      "required_behavior": "empty provider response",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R17_empty_provider_response",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R17_empty_provider_response",
+          "time": 0.089,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R18",
+      "feature": "Backend malformed",
+      "required_behavior": "malformed provider response",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R18_malformed_provider_response",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R18_malformed_provider_response",
+          "time": 0.088,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R19",
+      "feature": "Backend cancellation",
+      "required_behavior": "user cancellation no extra attempts",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R19_user_cancellation_no_extra_attempts",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R19_user_cancellation_no_extra_attempts",
+          "time": 0.083,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R20",
+      "feature": "SDK retry ownership",
+      "required_behavior": "real SDK transport proves no retry multiplication",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R20_sdk_retry_multiplication_prevention_real_sdk_transport",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R20_sdk_retry_multiplication_prevention_real_sdk_transport",
+          "time": 0.09,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R21",
+      "feature": "Frontend deadline",
+      "required_behavior": "total provider-chain deadline",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "lib/llm-batch4a.test.ts::R21 respects total provider-chain deadline (no extra provider call after budget)",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "Batch 4A frontend LLM reliability R21-R23 > R21 respects total provider-chain deadline (no extra provider call after budget)",
+            "Batch 4A frontend LLM reliability R21-R23 > R22 recovers to next provider after 429 and returns usable response",
+            "Batch 4A frontend LLM reliability R21-R23 > R23 all providers unavailable terminates deterministically"
+          ],
+          "count": 3,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R22",
+      "feature": "Frontend recovery",
+      "required_behavior": "provider recovery after 429",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "lib/llm-batch4a.test.ts::R22 recovers to next provider after 429 and returns usable response",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "Batch 4A frontend LLM reliability R21-R23 > R22 recovers to next provider after 429 and returns usable response"
+          ],
+          "count": 1,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R23",
+      "feature": "Frontend exhaustion",
+      "required_behavior": "all providers unavailable terminates deterministically",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "lib/llm-batch4a.test.ts::R23 all providers unavailable terminates deterministically",
+          "kind": "frontend",
+          "status": "PASS",
+          "actual": [
+            "Batch 4A frontend LLM reliability R21-R23 > R21 respects total provider-chain deadline (no extra provider call after budget)",
+            "Batch 4A frontend LLM reliability R21-R23 > R22 recovers to next provider after 429 and returns usable response",
+            "Batch 4A frontend LLM reliability R21-R23 > R23 all providers unavailable terminates deterministically"
+          ],
+          "count": 3,
+          "messages": []
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R24",
+      "feature": "Feature preservation",
+      "required_behavior": "mentor message preserved on provider failure (bounded)",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R24_mentor_message_preserved_on_provider_failure",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R24_mentor_message_preserved_on_provider_failure",
+          "time": 0.088,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_batch4b3_feature_quota.py::test_F04_F11_mentor_quota_exhausted_preserves_user_message",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_batch4b3_feature_quota.py::test_F04_F11_mentor_quota_exhausted_preserves_user_message",
+          "time": 0.479,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    },
+    {
+      "case_id": "R25",
+      "feature": "Feature preservation",
+      "required_behavior": "interview answer persistence contract (bounded failure)",
+      "execution_status": "PASS",
+      "acceptance_status": "VERIFIED",
+      "mapped_tests": [
+        {
+          "expected": "backend/tests/test_ai_reliability_batch4a.py::test_R25_interview_answer_persistence_contract",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_ai_reliability_batch4a.py::test_R25_interview_answer_persistence_contract",
+          "time": 0.09,
+          "message": ""
+        },
+        {
+          "expected": "backend/tests/test_batch4b3_feature_quota.py::test_F06_interview_answer_provider_failure_preserves_answer",
+          "kind": "backend",
+          "status": "PASS",
+          "actual": "backend/tests/test_batch4b3_feature_quota.py::test_F06_interview_answer_provider_failure_preserves_answer",
+          "time": 0.489,
+          "message": ""
+        }
+      ],
+      "missing_tests": [],
+      "known_limitations": []
+    }
+  ]
+}

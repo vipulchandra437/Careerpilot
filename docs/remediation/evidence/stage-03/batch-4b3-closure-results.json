@@ -1,0 +1,90 @@
+{
+  "batch": "4B-3 closure",
+  "date": "2026-12-23",
+  "head_at_start": "5e58fc9",
+  "purpose": "Close remaining local acceptance gaps: resume parsing/challenge generation/interview feedback feature paths, interview transaction safety, authenticated browser verification, E17/E18 review.",
+  "feature_integration": {
+    "test_file": "backend/tests/test_batch4b3_feature_quota.py",
+    "tests": 22,
+    "result": "PASS",
+    "added_this_closure": [
+      "F02/F04/F11 resume parsing (upload, regex fallback, snapshot persisted)",
+      "F02/F04 challenge generation (valid mocked challenge -> 200; exhausted quota -> direct 429)",
+      "F02/F04 interview feedback (quota delta measured, deterministic fallback items)",
+      "F01 shared auth invariant across 6 AI endpoints (401, zero provider calls)"
+    ],
+    "documented_findings": [
+      "Challenge generation performs up to 2 service-level LLM attempts (corrective retry), consuming 2 quota admissions for one user action when the first output is invalid. Policy says the quota unit is one call_llm invocation; this is a service-level retry outside call_llm. Carried to Batch 4C as an accounting gap.",
+      "Gap/roadmap/resume/opening-question fallbacks return HTTP 200 without an AI-skip label (documented fallback, not a quota bypass).",
+      "Voice interview remains outside backend quota (RB-08/RB-12, Batch 4C/5)."
+    ]
+  },
+  "interview_transaction_safety": {
+    "test_file": "backend/tests/test_batch4b3_interview_tx.py",
+    "tests": 6,
+    "result": "PASS",
+    "defect_found_and_fixed": {
+      "id": "B4B3-D04",
+      "title": "Concurrent interview answers produced duplicate transcript order indexes",
+      "reproduction": "Two parallel submit_answer calls on one session produced order indexes [0,1,1,2,2]",
+      "root_cause": "Turns were read, inserted and committed without serializing concurrent answers for the same session; no unique constraint exists on (session_id, order_index).",
+      "fix": "Take a row/write lock on the interview session (no-op UPDATE) around the answer insert and again around the follow-up insert, so order indexes are assigned from a fresh read.",
+      "regression": "test_T01_concurrent_answers_no_lost_data_unique_order"
+    },
+    "other_cases": {
+      "T02_duplicate_identical_answer": "recorded: two turns (no replay idempotency; A4 carried to 4C)",
+      "T03_ownership": "PASS (other user rejected)",
+      "T04_provider_failure_after_answer": "PASS (answer + fallback follow-up persisted)",
+      "T05_recovery": "PASS (later answer works after degraded one)",
+      "T06_one_quota_slot_per_answer": "PASS"
+    }
+  },
+  "browser_verification": {
+    "infrastructure": "in-app browser MCP tools (browser.*) with a local disposable stack: backend 127.0.0.1:8010 (SQLite temp DB, empty OPENROUTER_API_KEY, LLM_DAILY_CALL_LIMIT=1), frontend 127.0.0.1:3010 (Next dev), disposable Prisma DB.",
+    "executed": [
+      "Signup via UI -> /dashboard",
+      "Started technical mock interview (deterministic opening question)",
+      "Submitted an answer -> interview continued with deterministic fallback question",
+      "Reloaded and repeated; direct API probe and in-page fetch capture"
+    ],
+    "observed": [
+      "API answer response: HTTP 200 with degraded=true and message 'AI feedback is temporarily unavailable. Your answer has been saved...' (captured in-page)",
+      "Answer text persisted in the DB and shown in the transcript",
+      "The amber degraded notice was NOT observed in the rendered UI even after a clean rebuild; React notice state stayed empty while the response carried the message. Root cause not conclusively established.",
+      "After a page reload the interview session is not restored (no resume of the saved session/answers in the UI), although the turns remain in the DB."
+    ],
+    "verdict": "PARTIAL - authenticated browser flow works and answers persist, but degraded-notice rendering and reload resume are unverified/not working as intended.",
+    "caveat": "An initial dev-server run served a stale bundle; the frontend was restarted with a clean .next (old cache moved out of the repo) before the second round. Both rounds showed no notice."
+  },
+  "partial_ai_acceptance": {
+    "E17": "PARTIAL retained - timeout/retry/deadline/cancellation/SDK-retry assertions exist; live provider timeout not exercised offline.",
+    "E18": "PARTIAL retained - Retry-After/classification proven; quota messaging not uniform across features; no live 429.",
+    "future_assignments_preserved": {"E20": "Batch 4C", "E14": "Batch 4D", "E15/E16": "Batch 5", "E01/E03": "Batch 6"},
+    "A4": "Q15 is not replay idempotency; duplicate completion accounting goes to Batch 4C.",
+    "A5": "Unknown cost/missing usage may appear as zero; carried to Batch 4C."
+  },
+  "regression": {
+    "backend_full_with_postgres": {"result": "518 passed, 0 skipped, 0 failed, 2 warnings", "duration": "310.21s", "baseline": "505 passed"},
+    "coverage": {"result": "507 passed", "coverage": "88.25%", "baseline": "87.88%", "change": "+0.37"},
+    "ruff_backend": "PASS",
+    "frontend": {"lint": "PASS", "typecheck": "PASS", "tests": "136 passed", "build": "not rerun (no frontend app changes in this closure; Batch 4B-3 build PASS preserved)"},
+    "unified_eval": [
+      {"run_id": "batch4b3-closure-run1", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL / 0 UNVERIFIED / 0 FAILED", "backend_tests": "123 passed", "frontend_tests": "16 passed", "issues": 0},
+      {"run_id": "batch4b3-closure-run2", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL / 0 UNVERIFIED / 0 FAILED", "backend_tests": "123 passed", "frontend_tests": "16 passed", "issues": 0}
+    ],
+    "warnings": "2 third-party deprecations only (starlette/anyio BlockingPortal alias; FastAPI HTTP_422_UNPROCESSABLE_ENTITY); zero quota warnings."
+  },
+  "defects_and_fixes": [
+    {"id": "B4B3-D04", "file": "backend/services/interviews.py", "fix": "session row lock around answer/follow-up inserts"},
+    {"id": "B4B3-D05", "file": "backend/services/coding_challenges.py", "fix": "re-raise HTTPException so quota exhaustion returns 429 instead of a misleading 502"}
+  ],
+  "remaining_findings": [
+    "F12 degraded notice not rendered (open, root cause not established)",
+    "Interview session not resumable after reload (UX gap)",
+    "Service-level challenge corrective retry can consume 2 quota slots (Batch 4C)",
+    "Pillow CVE-2026-137940 blocks pip-audit (release blocker, separate)",
+    "Remote CI/deploy not verified",
+    "DB-004 production DB verification blocked"
+  ],
+  "verdict": "PASS for local Batch 4B-3 closure scope with recorded PARTIAL items; CI acceptance not established."
+}

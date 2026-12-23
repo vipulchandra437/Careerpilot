@@ -21,6 +21,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -219,6 +220,10 @@ async def generate_challenge(
                         )
                         db.add(challenge)
                         break
+            except HTTPException:
+                # e.g. daily AI quota (429): surface it directly instead of
+                # retrying and reporting a misleading 502.
+                raise
             except Exception:
                 challenge = None
 

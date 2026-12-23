@@ -21,7 +21,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai.orchestrator import orchestrator
@@ -245,6 +245,10 @@ async def submit_answer(
     if session.status != "in_progress":
         raise ValueError("interview already ended")
 
+    # Serialize concurrent answers for this session: the no-op UPDATE takes a row
+    # lock (PostgreSQL) / write lock (SQLite) until the answer is committed, so
+    # order indexes come from a fresh read instead of racing duplicates.
+    await db.execute(text("UPDATE interview_sessions SET status = status WHERE id = :id"), {"id": session.id})
     turns = await get_turns(db, session)
     db.add(
         InterviewTurn(
@@ -275,12 +279,15 @@ async def submit_answer(
         follow_up = _fallback_question(session, turns_after_answer, session.target_role_name or "the user's target role")
         degraded = True
 
+    # Re-lock for the follow-up insert: the LLM call above ran without a lock, so
+    # another answer may have committed in between; assign the order under the lock.
+    await db.execute(text("UPDATE interview_sessions SET status = status WHERE id = :id"), {"id": session.id})
     db.add(
         InterviewTurn(
             session_id=session.id,
             role="interviewer",
             content=follow_up,
-            order_index=_next_order(turns_after_answer),
+            order_index=_next_order(await get_turns(db, session)),
         )
     )
     await db.commit()

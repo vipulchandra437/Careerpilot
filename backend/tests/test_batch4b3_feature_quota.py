@@ -11,6 +11,7 @@ Matrix coverage strategy (documented, not silently skipped):
   HTTP/degraded-state contract it depends on. Voice UI is Batch 5.
 """
 import contextlib
+import json
 import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -24,7 +25,7 @@ from backend import cache
 from backend.ai.orchestrator import Orchestrator
 from backend.database import Base, async_session, engine
 from backend.main import app
-from backend.tests.test_ai_quota_concurrency import _fake_client
+from backend.tests.test_ai_quota_concurrency import _fake_client, _resp
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -236,6 +237,7 @@ async def test_F06_interview_answer_provider_failure_preserves_answer():
             r = await c.post(f"/api/interviews/{sid}/answer", json={"content": "Saved answer"}, headers=headers)
         assert r.status_code == 200, r.text
         assert r.json()["degraded"] is True
+        assert "saved" in r.json()["message"].lower()
         tr = (await c.get(f"/api/interviews/{sid}", headers=headers)).json()["transcript"]
         assert any(t["role"] == "student" and t["content"] == "Saved answer" for t in tr)
 
@@ -258,6 +260,7 @@ async def test_F04_interview_answer_quota_exhausted_preserves_answer():
     # OBSERVED contract (recorded): fallback path returns 200 with degraded=true.
     assert r.status_code == 200
     assert r.json()["degraded"] is True
+    assert "saved" in r.json()["message"].lower()
 
 
 # ---------------- Gap analysis ----------------
@@ -379,3 +382,149 @@ async def test_F04_resume_analysis_quota_exhausted():
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
 
+
+# ---------------- Resume parsing ----------------
+
+@pytest.mark.asyncio
+async def test_F02_resume_parsing_consumes_one_slot():
+    client, comp = _fake_client()
+    async with _client("10.90.2.1") as c:
+        headers, email = await _signup(c)
+        with _service_llm_enabled("backend.services.resume_ai"), _ai(5, client):
+            r = await c.post(
+                "/api/profile/resume",
+                files={"file": ("resume.txt", b"John Doe\nSkills: Python, SQL\nExperience: Intern at Acme\n", "text/plain")},
+                headers=headers,
+            )
+        assert r.status_code == 200, r.text
+        assert (await _quota(await _uid(email))) == 1
+        assert comp.calls == 1
+        assert r.json()["data"]["skills"]
+
+
+@pytest.mark.asyncio
+async def test_F04_F11_resume_parsing_quota_exhausted_fallback():
+    client, comp = _fake_client()
+    async with _client("10.90.2.2") as c:
+        headers, email = await _signup(c)
+        uid = await _uid(email)
+        await _seed_quota(uid, 1)
+        with _service_llm_enabled("backend.services.resume_ai"), _ai(1, client):
+            r = await c.post(
+                "/api/profile/resume",
+                files={"file": ("resume.txt", b"Jane Doe\nSkills: Python, Docker\n", "text/plain")},
+                headers=headers,
+            )
+        assert r.status_code == 200, r.text
+        assert comp.calls == 0
+        assert (await _quota(uid)) == 1  # no extra admission
+        snap = (await c.get("/api/profile/snapshot", headers=headers)).json()
+        assert snap["resume_data"]["skills"]  # work still persisted via regex fallback
+
+
+# ---------------- Challenge generation ----------------
+
+VALID_CHALLENGE = json.dumps({
+    "title": "Sum two integers",
+    "prompt": "Read two integers and print their sum.",
+    "function_signature": "def solve(a: int, b: int) -> int",
+    "starter_code": "a, b = map(int, input().split())\nprint(a + b)",
+    "test_cases": [
+        {"name": "t1", "stdin": "1 2", "expected": "3"},
+        {"name": "t2", "stdin": "2 3", "expected": "5"},
+        {"name": "t3", "stdin": "0 0", "expected": "0"},
+    ],
+    "expected_time_complexity": "O(1)",
+})
+
+
+@pytest.mark.asyncio
+async def test_F02_challenge_generation_consumes_one_slot():
+    client, comp = _fake_client(effects=[_resp(VALID_CHALLENGE)])
+    async with _client("10.90.2.3") as c:
+        headers, email = await _signup(c)
+        with _service_llm_enabled("backend.services.coding_challenges"), _ai(5, client):
+            r = await c.post("/api/challenges/generate", json={"skill": "Python", "difficulty": "beginner", "language": "python"}, headers=headers)
+        assert r.status_code == 200, r.text
+        assert (await _quota(await _uid(email))) == 1
+        assert comp.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_F04_challenge_generation_quota_exhausted_fallback():
+    client, comp = _fake_client()
+    async with _client("10.90.2.4") as c:
+        headers, email = await _signup(c)
+        uid = await _uid(email)
+        await _seed_quota(uid, 1)
+        with _service_llm_enabled("backend.services.coding_challenges"), _ai(1, client):
+            r = await c.post("/api/challenges/generate", json={"skill": "Python", "difficulty": "beginner", "language": "python"}, headers=headers)
+        assert comp.calls == 0
+        assert (await _quota(uid)) == 1
+        # Direct 429 (Batch 4B-3 closure fix); previously a misleading 502.
+        assert r.status_code == 429
+        assert "daily llm limit" in r.json()["detail"].lower()
+
+
+# ---------------- Interview feedback ----------------
+
+async def _ended_session(c, headers, client) -> str:
+    with _ai(5, client):
+        s = await c.post("/api/interviews/sessions", json={"type": "technical"}, headers=headers)
+        sid = s.json()["session"]["id"]
+        await c.post(f"/api/interviews/{sid}/answer", json={"content": "I built a cache."}, headers=headers)
+        await c.post(f"/api/interviews/{sid}/end", headers=headers)
+    return sid
+
+
+@pytest.mark.asyncio
+async def test_F02_interview_feedback_consumes_one_slot():
+    opener, _ = _fake_client()
+    client, comp = _fake_client()
+    async with _client("10.90.2.5") as c:
+        headers, email = await _signup(c)
+        sid = await _ended_session(c, headers, opener)
+        uid = await _uid(email)
+        before = await _quota(uid)
+        with _ai(5, client):
+            r = await c.post(f"/api/interviews/{sid}/feedback", headers=headers)
+        assert r.status_code == 200, r.text
+        assert comp.calls == 1
+        assert (await _quota(uid)) == before + 1
+
+
+@pytest.mark.asyncio
+async def test_F04_interview_feedback_quota_exhausted_fallback():
+    opener, _ = _fake_client()
+    client, comp = _fake_client()
+    async with _client("10.90.2.6") as c:
+        headers, email = await _signup(c)
+        sid = await _ended_session(c, headers, opener)
+        uid = await _uid(email)
+        await _seed_quota(uid, 1)
+        with _ai(1, client):
+            r = await c.post(f"/api/interviews/{sid}/feedback", headers=headers)
+        assert comp.calls == 0
+        assert (await _quota(uid)) == 1
+        assert r.status_code == 200, r.text
+        assert r.json()["feedback"]["feedback_items"]  # deterministic fallback still produces items
+
+
+# ---------------- F01 shared auth invariant across AI endpoints ----------------
+
+@pytest.mark.asyncio
+async def test_F01_ai_endpoints_reject_unauthenticated_without_provider_calls():
+    client, comp = _fake_client()
+    missing = str(uuid.uuid4())
+    async with _client("10.90.2.7") as c:
+        with _ai(5, client):
+            calls = [
+                await c.post("/api/mentor/messages", json={"content": "hi"}),
+                await c.post("/api/gap/analyze", json={"target_role_id": missing}),
+                await c.post("/api/interviews/sessions", json={"type": "technical"}),
+                await c.post("/api/challenges/generate", json={"skill": "Python", "difficulty": "beginner", "language": "python"}),
+                await c.post(f"/api/interviews/{missing}/feedback"),
+                await c.post("/api/profile/resume", files={"file": ("r.txt", b"x", "text/plain")}),
+            ]
+    assert [r.status_code for r in calls] == [401] * len(calls)
+    assert comp.calls == 0

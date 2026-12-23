@@ -171,3 +171,13 @@ Ready to start Batch 4C on owner go-ahead. Batch 4C was not started.
 - `CareerPilot_Audit.md`: A1 (Pillow advisory) remains open with no upstream fix; A2 (Windows-only PG harness) is resolved by the portable `_pg_runtime.py`; A4 (Q15 not replay idempotency) and A5 (unknown cost as zero) are confirmed and carried to Batch 4C.
 - `CareerPilot_Roadmap.md`: mark Batch 4B-2 and 4B-3 complete locally, Batch 4B overall complete locally, and 4C as next (usage/cost/idempotency/voice accounting).
 - `CareerPilot_Phase_Tracker.md`: Stage 3 is not complete yet; remaining items are RB-06..RB-12, 8 partial eval cases, dependency audit, remote CI and prod DB verification.
+
+## Batch 4B-3 closure (2026-12-23)
+
+- Feature integration completed for resume parsing, challenge generation and interview feedback, plus a shared F01 auth invariant across 6 AI endpoints: `backend/tests/test_batch4b3_feature_quota.py` now has 22 tests, all PASS.
+- Interview transaction safety: `backend/tests/test_batch4b3_interview_tx.py` (6 tests) PASS. Confirmed defect B4B3-D04 (concurrent answers produced duplicate order indexes) fixed with a session row/write lock; duplicate identical answers are recorded as non-idempotent (A4 -> Batch 4C).
+- Challenge quota exhaustion now returns a direct 429 (B4B3-D05) instead of a misleading 502.
+- Authenticated browser verification (local disposable stack, browser MCP): signup, interview start, answer send, transcript persistence observed. PARTIAL: the amber degraded notice did not render even though the API returned `degraded=true` + message (root cause not established), and the interview is not resumable after reload.
+- E17/E18 retained PARTIAL with narrowed, accurate limitations; E19/R24/R25 remain VERIFIED; future assignments (E20/4C, E14/4D, E15-E16/5, E01/E03/6) preserved.
+- Regression: backend with PG 518 passed / 0 skipped / 0 failed / 2 third-party warnings; coverage 88.25% (prev 87.88%); frontend lint/typecheck/136 tests PASS (build unchanged); unified eval batch4b3-closure-run1 and -run2 each 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL, 0 issues.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4b3-closure-results.json`.

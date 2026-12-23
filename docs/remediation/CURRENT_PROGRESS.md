@@ -155,3 +155,11 @@
 - Full regression: backend with PG 505 passed / 0 skipped / 0 failed / 2 third-party warnings; coverage 87.88% (prev 87.38%); frontend lint/typecheck/136 tests/build PASS; unified eval batch4b3-final-run1 and -run2 each 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL, 0 issues.
 - Blocked: browser smoke (no wired browser session), remote CI (not pushed), DB-004 prod check.
 - Evidence: `docs/remediation/evidence/stage-03/batch-4b3-results.json`; report `docs/remediation/STAGE_03_BATCH_4B3_REPORT.md`.
+
+## Batch 4B-3 closure (local, 2026-12-23)
+- Feature quota integration completed for resume parsing, challenge generation and interview feedback + shared F01 auth invariant (22 feature tests PASS).
+- Interview transaction safety: concurrent-answer duplicate order indexes (B4B3-D04) fixed with a session row lock; 6 tx tests PASS. Challenge quota exhaustion now 429 (B4B3-D05).
+- Browser verification PARTIAL: authenticated flow + persistence observed; degraded notice not rendered (open finding) and no session resume after reload.
+- Regression: 518 backend tests passed with PG (505 baseline), coverage 88.25% (87.88% baseline), frontend 136 tests PASS, unified eval x2 45/45 execution PASS (37 VERIFIED / 8 PARTIAL).
+- Still open: F12 notice rendering, service-level challenge retry accounting (4C), RB-06..RB-12, Pillow CVE, remote CI, DB-004.
+- Evidence: docs/remediation/evidence/stage-03/batch-4b3-closure-results.json.

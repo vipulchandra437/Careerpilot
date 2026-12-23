@@ -34,3 +34,8 @@
 - Dependency audit still blocked by Pillow CVE-2026-137940 (no fixed release on PyPI). No suppression added.
 - Remote CI and production DB (DB-004) remain unverified.
 - Evidence: docs/remediation/evidence/stage-03/batch-4b3-results.json; report docs/remediation/STAGE_03_BATCH_4B3_REPORT.md.
+
+## Batch 4B-3 closure (2026-12-23)
+- AI-002 remains PARTIALLY_RESOLVED. Closure added feature-level quota coverage (resume parsing, challenge generation, feedback), interview transaction-safety fixes/tests, and recorded browser findings (degraded notice not rendered; no session resume).
+- Dependency audit still blocked by Pillow CVE-2026-137940; remote CI and DB-004 remain unverified.
+- Evidence: docs/remediation/evidence/stage-03/batch-4b3-closure-results.json; STAGE_03_BATCH_4B3_REPORT.md.
