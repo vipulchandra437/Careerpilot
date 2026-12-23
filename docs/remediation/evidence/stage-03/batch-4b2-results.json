@@ -1,0 +1,123 @@
+{
+  "batch": "4B-2",
+  "objective": "RB-05 PostgreSQL concurrency + migration verification",
+  "date": "2026-12-23",
+  "head_at_start": "2c3d4ed",
+  "environment": {
+    "postgres": "PostgreSQL 16.8 disposable local runtime, bound to 127.0.0.1 only",
+    "databases": "isolated per-test databases with synthetic users",
+    "ai_provider": "mocked provider boundary only; no live AI calls",
+    "production_access": false,
+    "secrets": "not printed; runtime password read from local temp file"
+  },
+  "defects_found_and_fixed": [
+    {
+      "id": "B4B2-D01",
+      "title": "Quota reservation seed raises primary-key UniqueViolation under multi-process PostgreSQL concurrency",
+      "file": "backend/ai/orchestrator.py",
+      "root_cause": "INSERT ... ON CONFLICT (user_id, usage_date) DO NOTHING inserted a deterministic id; when a concurrent transaction had already committed the same row, the conflict on the primary key (a non-arbiter unique index) raised IntegrityError instead of doing nothing",
+      "fix": "PostgreSQL seed now uses ON CONFLICT DO NOTHING, which covers any unique conflict (primary key or user/day) with identical intent",
+      "regression_proof": "backend/tests/test_ai_quota_concurrency_pg.py::test_PG_Q20_independent_os_process_workers (failed before fix with llm_daily_usage_pkey UniqueViolation; passes after)"
+    }
+  ],
+  "quota_matrix": {
+    "description": "Full PostgreSQL Q01-Q20 matrix (authoritative scenario bodies reused from backend/tests/test_ai_quota_concurrency.py; Q20 adds independent OS processes)",
+    "runs": 3,
+    "run_results": [
+      {"run": 1, "tests_passed": 21, "tests_failed": 0, "duration": "112.77s", "exit_code": 0},
+      {"run": 2, "tests_passed": 21, "tests_failed": 0, "duration": "117.21s", "exit_code": 0},
+      {"run": 3, "tests_passed": 21, "tests_failed": 0, "duration": "118.05s", "exit_code": 0}
+    ],
+    "cases": {
+      "Q01": "PASS (new student below limit)",
+      "Q02": "PASS (exactly at limit rejects, provider not called)",
+      "Q03": "PASS (already above limit rejects)",
+      "Q04": "PASS (1 remaining slot, 10 concurrent -> exactly 1 admitted)",
+      "Q05": "PASS (5 slots, 20 concurrent -> exactly 5 admitted)",
+      "Q06": "PASS (zero slots, concurrent all rejected)",
+      "Q07": "PASS (two students isolated)",
+      "Q08": "PASS (features share quota)",
+      "Q09": "PASS (concurrent with no counter row)",
+      "Q10": "PASS (UTC day reset)",
+      "Q11": "PASS (provider failure after admission, no refund)",
+      "Q12": "PASS (provider timeout after admission)",
+      "Q13": "PASS (cancellation after admission)",
+      "Q14": "PASS (internal retries consume one slot)",
+      "Q15": "PASS (single admission per call)",
+      "Q16": "PASS (caller rollback does not leak/oversubscribe)",
+      "Q17": "PASS (pre-existing usage preserved)",
+      "Q18": "PASS (restart persistence)",
+      "Q19": "PASS (50 concurrent -> exactly 5 admitted)",
+      "Q20": "PASS (independent OS processes)"
+    },
+    "q20_independent_process_evidence": {
+      "workers": 4,
+      "worker_pids_distinct": true,
+      "attempts_per_worker": 3,
+      "limit": 5,
+      "total_admitted": 5,
+      "total_rejected_429": 7,
+      "provider_calls": 5,
+      "final_counter": 5,
+      "separate_engines_and_connections": true,
+      "passed_runs": 3
+    },
+    "over_admission_observed": false
+  },
+  "migration_matrix": {
+    "description": "M01-M20 defined and executed by this batch (no prior M-matrix existed): fresh/legacy SQLite and PostgreSQL, quota table absence before legacy upgrade, backfill, UTC boundaries, constraints/indexes, repeat upgrade, downgrade/re-upgrade, offline DDL, read-only schema verification, runtime integration",
+    "file": "backend/tests/test_batch4b2_migration_matrix.py",
+    "result": "20 passed in 247.81s",
+    "cases": {
+      "M01": "PASS fresh SQLite upgrade reaches head with llm_daily_usage",
+      "M02": "PASS fresh SQLite quota PK/unique/indexes",
+      "M03": "PASS fresh SQLite repeat upgrade no-op",
+      "M04": "PASS legacy SQLite at 020 has no quota table",
+      "M05": "PASS legacy SQLite 020->021 backfills UTC days and keeps log rows",
+      "M06": "PASS legacy SQLite repeat upgrade no duplicates",
+      "M07": "PASS fresh PostgreSQL upgrade reaches head",
+      "M08": "PASS fresh PostgreSQL quota PK/unique/indexes",
+      "M09": "PASS fresh PostgreSQL repeat upgrade no-op",
+      "M10": "PASS legacy PostgreSQL at 020 has no quota table (genuine absence, not metadata creation)",
+      "M11": "PASS legacy PostgreSQL 020->021 creates table at head",
+      "M12": "PASS legacy PostgreSQL backfill counts match llm_usage_log",
+      "M13": "PASS legacy PostgreSQL UTC day boundary grouping",
+      "M14": "PASS legacy PostgreSQL existing user/profile/usage rows intact",
+      "M15": "PASS legacy PostgreSQL repeat upgrade no duplicates",
+      "M16": "PASS PostgreSQL downgrade 021->020 drops table; re-upgrade restores backfill",
+      "M17": "PASS PostgreSQL unique (user_id, usage_date) rejects duplicates",
+      "M18": "PASS offline PostgreSQL DDL includes quota table/indexes",
+      "M19": "PASS read-only schema verification accepts migrated PostgreSQL at head",
+      "M20": "PASS runtime reservation consumes migrated backfill then rejects at limit"
+    },
+    "data_loss_observed": false
+  },
+  "regression": {
+    "full_backend_with_postgres_available": {
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -ra",
+      "result": "487 passed, 0 skipped, 2 warnings",
+      "duration": "376.76s",
+      "warnings": "2 third-party deprecations only (anyio BlockingPortal alias via starlette; FastAPI HTTP_422_UNPROCESSABLE_ENTITY)"
+    },
+    "coverage": {
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest backend/tests/ --cov=backend --cov-report=term-missing --cov-fail-under=60 -q",
+      "result": "476 passed, 2 warnings",
+      "coverage": "87.38%",
+      "baseline_batch_4b1": "85.96%",
+      "change": "+1.42 points (no regression)"
+    },
+    "ruff": "PASS (changed files + backend/)",
+    "unified_ai_evaluation": [
+      {"run_id": "batch4b2-run1", "execution": "45/45 PASS", "acceptance": "34 VERIFIED / 11 PARTIAL / 0 UNVERIFIED / 0 FAILED", "backend_tests": "82 passed", "frontend_tests": "16 passed", "issues": 0},
+      {"run_id": "batch4b2-run2", "execution": "45/45 PASS", "acceptance": "34 VERIFIED / 11 PARTIAL / 0 UNVERIFIED / 0 FAILED", "backend_tests": "82 passed", "frontend_tests": "16 passed", "issues": 0}
+    ]
+  },
+  "remaining_blockers": [
+    "RB-06..RB-12 (usage persistence/idempotency/unknown cost/voice accounting/source labeling/voice browser E2E) remain open",
+    "11 evaluation cases remain acceptance-PARTIAL (execution passes; acceptance criteria not fully met)",
+    "Pillow CVE-2026-137940 blocks pip-audit closure (no fixed PyPI release per prior evidence)",
+    "Remote CI/deploy for latest commits not verified",
+    "DB-004 production read-only DB verification not possible without authorized access"
+  ],
+  "verdict": "PASS for Batch 4B-2 scope (RB-05 PostgreSQL concurrency + M01-M20 migration verification)"
+}

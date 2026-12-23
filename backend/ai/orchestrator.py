@@ -138,7 +138,7 @@ class Orchestrator:
                     SELECT CAST(:id AS varchar), CAST(:uid AS varchar), CAST(:day AS date), COUNT(*), CAST(:now AS timestamptz)
                     FROM llm_usage_log
                     WHERE user_id = CAST(:uid AS varchar) AND created_at >= CAST(:start AS timestamptz) AND created_at < CAST(:end AS timestamptz)
-                    ON CONFLICT (user_id, usage_date) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """
                 ).bindparams(
                     bindparam("day", type_=Date()),

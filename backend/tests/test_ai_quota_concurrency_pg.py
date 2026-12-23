@@ -1,7 +1,10 @@
-"""Batch 4B: real PostgreSQL quota concurrency (RB-05). Runs only when disposable PG runtime is available."""
+"""Batch 4B/4B-2: real PostgreSQL quota concurrency Q01-Q20 (RB-05). Runs only when disposable PG runtime is available."""
 import asyncio
+import json
 import os
 import subprocess
+import sys
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import text
+from sqlalchemy import Date, bindparam, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from backend.ai.orchestrator import Orchestrator
@@ -85,8 +88,10 @@ async def _seed_usage(session, user_id, n, day=None):
     await session.commit()
 
 async def _count_quota(session, user_id, usage_date):
-    day = usage_date.isoformat() if hasattr(usage_date, "isoformat") else usage_date
-    r = await session.execute(text("SELECT request_count FROM llm_daily_usage WHERE user_id=:uid AND date(usage_date)=date(:d)"), {"uid": user_id, "d": day})
+    day = usage_date.date() if isinstance(usage_date, datetime) else usage_date
+    # Typed Date bind: asyncpg rejects plain strings for date parameters.
+    stmt = text("SELECT request_count FROM llm_daily_usage WHERE user_id=:uid AND usage_date=:d").bindparams(bindparam("d", type_=Date()))
+    r = await session.execute(stmt, {"uid": user_id, "d": day})
     row = r.scalar_one_or_none()
     return int(row) if row is not None else 0
 
@@ -166,3 +171,53 @@ async def test_PG_Q19_high_contention_50_concurrent(pg_env):
     assert comp.calls == 5
     async with maker() as s:
         assert await _count_quota(s, uid, datetime.now(timezone.utc).date()) == 5
+
+# --- Batch 4B-2: full Q01-Q19 matrix on real PostgreSQL ---
+# The authoritative scenario bodies live in test_ai_quota_concurrency.py. Reusing them
+# here (with the sqlite_env fixture overridden to a PostgreSQL sessionmaker) proves the
+# same assertions hold under real PostgreSQL concurrency instead of duplicating 19 tests.
+
+from backend.tests import test_ai_quota_concurrency as _sqlite_cases  # noqa: E402
+
+
+@pytest_asyncio.fixture
+async def sqlite_env(pg_env):
+    return pg_env['maker']
+
+
+for _name, _fn in list(vars(_sqlite_cases).items()):
+    if _name.startswith('test_Q') and callable(_fn):
+        _target = f'test_PG_{_name[len("test_"):]}'
+        if _target not in globals():  # Q04/Q05/Q19 already have PG-specific bodies above
+            globals()[_target] = pytest.mark.asyncio(_fn)
+
+
+# --- Q20: independent OS processes, separate engines/connections ---
+
+@pytest.mark.asyncio
+async def test_PG_Q20_independent_os_process_workers(pg_env):
+    maker = pg_env['maker']
+    url = pg_env['url']
+    async with maker() as s:
+        uid = await _make_user(s)
+    limit, attempts, workers = 5, 3, 4
+    start_at = time.time() + 6.0
+    cmd = [sys.executable, '-m', 'backend.tests._quota_pg_worker', url, uid, str(limit), str(start_at), str(attempts)]
+    procs = [
+        subprocess.Popen(cmd, cwd=str(Path(__file__).resolve().parents[2]), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        for _ in range(workers)
+    ]
+    results = []
+    for p in procs:
+        out, err = p.communicate(timeout=180)
+        assert p.returncode == 0, f'worker failed: {err[-2000:]}'
+        results.append(json.loads(out.strip().splitlines()[-1]))
+    assert len({r['pid'] for r in results}) == workers  # genuinely separate OS processes
+    admitted = sum(r['admitted'] for r in results)
+    rejected = sum(r['rejected'] for r in results)
+    assert [e for r in results for e in r['other_errors']] == []
+    assert admitted == limit
+    assert rejected == workers * attempts - limit
+    assert sum(r['provider_calls'] for r in results) == limit
+    async with maker() as s:
+        assert await _count_quota(s, uid, datetime.now(timezone.utc).date()) == limit

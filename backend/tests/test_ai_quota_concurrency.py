@@ -1,13 +1,13 @@
 """Batch 4B: atomic daily AI quota (RB-04/RB-05). Mocked provider only, no live AI."""
 import asyncio
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import text
+from sqlalchemy import Date, bindparam, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -84,8 +84,13 @@ async def _count_logs(session, user_id):
 
 
 async def _count_quota(session, user_id, usage_date):
-    day = usage_date.isoformat() if hasattr(usage_date, "isoformat") else usage_date
-    r = await session.execute(text("SELECT request_count FROM llm_daily_usage WHERE user_id=:uid AND date(usage_date)=date(:d)"), {"uid": user_id, "d": day})
+    day = usage_date.date() if isinstance(usage_date, datetime) else usage_date
+    if isinstance(day, str):
+        day = date.fromisoformat(day[:10])
+    # Typed Date bind: SQLite gets an ISO string via SQLAlchemy (no sqlite3 adapter warning),
+    # PostgreSQL/asyncpg gets a real date object (it rejects plain strings).
+    stmt = text("SELECT request_count FROM llm_daily_usage WHERE user_id=:uid AND usage_date=:d").bindparams(bindparam("d", type_=Date()))
+    r = await session.execute(stmt, {"uid": user_id, "d": day})
     row = r.scalar_one_or_none()
     return int(row) if row is not None else 0
 

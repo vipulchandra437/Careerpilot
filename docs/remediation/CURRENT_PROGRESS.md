@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 4B committed (HEAD 035e081 includes Batch 4B-1 warning-fix closure); Batch 4C not started**
+- Current remediation stage: **Stage 3 Batch 4B-2 (RB-05 PostgreSQL concurrency + M01-M20 migration verification) complete locally; Batch 4B-3 not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -136,3 +136,11 @@
 - Coverage: `pytest backend/tests/ --cov=backend --cov-report=term-missing --cov-fail-under=60 -q` -> 433 passed, 5 skipped, 2 warnings, 85.96% total (>=60%). (backend/tests scope; full root collection is 449.)
 - Unified offline AI evaluation: `python tests/evaluation/run_ai_evaluation.py --run-id batch4b-warning-fix` -> 45 cases, execution 45 PASS / 0 FAIL / 0 BLOCKED / 0 NOT EXECUTED; acceptance 34 VERIFIED / 11 PARTIAL / 0 UNVERIFIED / 0 FAILED; backend 82 passed, frontend 16 passed, issues 0. Evidence: `docs/remediation/evidence/stage-03/unified/batch4b-warning-fix-report.json|.md`.
 - Remaining blockers: RB-05 full PG Q01-Q20 + Q20 process-worker + M01-M20 evidence; RB-06..RB-12; Pillow CVE-2026-137940 blocks pip-audit; remote CI/deploy verification; DB-004 prod read-only check.
+
+## Stage 3 Batch 4B-2 (RB-05 PostgreSQL + migration verification, local, 2026-12-23)
+- Full PostgreSQL Q01-Q20 matrix: 3 runs x 21 tests PASS (0 failed); Q20 uses 4 independent OS processes with their own engines/connections (distinct PIDs; 5 admitted, 7 rejected at limit 5, provider calls 5).
+- M01-M20 migration matrix: 20/20 PASS (SQLite + PostgreSQL; fresh, genuine legacy at 020 with table absent, backfill counts, UTC boundary, constraints/indexes, repeat upgrade, downgrade/re-upgrade, offline DDL, read-only schema check, runtime integration).
+- Defect found + fixed (B4B2-D01): PG quota seed could raise pkey UniqueViolation under multi-process concurrency; now `ON CONFLICT DO NOTHING`; Q20 is the regression proof.
+- Regression: full backend with PG available 487 passed/0 skipped/2 warnings; coverage 87.38% (prev 85.96%); ruff PASS; unified offline eval batch4b2-run1 + batch4b2-run2 each 45/45 execution PASS, 34 VERIFIED/11 PARTIAL, 0 issues.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4b2-results.json`; report `docs/remediation/STAGE_03_BATCH_4B2_REPORT.md`.
+- Remaining: RB-06..RB-12, 11 acceptance-partial eval cases, Pillow CVE pip-audit block, remote CI verification, DB-004 prod read-only check.

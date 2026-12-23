@@ -55,7 +55,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: concurrent requests cannot exceed configured hard limit.
 
 ## RB-05 PostgreSQL concurrency verification for usage limits
-- Status: PARTIAL (Batch 4B, local) — PG contention scenarios Q04/Q05/Q19 passed 3x on disposable local Postgres; full Q01-Q20 matrix/Q20 process-worker proof still limited.
+- Status: VERIFIED (Batch 4B-2, local) — full PostgreSQL Q01-Q20 matrix passed 3x on the disposable local runtime, including Q20 with 4 independent OS processes/engines/connections; M01-M20 migration matrix passed on SQLite + PostgreSQL (fresh, genuine legacy 020, absence-before-upgrade, UTC backfill, constraints/indexes, repeat upgrade, downgrade/re-upgrade, offline DDL, read-only schema check, runtime integration). Evidence: `docs/remediation/evidence/stage-03/batch-4b2-results.json`. Q20 exposed a real PG seed race (primary-key UniqueViolation under multi-process concurrency) in `backend/ai/orchestrator.py`; fixed with `ON CONFLICT DO NOTHING` and covered by Q20 as regression proof.
 - Related: AI-002
 - Severity: Medium
 - Affected: test/evidence only (`backend/tests`, remediation evidence)
