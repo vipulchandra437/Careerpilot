@@ -1,6 +1,8 @@
 import asyncio
+import contextlib
 import email.utils
 import inspect
+import logging
 import random
 import time
 import uuid
@@ -14,6 +16,7 @@ from sqlalchemy import Date, DateTime, bindparam, text
 from backend.config import get_settings
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -203,6 +206,53 @@ class Orchestrator:
             await db.commit()
             return int(new_count)
 
+    async def _persist_attempt(
+        self,
+        *,
+        operation_id: str,
+        attempt: int,
+        feature: str,
+        model: str,
+        user_id: uuid.UUID,
+        outcome: str,
+        resp: "LLMResponse | None" = None,
+    ) -> None:
+        """Best-effort trace of ONE actually dispatched provider attempt.
+
+        Success rows carry provider usage; failed rows are explicitly unknown
+        (zero tokens/cost is a status, not a fabricated charge). Accounting
+        errors never mask the provider outcome.
+        """
+        try:
+            from backend.database import async_session
+            from backend.services.usage import record_usage
+
+            if resp is not None:
+                tokens_in, tokens_out = resp.tokens_in, resp.tokens_out
+                cost, usage_status, cost_status = resp.cost_usd, resp.usage_status, resp.cost_status
+            else:
+                tokens_in = tokens_out = 0
+                cost = 0.0
+                usage_status = cost_status = "unknown"
+            async with async_session() as db:
+                await record_usage(
+                    db,
+                    user_id=str(user_id),
+                    feature=feature,
+                    model=model,
+                    tokens_in=tokens_in,
+                    tokens_out=tokens_out,
+                    cost_usd=cost,
+                    operation_id=operation_id,
+                    attempt_index=attempt,
+                    usage_status=usage_status,
+                    cost_status=cost_status,
+                    outcome=outcome,
+                )
+                await db.commit()
+        except Exception:  # noqa: BLE001 - accounting must never break the AI call
+            logger.warning("usage accounting failed for operation=%s attempt=%s outcome=%s", operation_id, attempt, outcome, exc_info=True)
+
     async def admit(self, user_id: uuid.UUID) -> int:
         """Public daily-quota admission (cross-runtime voice path, Batch 4C)."""
         return await self._reserve_daily_quota(user_id)
@@ -274,7 +324,7 @@ class Orchestrator:
                     usage_status, cost_status = "known", "zero_known"
                 else:
                     usage_status, cost_status = "known", "estimated"
-                return LLMResponse(
+                resp_obj = LLMResponse(
                     content=choice.message.content or "",
                     model=model,
                     tokens_in=tokens_in,
@@ -285,13 +335,35 @@ class Orchestrator:
                     usage_status=usage_status,
                     cost_status=cost_status,
                 )
+                await self._persist_attempt(
+                    operation_id=operation_id, attempt=attempt, feature=feature,
+                    model=model, user_id=user_id, outcome="success", resp=resp_obj,
+                )
+                return resp_obj
             except asyncio.CancelledError:
+                with contextlib.suppress(asyncio.CancelledError):
+                    await asyncio.shield(self._persist_attempt(
+                        operation_id=operation_id, attempt=attempt, feature=feature,
+                        model=model, user_id=user_id, outcome="cancelled",
+                    ))
                 raise
             except Exception as err:  # noqa: BLE001 - provider boundary
                 last_err = err
                 kind, _status, retry_after, retry_after_valid = self._classify_error(err)
                 if kind == "cancelled":
                     raise
+                if kind == "timeout":
+                    outcome = "timeout"
+                elif kind == "unknown":
+                    outcome = "malformed"
+                elif self._should_retry(kind):
+                    outcome = "retryable_failure"
+                else:
+                    outcome = "non_retryable_failure"
+                await self._persist_attempt(
+                    operation_id=operation_id, attempt=attempt, feature=feature,
+                    model=model, user_id=user_id, outcome=outcome,
+                )
                 if attempt >= max_attempts or not self._should_retry(kind):
                     raise
                 remaining = deadline - time.monotonic()

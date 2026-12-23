@@ -124,23 +124,32 @@ async function recordVoiceUsage(
   try {
     const base = process.env.BACKEND_API_URL;
     if (!base) return;
-    await fetch(`${base}/api/ai/usage/record`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: authHeader,
-        // Server-to-server trust header; never rendered into browser code.
-        ...(process.env.INTERNAL_API_SECRET ? { "X-Internal-Auth": process.env.INTERNAL_API_SECRET } : {}),
-      },
-      body: JSON.stringify({
-        operation_id: operationId,
-        provider,
-        model,
-        tokens_in: tokensIn,
-        tokens_out: tokensOut,
-        usage_status: usageStatus,
-      }),
-    });
+    // Bounded reconciliation: one retry, then give up (the turn already succeeded).
+    for (let i = 0; i < 2; i++) {
+      try {
+        const res = await fetch(`${base}/api/ai/usage/record`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: authHeader,
+            // Server-to-server trust header; never rendered into browser code.
+            ...(process.env.INTERNAL_API_SECRET ? { "X-Internal-Auth": process.env.INTERNAL_API_SECRET } : {}),
+          },
+          body: JSON.stringify({
+            operation_id: operationId,
+            provider,
+            model,
+            tokens_in: tokensIn,
+            tokens_out: tokensOut,
+            usage_status: usageStatus,
+          }),
+        });
+        if (res.ok) return;
+      } catch {
+        // retry once below
+      }
+      if (i === 0) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
   } catch {
     // ignore: the turn already succeeded and the admission was consumed
   }

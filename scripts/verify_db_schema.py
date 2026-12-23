@@ -43,7 +43,7 @@ REQUIRED_COLUMNS = {
     "profile_snapshots": ["profile_data"],
     "roadmaps": ["status"],
     "users": ["token_version", "is_active"],
-    "llm_usage_log": ["operation_id", "attempt_index", "usage_status", "cost_status"],
+    "llm_usage_log": ["operation_id", "attempt_index", "usage_status", "cost_status", "provider", "outcome"],
 }
 # Key indexes expected to exist (names from migrations/models).
 REQUIRED_INDEXES = {

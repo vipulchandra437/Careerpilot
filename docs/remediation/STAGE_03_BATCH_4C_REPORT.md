@@ -141,3 +141,7 @@ Docs: `docs/remediation/AI_USAGE_ACCOUNTING_POLICY.md` (new), `STAGE_03_BATCH_4C
 ## Batch 4C targeted closure
 
 A7/A8 trust-boundary findings were corrected (durable admissions, internal-auth recording, server-computed cost, stored-record responses). Backend with PG: 552 passed. Coverage: 88.62% (-0.08, explained). Frontend: 147 tests, lint/typecheck/build PASS. Unified eval x2: 45/45 execution, 38 VERIFIED / 7 PARTIAL. Corrective-retry quota policy remains unchanged pending owner approval. Evidence: `batch-4c-closure-results.json`.
+
+## Attempt accounting and recovery (final)
+
+`_persist_attempt` traces every dispatched attempt (outcome + unknown usage on failure) under one operation id; caller success persistence is idempotent against it. Recovery: admission consumption and usage insert are one transaction; unrelated integrity errors propagate; the voice runtime retries recording once. Backend with PG: 558 passed; coverage 88.76%; frontend 148 tests + build; eval x2 45/45 execution, 38 VERIFIED / 7 PARTIAL. Migration 024 verified. Evidence: `batch-4c-attempt-results.json`.

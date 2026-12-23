@@ -133,3 +133,21 @@ describe("voice cross-runtime quota", () => {
     await expect(callInterviewLLM("sys", "user", { authHeader: "Bearer token" })).rejects.toThrow(/malformed/);
     expect(providerCalls).toEqual([]);
   });
+
+  it("retries usage recording once after a failed record response", async () => {
+    stubProviderEnv();
+    vi.stubEnv("INTERNAL_API_SECRET", "internal-test");
+    let recordCalls = 0;
+    global.fetch = vi.fn(async (url: any) => {
+      if (String(url).endsWith("/api/ai/quota/admit")) return json({ admitted: true, remaining: 3, operation_id: "33333333-3333-4333-8333-333333333333" });
+      if (String(url).endsWith("/api/ai/usage/record")) {
+        recordCalls++;
+        return recordCalls === 1 ? json({ error: "temporary" }, 500) : json({ recorded: true });
+      }
+      return json({ choices: [{ message: { content: "Retry question?" } }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+    }) as any;
+
+    const result = await callInterviewLLM("sys", "user", { authHeader: "Bearer token" });
+    expect(result.text).toBe("Retry question?");
+    expect(recordCalls).toBe(2);
+  });

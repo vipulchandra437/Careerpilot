@@ -193,8 +193,11 @@ async def test_U07_retry_then_success_single_operation(env):
         resp = await Orchestrator().call_llm("mentor_chat", "p", uuid.UUID(uid))
     assert comp.calls == 2
     assert resp.attempt_index == 2
-    await _persist(env, uid, resp)
-    assert len(await _rows(env)) == 1
+    await _persist(env, uid, resp)  # idempotent: the success row already exists
+    rows = await _rows(env)
+    # Both actually dispatched attempts are traceable under ONE logical operation.
+    assert [(r.attempt_index, r.outcome) for r in rows] == [(1, "retryable_failure"), (2, "success")]
+    assert len({r.operation_id for r in rows}) == 1
 
 
 # U08 corrective challenge retry = two logical call_llm invocations (documented policy, owner decision needed)
@@ -363,3 +366,70 @@ async def test_U20_pg_concurrent_duplicate_finalization():
         await engine.dispose()
         subprocess.run([str(rt["psql"]), "-h", rt["host"], "-p", str(rt["port"]), "-U", rt["user"], "-d", "postgres", "-c", f"drop database if exists {dbname} with (force)"],
                        env=rt["env"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+# U21 timeout attempt is traceable
+@pytest.mark.asyncio
+async def test_U21_timeout_attempt_recorded(env):
+    uid = await _user(env)
+    class _Slow:
+        async def create(self, **kw):
+            await asyncio.sleep(10)
+    client = SimpleNamespace(chat=SimpleNamespace(completions=_Slow()))
+    st = _settings_obj(10)
+    st.llm_request_timeout_s = 0.1
+    st.llm_total_budget_s = 0.2
+    with patch("backend.database.async_session", env), patch("backend.ai.orchestrator.settings", st), patch.object(Orchestrator, "_get_client", lambda self: client):
+        with pytest.raises((asyncio.TimeoutError, TimeoutError)):
+            await Orchestrator().call_llm("mentor_chat", "p", uuid.UUID(uid))
+    rows = await _rows(env)
+    assert len(rows) == 1
+    assert rows[0].outcome == "timeout"
+    assert rows[0].usage_status == "unknown" and rows[0].cost_status == "unknown"
+    assert rows[0].tokens_in == 0 and float(rows[0].cost_usd) == 0
+
+
+# U22 non-retryable failure is traceable
+@pytest.mark.asyncio
+async def test_U22_non_retryable_failure_recorded(env):
+    uid = await _user(env)
+    err = RuntimeError("bad request")
+    err.status_code = 400
+    client, comp = _client([err])
+    with patch("backend.database.async_session", env), patch("backend.ai.orchestrator.settings", _settings_obj(10)), patch.object(Orchestrator, "_get_client", lambda self: client):
+        with pytest.raises(RuntimeError):
+            await Orchestrator().call_llm("mentor_chat", "p", uuid.UUID(uid))
+    rows = await _rows(env)
+    assert [(r.attempt_index, r.outcome) for r in rows] == [(1, "non_retryable_failure")]
+    assert comp.calls == 1
+
+
+# U23 malformed provider response is traceable
+@pytest.mark.asyncio
+async def test_U23_malformed_response_recorded(env):
+    uid = await _user(env)
+    client, comp = _client([SimpleNamespace()])  # no choices attribute
+    with patch("backend.database.async_session", env), patch("backend.ai.orchestrator.settings", _settings_obj(10)), patch.object(Orchestrator, "_get_client", lambda self: client):
+        with pytest.raises(AttributeError):
+            await Orchestrator().call_llm("mentor_chat", "p", uuid.UUID(uid))
+    rows = await _rows(env)
+    assert [(r.attempt_index, r.outcome) for r in rows] == [(1, "malformed")]
+    assert comp.calls == 1
+
+
+# U24 unrelated IntegrityError is not reported as a duplicate
+@pytest.mark.asyncio
+async def test_U24_unrelated_integrity_error_is_not_a_duplicate():
+    from sqlalchemy.exc import IntegrityError
+    class _Res:
+        def scalar_one_or_none(self):
+            return None
+    class _BoomSession:
+        async def execute(self, stmt):
+            return _Res()
+        def add(self, row):
+            pass
+        async def flush(self):
+            raise IntegrityError("stmt", {}, Exception("other constraint"))
+    with pytest.raises(IntegrityError):
+        await record_usage(_BoomSession(), user_id="u", feature="mentor_chat", model="m", tokens_in=1, tokens_out=1, cost_usd=0.0,
+                           operation_id="11111111-1111-4111-8111-111111111111", attempt_index=1)

@@ -1,0 +1,84 @@
+{
+  "batch": "4C final accounting completion",
+  "date": "2026-12-23",
+  "head_at_start": "62f1aa8 (worktree also contains the pushed 490d02a trust-boundary commit)",
+  "attempt_accounting": {
+    "implementation": "backend/ai/orchestrator.py::_persist_attempt records every actually dispatched provider attempt under the logical operation id, with outcome and explicit unknown usage/cost on failures.",
+    "outcomes": ["success", "retryable_failure", "non_retryable_failure", "timeout", "cancelled", "malformed"],
+    "rules": [
+      "One logical quota admission per call_llm invocation (unchanged)",
+      "No row for admission rejection or deterministic fallback (no dispatch)",
+      "Failed attempts record 0 tokens and 0 cost with usage_status/cost_status = unknown (no fabricated charge)",
+      "Caller success persistence is idempotent against the orchestrator's success row",
+      "Corrective challenge retry policy unchanged (2 admissions; owner approval needed)"
+    ],
+    "tests": {
+      "U07": "PASS: retry then success -> attempt 1 retryable_failure + attempt 2 success, one operation id",
+      "U21": "PASS: timeout -> outcome timeout, unknown usage/cost",
+      "U22": "PASS: non-retryable 400 -> outcome non_retryable_failure, one provider call",
+      "U23": "PASS: malformed provider response -> outcome malformed",
+      "Q11/Q12/Q13/Q14": "PASS in the quota matrix (failure/timeout/cancellation/retry admission semantics unchanged)"
+    },
+    "cancellation_note": "Cancelled attempts are persisted best-effort with asyncio.shield before the CancelledError is re-raised; the provider error is never masked."
+  },
+  "accounting_recovery": {
+    "problem": "Usage recording is best-effort; a temporary accounting failure must be observable and recoverable without losing the student's turn or burning the admission.",
+    "mechanisms": [
+      "The record endpoint updates consumed_at and inserts usage in ONE transaction: a persistence failure rolls back, so the admission stays unconsumed and can be retried.",
+      "record_usage re-raises an unrelated IntegrityError when no duplicate row exists (no false duplicate success).",
+      "The voice runtime retries usage recording once (bounded), then gives up; the interview turn is unaffected.",
+      "Orchestrator attempt persistence logs a warning on failure instead of silently swallowing it."
+    ],
+    "tests": {
+      "A16": "PASS: forced record failure -> admission consumed_at stays NULL -> retry succeeds with exactly one row",
+      "U24": "PASS: unrelated IntegrityError propagates",
+      "frontend": "PASS: usage record retried once after a 500 (llm-quota.test.ts)"
+    }
+  },
+  "trust_boundary_regressions": {
+    "test_voice_quota_api": "16 passed (durable admission ownership, internal secret required, cross-user/unknown/expired/purpose rejected, exact replay idempotent, conflicting replay 409, concurrent duplicate one row)",
+    "internal_secret_config": "INTERNAL_API_SECRET env (backend and Next server runtime only; empty means recording is refused). Never printed or exposed to the browser.",
+    "browser_exposure_check": "The secret is read only in server-side modules (backend api and frontend route/lib); no client component references it."
+  },
+  "regression": {
+    "backend_full_with_pg": {"result": "558 passed, 0 skipped, 0 failed, 2 warnings", "duration": "402.99s", "baseline": "552"},
+    "coverage": {"result": "547 passed", "coverage": "88.76%", "baseline": "88.62%", "change": "+0.14"},
+    "ruff": "PASS (backend/)",
+    "frontend": {"lint": "PASS", "typecheck": "PASS", "tests": "148 passed", "build": "PASS"},
+    "unified_eval": [
+      {"run_id": "batch4c-attempt-run1", "execution": "45/45 PASS", "acceptance": "38 VERIFIED / 7 PARTIAL", "backend_tests": "157 passed", "frontend_tests": "24 passed", "issues": 0},
+      {"run_id": "batch4c-attempt-run2", "execution": "45/45 PASS", "acceptance": "38 VERIFIED / 7 PARTIAL", "backend_tests": "157 passed", "frontend_tests": "24 passed", "issues": 0}
+    ],
+    "warnings": "2 third-party deprecations only (starlette/anyio BlockingPortal, FastAPI 422 constant); zero quota-related warnings"
+  },
+  "migrations": {
+    "revision": "024_llm_attempt_outcome",
+    "fresh_sqlite": "PASS",
+    "legacy_sqlite_023": "PASS (rows and counters preserved, repeat upgrade safe)",
+    "postgres_genuine_legacy": "PASS (outcome column re-added, usage row preserved)",
+    "readonly_schema_validation": "PASS (verify_db_schema requires outcome)"
+  },
+  "E20": "VERIFIED retained: attempt identity, replay idempotency, server-computed cost and voice admission are all asserted by executed tests",
+  "remaining_blockers": [
+    "Corrective challenge-retry quota policy needs owner approval (2 admissions)",
+    "Voice cost unknown for provider models absent from the pricing table",
+    "Pillow CVE-2026-137940 dependency audit (release blocker)",
+    "DB-004 production database verification (release blocker)",
+    "Remote CI verification of these changes"
+  ],
+  "files_changed": [
+    "backend/ai/orchestrator.py",
+    "backend/models/llm_usage.py",
+    "backend/services/usage.py",
+    "alembic/versions/024_llm_attempt_outcome.py",
+    "scripts/verify_db_schema.py",
+    "backend/tests/test_ai_usage_accounting.py",
+    "backend/tests/test_voice_quota_api.py",
+    "backend/tests/test_migration_022_usage_accounting.py",
+    "frontend/lib/llm.ts",
+    "frontend/lib/llm-quota.test.ts",
+    "docs/remediation/*"
+  ],
+  "verdict": "PASS (local) for Batch 4C accounting completion",
+  "readiness_for_batch_4d": "READY on owner go-ahead"
+}

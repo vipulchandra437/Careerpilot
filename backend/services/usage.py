@@ -31,6 +31,7 @@ async def record_usage(
     usage_status: str = "known",
     cost_status: str = "estimated",
     provider: str | None = None,
+    outcome: str | None = None,
 ) -> LLMUsageLog | None:
     """Persist one usage row idempotently; returns the existing row on replay."""
     if operation_id:
@@ -59,6 +60,7 @@ async def record_usage(
         usage_status=usage_status,
         cost_status=cost_status,
         provider=provider,
+        outcome=outcome,
     )
     try:
         if isinstance(db, AsyncSession):
@@ -84,6 +86,9 @@ async def record_usage(
                 )
             )
         ).scalar_one_or_none()
-        if existing is not None and existing.user_id != user_id:
+        if existing is None:
+            # An unrelated integrity error must not be reported as a duplicate.
+            raise
+        if existing.user_id != user_id:
             raise PermissionError("operation id belongs to another user")
         return existing

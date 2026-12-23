@@ -194,3 +194,10 @@
 - Fail-closed voice admission: no dispatch on 429, backend error, missing backend URL, malformed admission response or missing auth.
 - Regression: backend with PG 552 passed/0 skipped/0 failed (2 third-party warnings); coverage 88.62% (-0.08 explained by new partially exercised branches); ruff PASS; frontend lint/typecheck/147 tests/build PASS; unified eval batch4c-closure-run1/-run2 45/45 execution PASS, 38 VERIFIED / 7 PARTIAL, 0 issues.
 - Corrective-retry quota policy unchanged (2 admissions) pending owner approval. Evidence: `docs/remediation/evidence/stage-03/batch-4c-closure-results.json`.
+
+## Attempt-level accounting and recovery (Batch 4C final)
+- Every actually dispatched provider attempt is now traceable under one logical operation id with an explicit outcome (`success`, `retryable_failure`, `non_retryable_failure`, `timeout`, `cancelled`, `malformed`). Failed attempts record unknown usage/cost (no fabricated charge); admission rejection and deterministic fallback record nothing.
+- One quota admission per `call_llm` invocation is unchanged; the corrective challenge-retry policy stays at two admissions pending owner approval.
+- Recovery: the record endpoint keeps `consumed_at` and the usage insert in one transaction, so a persistence failure leaves the admission unconsumed and retryable; `record_usage` re-raises unrelated integrity errors; the voice runtime retries recording once; accounting failures are logged.
+- Verified: backend with PG 558 passed/0 skipped/0 failed (2 third-party warnings); coverage 88.76% (prev 88.62%); ruff PASS; frontend lint/typecheck/148 tests/build PASS; unified eval batch4c-attempt-run1/-run2 45/45 execution PASS, 38 VERIFIED / 7 PARTIAL, 0 issues. Migration `024_llm_attempt_outcome` verified fresh/legacy SQLite + genuine legacy PG.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4c-attempt-results.json`.

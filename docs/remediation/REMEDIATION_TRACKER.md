@@ -57,3 +57,8 @@
 ## Batch 4C targeted closure (2026-12-23)
 - AI-002: remains PARTIALLY_RESOLVED. Trust-boundary closure completed for voice accounting (durable admissions, internal-auth recording, replay contract). Remaining: corrective-retry policy approval, RB-10/RB-11, Pillow audit, DB-004, remote CI.
 - Evidence: docs/remediation/evidence/stage-03/batch-4c-closure-results.json.
+
+## Attempt accounting and recovery (Batch 4C final)
+- `llm_usage_log.outcome` records each dispatched attempt (migration 024). Failed attempts are unknown-usage rows, not fabricated charges. Recovery is transactional and retried once in the voice runtime.
+- AI-002: remains PARTIALLY_RESOLVED. Remaining: corrective-retry policy approval, RB-10/RB-11 voice/browser work, Pillow audit, DB-004, remote CI.
+- Evidence: docs/remediation/evidence/stage-03/batch-4c-attempt-results.json.

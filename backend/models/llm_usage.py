@@ -32,6 +32,8 @@ class LLMUsageLog(Base):
     cost_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # Provider name (voice chain); NULL = backend OpenRouter path or legacy row.
     provider: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # success | retryable_failure | non_retryable_failure | timeout | cancelled | malformed
+    outcome: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
 
 class LLMDailyUsage(Base):

@@ -334,3 +334,20 @@ async def test_A15_voice_and_backend_share_the_same_limit():
         assert r.status_code == 429
         assert comp.calls == 1
         assert await _quota(uid) == 2
+
+@pytest.mark.asyncio
+async def test_A16_record_persistence_failure_is_recoverable():
+    async with _client("10.92.1.7") as c:
+        headers, email = await _signup(c)
+        uid = await _uid(email)
+        op = await _admit(c, headers)
+        with _internal(), patch("backend.api.ai_usage.record_usage", side_effect=RuntimeError("db down")):
+            with pytest.raises(RuntimeError):
+                await c.post("/api/ai/usage/record", json=_payload(op), headers=_auth_headers(headers))
+        async with async_session() as db:
+            consumed = (await db.execute(text("select consumed_at from llm_operation_admissions where id=:i"), {"i": op})).scalar_one()
+        assert consumed is None  # transaction rolled back: the admission was not burned
+        with _internal():
+            r = await c.post("/api/ai/usage/record", json=_payload(op), headers=_auth_headers(headers))
+        assert r.status_code == 200, r.text
+        assert len(await _usage(uid)) == 1

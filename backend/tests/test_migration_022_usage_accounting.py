@@ -111,6 +111,7 @@ async def test_M022_pg_legacy_preserves_rows():
             await c.execute(text("alter table llm_usage_log drop column if exists attempt_index"))
             await c.execute(text("alter table llm_usage_log drop column if exists usage_status"))
             await c.execute(text("alter table llm_usage_log drop column if exists cost_status"))
+            await c.execute(text("alter table llm_usage_log drop column if exists outcome"))
             await c.execute(text("drop table if exists llm_daily_usage"))
             await c.execute(text("drop table if exists llm_operation_admissions"))
             await c.execute(text("insert into users(id,email,password_hash,role,is_active,credit_balance,token_version,created_at) values (:i,:e,'x','student',true,0,0,now())"), {"i": uid, "e": f"m022-{uid[:8]}@example.com"})
@@ -122,10 +123,12 @@ async def test_M022_pg_legacy_preserves_rows():
             row = (await c.execute(text("select user_id, tokens_in, operation_id, usage_status from llm_usage_log"))).one()
             adm = (await c.execute(text("select to_regclass('public.llm_operation_admissions')"))).scalar_one()
             prov = (await c.execute(text("select count(*) from information_schema.columns where table_name='llm_usage_log' and column_name='provider'"))).scalar_one()
+            outcome = (await c.execute(text("select count(*) from information_schema.columns where table_name='llm_usage_log' and column_name='outcome'"))).scalar_one()
         await engine.dispose()
         assert row[0] == uid and row[1] == 9 and row[2] is None and row[3] is None
         assert adm == "llm_operation_admissions"
         assert prov == 1
+        assert outcome == 1
     finally:
         subprocess.run([str(rt["psql"]), "-h", rt["host"], "-p", str(rt["port"]), "-U", rt["user"], "-d", "postgres", "-c", f"drop database if exists {dbname} with (force)"],
                        env=rt["env"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -152,3 +155,20 @@ def test_M023_legacy_sqlite_at_022_preserves_rows(tmp_path):
         assert c.execute("select request_count from llm_daily_usage").fetchone()[0] == 3
         assert "llm_operation_admissions" in {r[0] for r in c.execute("select name from sqlite_master where type='table'")}
     _alembic(url, "upgrade", "head")
+
+
+def test_M024_fresh_and_legacy_sqlite(tmp_path):
+    db = tmp_path / "fresh24.db"
+    url = f"sqlite+aiosqlite:///{db.as_posix()}"
+    _alembic(url, "upgrade", "head")
+    with sqlite3.connect(db) as c:
+        assert "outcome" in {r[1] for r in c.execute("PRAGMA table_info(llm_usage_log)")}
+    db2 = tmp_path / "legacy24.db"
+    url2 = f"sqlite+aiosqlite:///{db2.as_posix()}"
+    _alembic(url2, "upgrade", "023_llm_operation_admissions")
+    uid = _sqlite_seed(db2)
+    _alembic(url2, "upgrade", "head")
+    with sqlite3.connect(db2) as c:
+        assert c.execute("select count(*) from llm_usage_log where user_id=?", (uid,)).fetchone()[0] == 1
+        assert c.execute("select request_count from llm_daily_usage").fetchone()[0] == 3
+    _alembic(url2, "upgrade", "head")
