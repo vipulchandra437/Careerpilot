@@ -1,0 +1,87 @@
+{
+  "batch": "4B-3 final browser and CI repair",
+  "date": "2026-12-23",
+  "head_at_start": "9c8b6b0",
+  "remote_head_note": "Prompt said verified remote HEAD 5e58fc9; actual local/remote HEAD was 9c8b6b0 (the Batch 4B-3 closure commit pushed after 5e58fc9).",
+  "browser_root_causes": {
+    "degraded_notice": {
+      "symptom": "API returned HTTP 200 with degraded=true and message, but the amber notice never rendered.",
+      "root_cause": "The browser was executing a stale cached frontend module from an earlier dev-server bundle; after `.next` was regenerated the browser HTTP/module cache still served the old chunk. After a cache-bypassing reload the notice hook exists and renders.",
+      "fix": "No application logic defect. Added a small extracted helper `frontend/lib/interview/degraded.ts` + 4 Vitest regression tests, used by the page for both answer and start responses.",
+      "verified": "Authenticated browser interaction with quota exhausted shows the amber notice text 'AI feedback is temporarily unavailable. Your answer has been saved...' (observed in DOM).",
+      "opening_question_label": "Backend now returns degraded=true + message on opening-question fallback; the frontend shows it via the same notice."
+    },
+    "session_restoration": {
+      "status": "IMPLEMENTED AND VERIFIED",
+      "change": "On mount (no ?type deep link), the page lists the user's sessions, picks the newest in_progress one, loads its transcript and restores chat state.",
+      "browser_proof": "After reload the saved interviewer question, the student's answer and the follow-up were restored in order.",
+      "evidence": "DB counts unchanged across the reload: 5 sessions, quota request_count 1, 27 turns (no duplicate session, no quota consumption).",
+      "ownership": "Backend list/read endpoints filter by the JWT user id (backend/api/interviews.py); existing T03 covers answer ownership."
+    }
+  },
+  "ci_failures": {
+    "source_run": "https://github.com/vipulchandra437/Careerpilot/actions/runs/51284258545",
+    "log_access": "BLOCKED - GitHub shows 'Sign in to view logs'; API returns 403 'Must have admin rights to Repository'. No credentials used.",
+    "reproduced_locally": {
+      "method": "pytest plugin (temp, outside repo) forcing backend settings.openrouter_api_key='' to match a CI checkout without .env",
+      "confirmed_failures": [
+        "backend/tests/test_gap_engine.py::TestRunGapAnalysis::test_llm_path_and_usage_log",
+        "backend/tests/test_resume_ai.py::TestParseResumeWithAI::test_llm_path_used_when_successful",
+        "backend/tests/test_resume_ai.py::TestParseResumeWithAI::test_llm_usage_logged_on_success",
+        "backend/tests/test_student_journey.py::test_mentor_failure_preserves_saved_message_api"
+      ],
+      "root_cause": "Tests depended on the local .env having an OpenRouter key: the LLM-path tests were skipped by the `if settings.openrouter_api_key` guard, and the mentor test expected the generic 'saved' message while the no-key branch returned 'not configured'.",
+      "fixes": [
+        "test_gap_engine: patch settings.openrouter_api_key to 'test' around the mocked LLM path",
+        "test_resume_ai: patch settings.openrouter_api_key to 'test' in the LLM-path helper and usage test",
+        "backend/api/mentor.py: the not-configured message now also says the message was saved (true behavior)"
+      ],
+      "post_fix": "All 4 pass under the same no-key simulation."
+    },
+    "not_reproduced": {
+      "tests": ["Q05", "Q07", "Q09", "Q19", "W08"],
+      "attempts": "5 repeated runs each with the no-key simulation; SQLite quota suite and PostgreSQL Q01-Q20 also pass locally.",
+      "status": "BLOCKED",
+      "reason": "No CI log access and no local reproduction. No code was changed speculatively."
+    }
+  },
+  "cross_runtime_auth": {
+    "file": "backend/tests/test_auth_cross_runtime.py",
+    "local_result": "7 passed (5 node/jose cases + 2 backend-only)",
+    "ci_skips_before": 5,
+    "cause": "backend CI job had no Node/frontend node_modules, so the 5 jose cases skipped.",
+    "ci_fix": "backend-tests job now sets up Node 20 and installs jose with `npm install --prefix frontend --no-save --no-package-lock --ignore-scripts jose`."
+  },
+  "regression": {
+    "backend_full_with_postgres": {"result": "518 passed, 0 skipped, 0 failed, 2 warnings", "duration": "314.36s", "baseline": "518 passed"},
+    "coverage": {"result": "507 passed", "coverage": "88.26%", "baseline": "88.25%"},
+    "ruff": "PASS",
+    "frontend": {"lint": "PASS", "typecheck": "PASS", "tests": "140 passed (136 baseline + 4 degraded-helper tests)", "build": "PASS (exit 0)"},
+    "unified_eval": [
+      {"run_id": "batch4b3-repair-run1", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL", "backend_tests": "123 passed", "frontend_tests": "16 passed", "issues": 0},
+      {"run_id": "batch4b3-repair-run2", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL", "backend_tests": "123 passed", "frontend_tests": "16 passed", "issues": 0}
+    ],
+    "warnings": "2 third-party deprecations only; zero quota warnings."
+  },
+  "files_changed": [
+    "frontend/lib/interview/degraded.ts (new)",
+    "frontend/lib/interview/degraded.test.ts (new)",
+    "frontend/app/(dashboard)/mock-interview/page.tsx",
+    "backend/api/interviews.py",
+    "backend/api/mentor.py",
+    "backend/services/interviews.py",
+    "backend/tests/test_gap_engine.py",
+    "backend/tests/test_resume_ai.py",
+    "backend/tests/test_batch4b3_feature_quota.py",
+    ".github/workflows/ci.yml"
+  ],
+  "remaining_blockers": [
+    "5 CI quota failures (Q05/Q07/Q09/Q19/W08) - exact cause blocked without CI logs",
+    "Pillow CVE-2026-137940 (release blocker)",
+    "DB-004 production DB verification",
+    "RB-06..RB-12 for Batch 4C"
+  ],
+  "local_verdict": "PARTIAL - browser defects resolved and 4/9 CI failures fixed; 5 CI failures blocked on log access",
+  "ci_verification": "NOT ESTABLISHED - no push/trigger in this batch; remote run could not be inspected",
+  "readiness_for_batch_4c": "READY for the usage/cost work on owner go-ahead, with the 5 unreproduced CI quota failures tracked"
+}

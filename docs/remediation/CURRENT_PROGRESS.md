@@ -163,3 +163,9 @@
 - Regression: 518 backend tests passed with PG (505 baseline), coverage 88.25% (87.88% baseline), frontend 136 tests PASS, unified eval x2 45/45 execution PASS (37 VERIFIED / 8 PARTIAL).
 - Still open: F12 notice rendering, service-level challenge retry accounting (4C), RB-06..RB-12, Pillow CVE, remote CI, DB-004.
 - Evidence: docs/remediation/evidence/stage-03/batch-4b3-closure-results.json.
+
+## Batch 4B-3 final browser and CI repair (2026-12-23)
+- Browser: degraded notice root cause was a stale cached dev bundle (not app logic); verified visible notice in-browser. Session restoration implemented and verified (no duplicate session, no quota use on reload).
+- CI: 4/9 failures root-caused and fixed (local .env key assumption in gap/resume/mentor tests); 5 quota failures not reproducible locally and BLOCKED without CI logs. Cross-runtime JWT tests: 7/7 pass locally; CI now installs Node + jose.
+- Regression: 518 backend tests with PG, 88.26% coverage, frontend 140 tests + build PASS, unified eval x2 45/45 execution (37 VERIFIED / 8 PARTIAL).
+- Evidence: docs/remediation/evidence/stage-03/batch-4b3-repair-results.json.

@@ -1,6 +1,7 @@
 "use client";
 import { loadResolvedSavedTarget } from "@/lib/target-resolution";
 import { getAccessToken, redirectExpired } from "@/lib/auth";
+import { degradedNotice } from "@/lib/interview/degraded";
 
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -81,7 +82,29 @@ function MockInterviewContent() {
     }
     if (initialType && stage === "chat" && !sessionId) {
       void startInterview(initialType);
+      return;
     }
+    // Resume the most recent in-progress interview after a reload. Read-only:
+    // no new session is created and no AI quota is consumed.
+    void (async () => {
+      try {
+        const res = await fetch("/api/interviews/sessions", { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const active = (Array.isArray(data.sessions) ? data.sessions : []).find((x: { status?: string }) => x.status === "in_progress");
+        if (!active || active.id === sessionId) return;
+        const detail = await fetch(`/api/interviews/${active.id}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!detail.ok) return;
+        const body = await detail.json();
+        setSessionId(active.id);
+        setType(active.type || "");
+        setStartedAt(active.started_at || body.session?.started_at || null);
+        setTranscript(Array.isArray(body.transcript) ? body.transcript : []);
+        setStage("chat");
+      } catch {
+        // Stay on the picker if restoration fails.
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -129,6 +152,8 @@ function MockInterviewContent() {
         setStartedAt(data.session.started_at);
         setTranscript(data.transcript);
         setStage("chat");
+        const noticeMsg = degradedNotice(data);
+        if (noticeMsg) setNotice(noticeMsg);
       } else {
         setError(data.detail || "Could not start the interview");
       }
@@ -160,7 +185,8 @@ function MockInterviewContent() {
       const data = await res.json();
       if (res.ok) {
         setTranscript(data.transcript);
-        if (data.degraded && data.message) setNotice(data.message);
+        const noticeMsg = degradedNotice(data);
+        if (noticeMsg) setNotice(noticeMsg);
       } else {
         setError(data.detail || "Could not send your answer");
       }

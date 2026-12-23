@@ -106,17 +106,14 @@ def _fallback_question(session: InterviewSession, turns: list[InterviewTurn], ta
     return f"Can you describe one project you built that is relevant to {role}, and what you learned from it?"
 
 
-async def _next_question(
+async def _next_question_with_status(
     db: AsyncSession,
     session: InterviewSession,
     turns: list[InterviewTurn],
     target_role_name: str = "the user's target role",
     weak_topics: list[str] | None = None,
-) -> str:
-    """Call the LLM with the full running transcript and return ONE question.
-
-    Falls back to a deterministic question when the LLM is unavailable.
-    """
+) -> tuple[str, bool]:
+    """Same as _next_question but returns (question, used_deterministic_fallback)."""
     prompt = (
         _PROMPT_PATH.read_text(encoding="utf-8")
         .replace("{type}", session.type)
@@ -135,7 +132,7 @@ async def _next_question(
         # Opening question gets a deterministic fallback so interviews still start.
         # Mid-interview follow-ups propagate failure so the caller preserves the answer.
         if not turns:
-            return _fallback_question(session, turns, target_role_name, weak_topics)
+            return _fallback_question(session, turns, target_role_name, weak_topics), True
         raise
     db.add(
         LLMUsageLog(
@@ -148,13 +145,28 @@ async def _next_question(
         )
     )
     try:
-        return clean_question(resp.content)
+        return clean_question(resp.content), False
     except Exception:
         # Unusable/empty/malformed model output: fallback for opening question;
         # propagate for follow-ups so submit_answer can preserve the answer.
         if not turns:
-            return _fallback_question(session, turns, target_role_name, weak_topics)
+            return _fallback_question(session, turns, target_role_name, weak_topics), True
         raise
+
+
+async def _next_question(
+    db: AsyncSession,
+    session: InterviewSession,
+    turns: list[InterviewTurn],
+    target_role_name: str = "the user's target role",
+    weak_topics: list[str] | None = None,
+) -> str:
+    """Call the LLM with the full running transcript and return ONE question.
+
+    Falls back to a deterministic question when the LLM is unavailable.
+    """
+    question, _ = await _next_question_with_status(db, session, turns, target_role_name, weak_topics)
+    return question
 
 
 def _next_order(turns: list[InterviewTurn]) -> int:
@@ -185,7 +197,9 @@ async def start_session(
     # pending write transaction on this connection blocks the quota reservation's
     # separate connection ("database is locked"), which would silently skip both
     # the admission and the AI call.
-    talking = await _next_question(db, session, [], target_role_name, weak_topics)
+    talking, opening_degraded = await _next_question_with_status(db, session, [], target_role_name, weak_topics)
+    # Transient attribute (not a mapped column): lets the API label the fallback.
+    session.opening_degraded = opening_degraded
     db.add(session)
     await db.flush()
     db.add(

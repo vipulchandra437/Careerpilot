@@ -39,3 +39,7 @@
 - AI-002 remains PARTIALLY_RESOLVED. Closure added feature-level quota coverage (resume parsing, challenge generation, feedback), interview transaction-safety fixes/tests, and recorded browser findings (degraded notice not rendered; no session resume).
 - Dependency audit still blocked by Pillow CVE-2026-137940; remote CI and DB-004 remain unverified.
 - Evidence: docs/remediation/evidence/stage-03/batch-4b3-closure-results.json; STAGE_03_BATCH_4B3_REPORT.md.
+
+## Batch 4B-3 final browser and CI repair (2026-12-23)
+- AI-002 remains PARTIALLY_RESOLVED. Fixed CI-only test failures caused by the missing .env API key (gap/resume/mentor) and the CI skip of cross-runtime jose tests (Node deps now installed). Five quota-test CI failures (Q05/Q07/Q09/Q19/W08) are unreproduced locally and blocked on CI log access. Browser degraded notice and session restoration verified.
+- Evidence: docs/remediation/evidence/stage-03/batch-4b3-repair-results.json; STAGE_03_BATCH_4B3_REPORT.md.

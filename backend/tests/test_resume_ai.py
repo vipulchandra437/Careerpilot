@@ -55,7 +55,9 @@ class TestParseResumeWithAI:
                 mock_orch.call_llm = AsyncMock(return_value=_dummy_resp(llm_content or "{}"))
             db = AsyncMock()
             db.add_all = Mock()
-            return await parse_resume_with_ai(filename, content, "user-1", db), mock_orch
+            # Deterministic LLM path: CI has no .env key.
+            with patch("backend.services.resume_ai.settings.openrouter_api_key", "test"):
+                return await parse_resume_with_ai(filename, content, "user-1", db), mock_orch
 
     @pytest.mark.asyncio
     async def test_llm_path_used_when_successful(self):
@@ -82,7 +84,8 @@ class TestParseResumeWithAI:
             mock_orch.call_llm = AsyncMock(return_value=_dummy_resp(good_json))
             db = AsyncMock()
             db.add_all = Mock()
-            await parse_resume_with_ai("resume.txt", _CLEAN, "user-1", db)
+            with patch("backend.services.resume_ai.settings.openrouter_api_key", "test"):
+                await parse_resume_with_ai("resume.txt", _CLEAN, "user-1", db)
             db.add_all.assert_called_once()
             db.commit.assert_awaited()
 

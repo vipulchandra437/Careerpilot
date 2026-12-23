@@ -250,9 +250,11 @@ class TestRunGapAnalysis:
         db = AsyncMock()
         db.add = Mock()
         with patch("backend.services.gap_engine._upsert_report", new=AsyncMock(side_effect=lambda _db, s, t, g: SimpleNamespace(id="r-1", target_role_id=t, gaps=g))):
-            with patch("backend.services.gap_engine.orchestrator") as mock_orch:
-                mock_orch.call_llm = AsyncMock(return_value=_dummy_resp(llm_content))
-                report = await run_gap_analysis(db, "snap-1", FakeRole(), merged, "user-1")
+            # The LLM path must be exercised regardless of the local .env (CI has no key).
+            with patch("backend.services.gap_engine.settings.openrouter_api_key", "test"):
+                with patch("backend.services.gap_engine.orchestrator") as mock_orch:
+                    mock_orch.call_llm = AsyncMock(return_value=_dummy_resp(llm_content))
+                    report = await run_gap_analysis(db, "snap-1", FakeRole(), merged, "user-1")
 
         assert mock_orch.call_llm.await_count == 1
         assert mock_orch.call_llm.await_args.kwargs["feature"] == "gap_analysis"

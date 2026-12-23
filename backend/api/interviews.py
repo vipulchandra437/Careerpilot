@@ -97,7 +97,11 @@ async def create_session(
             detail = "Could not start the interview: AI provider auth failed. Check OPENROUTER_API_KEY."
         raise HTTPException(status_code=502, detail=detail)
     turns = await get_turns(db, session)
-    return transcript_out(session, turns)
+    out = transcript_out(session, turns)
+    if getattr(session, "opening_degraded", False):
+        out["degraded"] = True
+        out["message"] = "The AI interviewer is unavailable right now. Using a practice question; your answers are still saved."
+    return out
 
 
 @router.post("/{session_id}/answer")

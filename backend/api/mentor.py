@@ -96,7 +96,7 @@ async def create_message(req: SendRequest, user=Depends(get_current_user), db: A
             pass
         status = getattr(e, "status_code", None) or getattr(getattr(e, "response", None), "status_code", None)
         if not get_settings().openrouter_api_key:
-            detail = "Mentor AI is not configured. Please set OPENROUTER_API_KEY."
+            detail = "Mentor AI is not configured. Please set OPENROUTER_API_KEY. Your message was saved."
         elif status == 401:
             detail = "Mentor AI key is invalid. Please check OPENROUTER_API_KEY."
         elif status == 402:

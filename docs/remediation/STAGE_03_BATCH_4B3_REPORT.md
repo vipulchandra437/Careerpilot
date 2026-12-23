@@ -181,3 +181,12 @@ Ready to start Batch 4C on owner go-ahead. Batch 4C was not started.
 - E17/E18 retained PARTIAL with narrowed, accurate limitations; E19/R24/R25 remain VERIFIED; future assignments (E20/4C, E14/4D, E15-E16/5, E01/E03/6) preserved.
 - Regression: backend with PG 518 passed / 0 skipped / 0 failed / 2 third-party warnings; coverage 88.25% (prev 87.88%); frontend lint/typecheck/136 tests PASS (build unchanged); unified eval batch4b3-closure-run1 and -run2 each 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL, 0 issues.
 - Evidence: `docs/remediation/evidence/stage-03/batch-4b3-closure-results.json`.
+
+## Batch 4B-3 final browser and CI repair (2026-12-23)
+
+- Browser root cause: the amber degraded notice was missing because the browser ran a stale cached frontend module; after a cache-bypassing reload the notice renders when quota is exhausted (verified in an authenticated browser session). Extracted `degradedNotice` helper + 4 Vitest tests; opening-question fallback is now labeled by the backend (`degraded` + message) and shown by the UI.
+- Session restoration: the mock-interview page now resumes the newest in-progress session on mount (read-only). Browser reload restored the saved question, answer and follow-up in order; session count, turn count and quota counter were unchanged (no duplicate session, no quota use).
+- CI failures: 4 of 9 reproduced and fixed (gap_engine, 2x resume_ai, student_journey mentor) - tests assumed a local .env API key; fixed by patching the key in tests plus an accurate "message was saved" mentor message. The 5 quota failures (Q05/Q07/Q09/Q19/W08) did not reproduce in 5 local repeats (SQLite or PostgreSQL); GitHub requires sign-in for logs, so their exact cause is BLOCKED and no speculative change was made.
+- Cross-runtime auth: all 7 tests pass locally (5 jose cases were the CI skips); CI backend job now installs Node 20 + jose so they cannot silently skip.
+- Regression: backend with PG 518 passed (baseline 518); coverage 88.26% (88.25%); ruff PASS; frontend lint/typecheck PASS, 140 tests PASS, build PASS; unified eval batch4b3-repair-run1/-run2 each 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4b3-repair-results.json`.

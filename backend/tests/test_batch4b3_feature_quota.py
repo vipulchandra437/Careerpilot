@@ -206,9 +206,10 @@ async def test_F04_interview_start_quota_exhausted():
         with _ai(1, client):
             r = await c.post("/api/interviews/sessions", json={"type": "technical"}, headers=headers)
     assert comp.calls == 0
-    # OBSERVED contract (recorded): the opening-question fallback keeps the
-    # interview usable (HTTP 200), but the transcript carries no "AI unavailable" label.
+    # The opening-question fallback keeps the interview usable and is now labeled.
     assert r.status_code == 200
+    assert r.json()["degraded"] is True
+    assert "unavailable" in r.json()["message"].lower()
 
 
 @pytest.mark.asyncio
@@ -528,3 +529,19 @@ async def test_F01_ai_endpoints_reject_unauthenticated_without_provider_calls():
             ]
     assert [r.status_code for r in calls] == [401] * len(calls)
     assert comp.calls == 0
+
+@pytest.mark.asyncio
+async def test_F09_interview_session_list_isolated_by_user():
+    client, _ = _fake_client()
+    async with _client("10.90.2.8") as c:
+        h_a, _ = await _signup(c)
+        h_b, _ = await _signup(c)
+        with _ai(5, client):
+            s = await c.post("/api/interviews/sessions", json={"type": "technical"}, headers=h_a)
+        sid = s.json()["session"]["id"]
+        list_a = (await c.get("/api/interviews/sessions", headers=h_a)).json()["sessions"]
+        list_b = (await c.get("/api/interviews/sessions", headers=h_b)).json()["sessions"]
+        read_b = await c.get(f"/api/interviews/{sid}", headers=h_b)
+    assert any(x["id"] == sid for x in list_a)
+    assert all(x["id"] != sid for x in list_b)
+    assert read_b.status_code == 404
