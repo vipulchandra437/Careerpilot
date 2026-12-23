@@ -84,7 +84,8 @@ async def _count_logs(session, user_id):
 
 
 async def _count_quota(session, user_id, usage_date):
-    r = await session.execute(text("SELECT request_count FROM llm_daily_usage WHERE user_id=:uid AND usage_date=:d"), {"uid": user_id, "d": usage_date})
+    day = usage_date.isoformat() if hasattr(usage_date, "isoformat") else usage_date
+    r = await session.execute(text("SELECT request_count FROM llm_daily_usage WHERE user_id=:uid AND date(usage_date)=date(:d)"), {"uid": user_id, "d": day})
     row = r.scalar_one_or_none()
     return int(row) if row is not None else 0
 

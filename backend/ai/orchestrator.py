@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import openai
 from fastapi import HTTPException
-from sqlalchemy import text
+from sqlalchemy import Date, DateTime, bindparam, text
 
 from backend.config import get_settings
 
@@ -140,6 +140,11 @@ class Orchestrator:
                     WHERE user_id = CAST(:uid AS varchar) AND created_at >= CAST(:start AS timestamptz) AND created_at < CAST(:end AS timestamptz)
                     ON CONFLICT (user_id, usage_date) DO NOTHING
                     """
+                ).bindparams(
+                    bindparam("day", type_=Date()),
+                    bindparam("start", type_=DateTime(timezone=True)),
+                    bindparam("end", type_=DateTime(timezone=True)),
+                    bindparam("now", type_=DateTime(timezone=True)),
                 )
                 update_sql = text(
                     """
@@ -148,25 +153,39 @@ class Orchestrator:
                     WHERE user_id = CAST(:uid AS varchar) AND usage_date = CAST(:day AS date) AND request_count < :limit
                     RETURNING request_count
                     """
+                ).bindparams(
+                    bindparam("day", type_=Date()),
+                    bindparam("now", type_=DateTime(timezone=True)),
                 )
+                params = {"id": row_id, "uid": uid, "day": today, "start": start, "end": end, "now": now, "limit": limit}
             else:
+                # SQLite: pass ISO strings to avoid Python 3.12 sqlite3 default date/datetime adapter deprecation.
+                # Compare via sqlite datetime()/date() to tolerate stored format differences.
                 seed_sql = text(
                     """
                     INSERT OR IGNORE INTO llm_daily_usage (id, user_id, usage_date, request_count, updated_at)
                     SELECT :id, :uid, :day, COUNT(*), :now
                     FROM llm_usage_log
-                    WHERE user_id = :uid AND created_at >= :start AND created_at < :end
+                    WHERE user_id = :uid AND datetime(created_at) >= datetime(:start) AND datetime(created_at) < datetime(:end)
                     """
                 )
                 update_sql = text(
                     """
                     UPDATE llm_daily_usage
                     SET request_count = request_count + 1, updated_at = :now
-                    WHERE user_id = :uid AND usage_date = :day AND request_count < :limit
+                    WHERE user_id = :uid AND date(usage_date) = date(:day) AND request_count < :limit
                     RETURNING request_count
                     """
                 )
-            params = {"id": row_id, "uid": uid, "day": today, "start": start, "end": end, "now": now, "limit": limit}
+                params = {
+                    "id": row_id,
+                    "uid": uid,
+                    "day": today.isoformat(),
+                    "start": start.strftime("%Y-%m-%d %H:%M:%S"),
+                    "end": end.strftime("%Y-%m-%d %H:%M:%S"),
+                    "now": now.strftime("%Y-%m-%d %H:%M:%S"),
+                    "limit": limit,
+                }
             await db.execute(seed_sql, params)
             result = await db.execute(update_sql, params)
             new_count = result.scalar_one_or_none()
