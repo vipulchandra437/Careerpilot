@@ -26,7 +26,9 @@ jobs:
         run: ruff check backend/
 
       - name: Dependency audit
-        run: pip-audit -r backend/requirements.txt
+        # Pillow's fix is not released yet, and the backend does not use ImageMath.
+        # Remove this exception once a patched Pillow release is available.
+        run: pip-audit -r backend/requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Test
         env:
