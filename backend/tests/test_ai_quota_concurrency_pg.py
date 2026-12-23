@@ -1,7 +1,6 @@
 """Batch 4B/4B-2: real PostgreSQL quota concurrency Q01-Q20 (RB-05). Runs only when disposable PG runtime is available."""
 import asyncio
 import json
-import os
 import subprocess
 import sys
 import time
@@ -20,22 +19,11 @@ from backend.ai.orchestrator import Orchestrator
 from backend.database import Base
 from backend.models.llm_usage import LLMUsageLog
 from backend.models.user import User  # noqa: F401
+from backend.tests._pg_runtime import pg_runtime, pg_unavailable
 
 
 def _pg_runtime():
-    base = Path(os.environ.get('CAREERPILOT_PG_RUNTIME', r'C:\Users\ranav\AppData\Local\Temp\careerpilot-pg-runtime'))
-    psql = base / 'pgsql' / 'bin' / 'psql.exe'
-    pwfile = base / 'pw.txt'
-    if not psql.exists() or not pwfile.exists():
-        return None
-    pw = pwfile.read_text(encoding='utf-8').strip()
-    port = int(os.environ.get('CAREERPILOT_PG_PORT', '55432'))
-    env = os.environ.copy()
-    env['PGPASSWORD'] = pw
-    probe = subprocess.run([str(psql), '-h', '127.0.0.1', '-p', str(port), '-U', 'postgres', '-d', 'postgres', '-c', 'select 1'], capture_output=True, text=True, env=env)
-    if probe.returncode != 0:
-        return None
-    return {'base': base, 'psql': psql, 'pw': pw, 'port': port, 'env': env}
+    return pg_runtime()
 
 
 def _resp(content="ok"):
@@ -100,10 +88,10 @@ async def _count_quota(session, user_id, usage_date):
 async def pg_env():
     rt = _pg_runtime()
     if not rt:
-        pytest.skip("disposable postgres runtime not available")
+        pg_unavailable()
     dbname = f"cp_q_{uuid.uuid4().hex[:10]}"
-    subprocess.check_call([str(rt['psql']), '-h', '127.0.0.1', '-p', str(rt['port']), '-U', 'postgres', '-d', 'postgres', '-c', f'create database {dbname}'], env=rt['env'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    url = f"postgresql+asyncpg://postgres:{rt['pw']}@127.0.0.1:{rt['port']}/{dbname}"
+    subprocess.check_call([str(rt['psql']), '-h', rt['host'], '-p', str(rt['port']), '-U', rt['user'], '-d', 'postgres', '-c', f'create database {dbname}'], env=rt['env'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    url = f"postgresql+asyncpg://{rt['user']}:{rt['pw']}@{rt['host']}:{rt['port']}/{dbname}"
     engine = create_async_engine(url)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -111,7 +99,7 @@ async def pg_env():
     yield {'maker': maker, 'engine': engine, 'url': url, 'rt': rt, 'dbname': dbname}
     await engine.dispose()
     # best-effort drop
-    subprocess.run([str(rt['psql']), '-h', '127.0.0.1', '-p', str(rt['port']), '-U', 'postgres', '-d', 'postgres', '-c', f'drop database if exists {dbname} with (force)'], env=rt['env'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run([str(rt['psql']), '-h', rt['host'], '-p', str(rt['port']), '-U', rt['user'], '-d', 'postgres', '-c', f'drop database if exists {dbname} with (force)'], env=rt['env'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 @pytest.mark.asyncio

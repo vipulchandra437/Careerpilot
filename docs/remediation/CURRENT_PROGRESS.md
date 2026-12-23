@@ -3,7 +3,7 @@
 - Project: CareerPilot
 - Current branch: `main`
 - Baseline commit: `1b1646c`
-- Current remediation stage: **Stage 3 Batch 4B-2 (RB-05 PostgreSQL concurrency + M01-M20 migration verification) complete locally; Batch 4B-3 not started**
+- Current remediation stage: **Stage 3 Batch 4B-3 (authenticated AI quota integration + SQLite locking + PG/migration regression) complete locally; Batch 4C not started**
 
 ## Stage 4.2 M6 Batch A (PAUSED)
 - Auth lifecycle browser smoke previously passed in isolated runtime. Evidence: `docs/remediation/evidence/m6-auth/auth-smoke.json`, `docs/remediation/evidence/m6-batch-a/*`.
@@ -144,3 +144,14 @@
 - Regression: full backend with PG available 487 passed/0 skipped/2 warnings; coverage 87.38% (prev 85.96%); ruff PASS; unified offline eval batch4b2-run1 + batch4b2-run2 each 45/45 execution PASS, 34 VERIFIED/11 PARTIAL, 0 issues.
 - Evidence: `docs/remediation/evidence/stage-03/batch-4b2-results.json`; report `docs/remediation/STAGE_03_BATCH_4B2_REPORT.md`.
 - Remaining: RB-06..RB-12, 11 acceptance-partial eval cases, Pillow CVE pip-audit block, remote CI verification, DB-004 prod read-only check.
+
+## Batch 4B-3 (authenticated AI quota integration + SQLite locking + regression, local, 2026-12-23)
+- Feature quota matrix (F01-F12 applicable cells): `backend/tests/test_batch4b3_feature_quota.py` 15 tests PASS across mentor chat, interview start/answer, gap analysis, roadmap async job and resume analysis; deterministic fallback paths preserved and recorded as PARTIAL where unlabeled.
+- SQLite locking (M3): `backend/tests/test_batch4b3_sqlite_locking.py` 3 tests PASS (bounded lock failure with no provider dispatch, recovery, 20-way concurrent no over-admission x3, rollback).
+- Defects fixed: interview start/answer held SQLite write transactions during LLM calls (quota admission silently skipped) -> question/answer committed before the call; mentor quota exhaustion returned misleading 502 -> now direct 429.
+- PostgreSQL: Q01-Q20 21 tests PASS (Q20 independent OS processes) and M01-M20 20 tests PASS. Harness A2 made portable via `backend/tests/_pg_runtime.py` (env-driven psql/host/port/user/password; `CAREERPILOT_REQUIRE_PG=1` fails instead of skipping).
+- CI: `.github/workflows/ci.yml` split into `backend-tests` (Postgres service) and `backend-audit` (pip-audit); frontend and db-migrations unchanged.
+- Dependency recheck: pip-audit still reports Pillow 13.0.0 CVE-2026-137940 with no fix version; PyPI latest is 13.0.0 -> no upgrade possible, no suppression. Owner approval needed when a fixed release exists.
+- Full regression: backend with PG 505 passed / 0 skipped / 0 failed / 2 third-party warnings; coverage 87.88% (prev 87.38%); frontend lint/typecheck/136 tests/build PASS; unified eval batch4b3-final-run1 and -run2 each 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL, 0 issues.
+- Blocked: browser smoke (no wired browser session), remote CI (not pushed), DB-004 prod check.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4b3-results.json`; report `docs/remediation/STAGE_03_BATCH_4B3_REPORT.md`.

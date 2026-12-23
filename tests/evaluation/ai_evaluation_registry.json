@@ -496,7 +496,7 @@
       "provider_simulation": "mocked SDK/HTTP boundary",
       "db_evidence": "none required",
       "known_limitations": [
-        "no explicit backend timeout config; SDK retry interaction unproven; real timeout not proven"
+        "live provider timeout/latency not exercised offline (mocked boundary)"
       ],
       "execution_status": "NOT_EXECUTED",
       "acceptance_status": "UNVERIFIED"
@@ -527,8 +527,8 @@
       "provider_simulation": "mocked 429/error responses",
       "db_evidence": "none",
       "known_limitations": [
-        "no Retry-After parsing/backoff; quota exhaustion policy incomplete; partial by design",
-        "shared provider-error contract with E17 family (separate mapping)"
+        "quota-exhaustion messaging is not uniform across features: mentor returns 429, while opening-question/gap/roadmap/resume paths use deterministic fallbacks without an AI-skip label",
+        "no live provider 429 response exercised offline"
       ],
       "execution_status": "NOT_EXECUTED",
       "acceptance_status": "UNVERIFIED"
@@ -548,7 +548,11 @@
       ],
       "backend_tests": [
         "backend/tests/test_ai_evaluation_reliability.py::test_E19_daily_usage_limit_enforced_before_provider_call",
-        "backend/tests/test_ai_evaluation_reliability.py::test_E19G_daily_reset_boundary_uses_utc_day"
+        "backend/tests/test_ai_evaluation_reliability.py::test_E19G_daily_reset_boundary_uses_utc_day",
+        "backend/tests/test_ai_quota_concurrency.py::test_Q02_student_exactly_at_daily_limit",
+        "backend/tests/test_ai_quota_concurrency.py::test_Q04_one_remaining_slot_10_concurrent_requests",
+        "backend/tests/test_ai_quota_concurrency.py::test_Q10_utc_midnight_reset",
+        "backend/tests/test_ai_quota_concurrency.py::test_Q14_internal_retries_do_not_consume_extra_quota"
       ],
       "frontend_tests": [],
       "expected_assertions": [
@@ -558,9 +562,7 @@
       ],
       "provider_simulation": "mocked provider boundary + real test DB",
       "db_evidence": "LLMUsageLog rows in disposable DB",
-      "known_limitations": [
-        "check-then-call not atomic; no concurrent race proof; failed/fallback accounting policy partial"
-      ],
+      "known_limitations": [],
       "execution_status": "NOT_EXECUTED",
       "acceptance_status": "UNVERIFIED"
     },
@@ -923,13 +925,12 @@
       "scenario": "mentor message preserved on provider failure (bounded)",
       "required_behavior": "mentor message preserved on provider failure (bounded)",
       "backend_tests": [
-        "backend/tests/test_ai_reliability_batch4a.py::test_R24_mentor_message_preserved_on_provider_failure"
+        "backend/tests/test_ai_reliability_batch4a.py::test_R24_mentor_message_preserved_on_provider_failure",
+        "backend/tests/test_batch4b3_feature_quota.py::test_F04_F11_mentor_quota_exhausted_preserves_user_message"
       ],
       "frontend_tests": [],
       "acceptance_criteria": "mentor message preserved on provider failure (bounded)",
-      "known_limitations": [
-        "Service-level persistence asserted by existing interview/mentor tests; this case asserts bounded orchestrator failure contract."
-      ],
+      "known_limitations": [],
       "evidence": [],
       "batch": "4A"
     },
@@ -939,13 +940,12 @@
       "scenario": "interview answer persistence contract (bounded failure)",
       "required_behavior": "interview answer persistence contract (bounded failure)",
       "backend_tests": [
-        "backend/tests/test_ai_reliability_batch4a.py::test_R25_interview_answer_persistence_contract"
+        "backend/tests/test_ai_reliability_batch4a.py::test_R25_interview_answer_persistence_contract",
+        "backend/tests/test_batch4b3_feature_quota.py::test_F06_interview_answer_provider_failure_preserves_answer"
       ],
       "frontend_tests": [],
       "acceptance_criteria": "interview answer persistence contract (bounded failure)",
-      "known_limitations": [
-        "Service-level persistence asserted by existing interview/mentor tests; this case asserts bounded orchestrator failure contract."
-      ],
+      "known_limitations": [],
       "evidence": [],
       "batch": "4A"
     }

@@ -181,10 +181,13 @@ async def start_session(
         target_role_name=target_role_name,
         domain=domain,
     )
+    # Generate the opening question BEFORE writing the session row: on SQLite a
+    # pending write transaction on this connection blocks the quota reservation's
+    # separate connection ("database is locked"), which would silently skip both
+    # the admission and the AI call.
+    talking = await _next_question(db, session, [], target_role_name, weak_topics)
     db.add(session)
     await db.flush()
-
-    talking = await _next_question(db, session, [], target_role_name, weak_topics)
     db.add(
         InterviewTurn(
             session_id=session.id,
@@ -252,6 +255,10 @@ async def submit_answer(
         )
     )
     await db.flush()
+    # Commit the answer before the LLM call: it must survive provider failure, and
+    # it releases the write lock so the quota reservation on its own connection
+    # cannot hit "database is locked" (SQLite).
+    await db.commit()
 
     turns_after_answer = await get_turns(db, session)
     degraded = False

@@ -85,6 +85,9 @@ async def create_message(req: SendRequest, user=Depends(get_current_user), db: A
         raise HTTPException(status_code=404, detail="Conversation not found")
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
+    except HTTPException:
+        # e.g. daily AI quota (429): surface it directly instead of a misleading 502.
+        raise
     except Exception as e:
         logger.exception("Mentor message failed for user %s", getattr(user, "id", "?"))
         try:

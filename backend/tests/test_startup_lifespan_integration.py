@@ -1,10 +1,11 @@
-
+﻿
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+from backend.tests._pg_runtime import pg_runtime, pg_unavailable
 
 
 def _alembic(db_path, *args):
@@ -103,23 +104,7 @@ def test_lifespan_accepts_migrated_db_when_auto_create_disabled(tmp_path):
         _restore_client(c)
 
 def _pg_runtime():
-    base = Path(os.environ.get('CAREERPILOT_PG_RUNTIME', r'C:\Users\ranav\AppData\Local\Temp\careerpilot-pg-runtime'))
-    pg = base / 'pgsql' / 'bin' / 'psql.exe'
-    pwfile = base / 'pw.txt'
-    if not pg.exists() or not pwfile.exists():
-        return None
-    pw = pwfile.read_text(encoding='utf-8').strip()
-    port = int(os.environ.get('CAREERPILOT_PG_PORT', '55432'))
-    # Skip when disposable server is not running (local-only temp runtime).
-    env = os.environ.copy()
-    env['PGPASSWORD'] = pw
-    probe = subprocess.run(
-        [str(base / 'pgsql' / 'bin' / 'psql.exe'), '-h', '127.0.0.1', '-p', str(port), '-U', 'postgres', '-d', 'postgres', '-c', 'select 1'],
-        capture_output=True, text=True, env=env,
-    )
-    if probe.returncode != 0:
-        return None
-    return {'base': base, 'pg': base / 'pgsql', 'pw': pw, 'port': port}
+    return pg_runtime()
 
 
 def _pg_run(args, env=None):
@@ -133,12 +118,12 @@ def _pg_create_db(dbname):
         return None
     env = os.environ.copy()
     env['PGPASSWORD'] = rt['pw']
-    psql = str(rt['pg'] / 'bin' / 'psql.exe')
+    psql = str(rt['psql'])
     # drop/create fresh disposable db
-    _pg_run([psql,'-h','127.0.0.1','-p',str(rt['port']),'-U','postgres','-d','postgres','-c',f'DROP DATABASE IF EXISTS {dbname}'], env)
-    r = _pg_run([psql,'-h','127.0.0.1','-p',str(rt['port']),'-U','postgres','-d','postgres','-c',f'CREATE DATABASE {dbname}'], env)
+    _pg_run([psql,'-h',rt['host'],'-p',str(rt['port']),'-U',rt['user'],'-d','postgres','-c',f'DROP DATABASE IF EXISTS {dbname}'], env)
+    r = _pg_run([psql,'-h',rt['host'],'-p',str(rt['port']),'-U',rt['user'],'-d','postgres','-c',f'CREATE DATABASE {dbname}'], env)
     assert r.returncode == 0, r.stdout + r.stderr
-    return f"postgresql+asyncpg://postgres:{rt['pw']}@127.0.0.1:{rt['port']}/{dbname}"
+    return f"postgresql+asyncpg://{rt['user']}:{rt['pw']}@{rt['host']}:{rt['port']}/{dbname}"
 
 
 def _client_for_pg_url(db_url, *, auto_create: str, env: str = 'development', extra_env=None):
@@ -183,10 +168,9 @@ def _client_for_pg_url(db_url, *, auto_create: str, env: str = 'development', ex
 
 
 def test_production_startup_rejects_unmigrated_database():
-    import pytest
     rt = _pg_runtime()
     if not rt:
-        pytest.skip('disposable postgres runtime not available')
+        pg_unavailable()
     url = _pg_create_db('cp_unmigrated')
     # production config requires strict envs and non-sqlite DB
     extra = {
@@ -207,10 +191,9 @@ def test_production_startup_rejects_unmigrated_database():
 
 
 def test_staging_startup_rejects_outdated_migration_revision():
-    import pytest
     rt = _pg_runtime()
     if not rt:
-        pytest.skip('disposable postgres runtime not available')
+        pg_unavailable()
     url = _pg_create_db('cp_outdated')
     # migrate only to 019, leaving schema outdated relative to head
     env = {k:v for k,v in os.environ.items() if k not in ('JUDGE0_AUTH_HEADERS','S3_ENDPOINT_URL','S3_ACCESS_KEY','S3_SECRET_KEY','S3_BUCKET','JUDGE0_URL','GITHUB_TOKEN_ENCRYPTION_KEY','OPENROUTER_API_KEY')}
@@ -225,3 +208,4 @@ def test_staging_startup_rejects_outdated_migration_revision():
     except RuntimeError as e:
         msg = str(e).lower()
         assert 'outdated' in msg or 'alembic' in msg or 'migration' in msg or 'schema' in msg
+

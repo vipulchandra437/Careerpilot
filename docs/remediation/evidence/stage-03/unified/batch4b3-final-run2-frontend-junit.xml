@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="16" failures="0" errors="0" time="3.2413656">
+    <testsuite name="lib/llm-batch4a.test.ts" timestamp="2026-12-23T08:10:42.487Z" hostname="Vipul" tests="3" failures="0" errors="0" skipped="0" time="0.0260169">
+        <testcase classname="lib/llm-batch4a.test.ts" name="Batch 4A frontend LLM reliability R21-R23 &gt; R21 respects total provider-chain deadline (no extra provider call after budget)" time="0.0100767">
+        </testcase>
+        <testcase classname="lib/llm-batch4a.test.ts" name="Batch 4A frontend LLM reliability R21-R23 &gt; R22 recovers to next provider after 429 and returns usable response" time="0.0109612">
+        </testcase>
+        <testcase classname="lib/llm-batch4a.test.ts" name="Batch 4A frontend LLM reliability R21-R23 &gt; R23 all providers unavailable terminates deterministically" time="0.0023803">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/llm-reliability.test.ts" timestamp="2026-12-23T08:10:42.490Z" hostname="Vipul" tests="2" failures="0" errors="0" skipped="0" time="0.0187118">
+        <testcase classname="lib/llm-reliability.test.ts" name="frontend llm reliability (E17/E18 cross-runtime) &gt; tries next provider on non-ok/empty and returns first usable response" time="0.0122682">
+        </testcase>
+        <testcase classname="lib/llm-reliability.test.ts" name="frontend llm reliability (E17/E18 cross-runtime) &gt; throws when no provider is available / all fail (no infinite retry)" time="0.0038592">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/interview/voice-turn.eval.test.ts" timestamp="2026-12-23T08:10:42.491Z" hostname="Vipul" tests="11" failures="0" errors="0" skipped="0" time="3.1966369">
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15A valid provider response" time="0.0510038">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15B provider unavailable falls back to question bank with degraded metadata" time="0.0220503">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15D/E15E empty or invalid provider output falls back to bank question" time="0.0177954">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15C missing provider config falls back with degraded metadata" time="0.0164003">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15F/G timeout and rate-limit simulation fall back" time="0.0198515">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E15 voice question generation fallback (real route) &gt; E15H recovery on later turn after failure" time="0.0216666">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16A valid AI evaluation" time="0.0333647">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16B/D/E/F/H malformed/invalid provider output falls back to rule-based report" time="0.0327955">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16B provider unavailable falls back to rule-based and persists report" time="0.0421428">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="E16 voice evaluation fallback (real route) &gt; E16 ownership: other user cannot read session report" time="0.0355942">
+        </testcase>
+        <testcase classname="lib/interview/voice-turn.eval.test.ts" name="Connected voice journey (persistence + recovery) &gt; failure then recovery then finish persists one answer/report" time="0.0393207">
+        </testcase>
+    </testsuite>
+</testsuites>

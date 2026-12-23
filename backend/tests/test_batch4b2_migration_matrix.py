@@ -38,7 +38,8 @@ from unittest.mock import patch
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from backend.tests.test_ai_quota_concurrency_pg import _fake_client, _pg_runtime, _settings
+from backend.tests._pg_runtime import pg_runtime, pg_unavailable
+from backend.tests.test_ai_quota_concurrency_pg import _fake_client, _settings
 
 ROOT = Path(__file__).resolve().parents[2]
 REV_020 = "020_profile_data_column"
@@ -185,24 +186,24 @@ def test_M06_legacy_sqlite_repeat_upgrade_no_duplicates(tmp_path):
 
 @pytest.fixture
 def pg_db():
-    rt = _pg_runtime()
+    rt = pg_runtime()
     if not rt:
-        pytest.skip("disposable postgres runtime not available")
+        pg_unavailable()
     dbname = f"cp_m_{uuid.uuid4().hex[:10]}"
     subprocess.check_call(
-        [str(rt["psql"]), "-h", "127.0.0.1", "-p", str(rt["port"]), "-U", "postgres", "-d", "postgres", "-c", f"create database {dbname}"],
+        [str(rt["psql"]), "-h", rt["host"], "-p", str(rt["port"]), "-U", rt["user"], "-d", "postgres", "-c", f"create database {dbname}"],
         env=rt["env"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    yield {"url": f"postgresql+asyncpg://postgres:{rt['pw']}@127.0.0.1:{rt['port']}/{dbname}", "dbname": dbname, "rt": rt}
+    yield {"url": f"postgresql+asyncpg://{rt['user']}:{rt['pw']}@{rt['host']}:{rt['port']}/{dbname}", "dbname": dbname, "rt": rt}
     subprocess.run(
-        [str(rt["psql"]), "-h", "127.0.0.1", "-p", str(rt["port"]), "-U", "postgres", "-d", "postgres", "-c", f"drop database if exists {dbname} with (force)"],
+        [str(rt["psql"]), "-h", rt["host"], "-p", str(rt["port"]), "-U", rt["user"], "-d", "postgres", "-c", f"drop database if exists {dbname} with (force)"],
         env=rt["env"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
 
 def _psql(pg, sql: str, check: bool = True):
     r = subprocess.run(
-        [str(pg["rt"]["psql"]), "-h", "127.0.0.1", "-p", str(pg["rt"]["port"]), "-U", "postgres", "-d", pg["dbname"], "-t", "-A", "-c", sql],
+        [str(pg["rt"]["psql"]), "-h", pg["rt"]["host"], "-p", str(pg["rt"]["port"]), "-U", pg["rt"]["user"], "-d", pg["dbname"], "-t", "-A", "-c", sql],
         env=pg["rt"]["env"], capture_output=True, text=True,
     )
     if check:

@@ -28,3 +28,9 @@
 | LOGIC-001 | Roadmap first-gen 500 from prior audit not reproduced | P3 | PARTIALLY_RESOLVED | PARTIALLY_RESOLVED | Stage 4 | backend/api/roadmap.py;services/roadmap.py;frontend/app/(dashboard)/roadmap/page.tsx | tests | Prior 500 not reproduced. Hardened polling (new-version only) and bumped version in mark_generation_failed so failed regeneration is detectable. | existing roadmap tests pass; `roadmap-polling.test.ts` (10) passes; frontend build/tests pass. | Reproduce with staging data if reported again; add browser E2E. |
 | UX-002 | Profile UI does not expose skills/projects fields though API supports them | P3 | CONFIRMED | OPEN | Stage 6 | frontend/app/(dashboard)/profile/page.tsx;backend/api/profile.py | frontend | Not started. | Audit evidence only (see audit registry/report). | User can add skills/projects from UI and gap reflects them |
 | DOC-003 | MEMORY/PHASE need dated update for fixes and remaining env limit | P2 | CONFIRMED | OPEN | Stage 8 | MEMORY.md;PHASE.md | none | Not started. | Audit evidence only (see audit registry/report). | MEMORY/PHASE reflect current HEAD |
+
+## Batch 4B-3 reconciliation (2026-12-23)
+- AI-002: still PARTIALLY_RESOLVED. Batch 4B-3 added the authenticated feature quota matrix, SQLite locking proof, full PG Q01-Q20 + Q20 process proof, M01-M20 migration proof and portable PG CI harness. Remaining: RB-06..RB-12 (usage persistence/idempotency, unknown cost representation, voice accounting, feedback labeling, voice browser E2E) and 8 acceptance-PARTIAL eval cases.
+- Dependency audit still blocked by Pillow CVE-2026-137940 (no fixed release on PyPI). No suppression added.
+- Remote CI and production DB (DB-004) remain unverified.
+- Evidence: docs/remediation/evidence/stage-03/batch-4b3-results.json; report docs/remediation/STAGE_03_BATCH_4B3_REPORT.md.

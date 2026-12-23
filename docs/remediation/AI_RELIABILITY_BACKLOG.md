@@ -42,7 +42,7 @@ Source: Stage 3 evaluation/reliability batches (E01-E20). These are follow-up re
 - Acceptance: bounded retry tests pass; no unbounded wait.
 
 ## RB-04 Atomic daily usage limit enforcement
-- Status: IMPLEMENTED (Batch 4B, local) — atomic DB reservation in `llm_daily_usage`; sqlite Q01-Q19 + PG Q04/Q05/Q19 contention proof.
+- Status: IMPLEMENTED (Batch 4B, local) — atomic DB reservation in `llm_daily_usage`; sqlite Q01-Q19 + PG Q04/Q05/Q19 contention proof. Batch 4B-2 fixed a PG seed primary-key race (`ON CONFLICT DO NOTHING`). Batch 4B-3 fixed two SQLite lock-ordering defects in interview start/answer and made mentor quota exhaustion a direct 429.
 - Related: AI-002
 - Severity: High
 - Affected: `backend/ai/orchestrator.py` (`call_llm` daily limit check)

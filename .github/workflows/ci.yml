@@ -7,8 +7,22 @@ on:
     branches: [main]
 
 jobs:
-  backend:
+  backend-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: careerpilot_test
+        options: >-
+          --health-cmd="pg_isready -U postgres -d careerpilot_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+        ports:
+          - 5432:5432
     steps:
       - uses: actions/checkout@v4
 
@@ -20,18 +34,41 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r backend/requirements.txt
-          pip install pytest pytest-asyncio pytest-cov ruff pip-audit
+          pip install pytest pytest-asyncio pytest-cov ruff
 
       - name: Lint
         run: ruff check backend/
 
-      - name: Dependency audit
-        run: pip-audit -r backend/requirements.txt
-
       - name: Test
         env:
           DATABASE_URL: sqlite+aiosqlite:///./career_platform_test.db
+          # Required PostgreSQL cases must run, not silently skip.
+          CAREERPILOT_REQUIRE_PG: "1"
+          CAREERPILOT_PSQL: psql
+          CAREERPILOT_PG_HOST: 127.0.0.1
+          CAREERPILOT_PG_PORT: "5432"
+          CAREERPILOT_PG_USER: postgres
+          CAREERPILOT_PG_PASSWORD: postgres
         run: pytest backend/tests/ -v --cov=backend --cov-report=term-missing --cov-fail-under=60
+
+  backend-audit:
+    # Separate job: a dependency-audit failure must not hide test evidence.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install audit tooling
+        run: |
+          pip install -r backend/requirements.txt
+          pip install pip-audit
+
+      - name: Dependency audit
+        run: pip-audit -r backend/requirements.txt
 
   db-migrations:
     runs-on: ubuntu-latest

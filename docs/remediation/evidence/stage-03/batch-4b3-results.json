@@ -1,0 +1,151 @@
+{
+  "batch": "4B-3",
+  "objective": "Authenticated AI quota integration, SQLite locking, PG/migration regression, CI/audit split, partial-eval reconciliation",
+  "date": "2026-12-23",
+  "head_at_start": "254cadf",
+  "audit_sources_accessible": {
+    "chatgpt_library_documents": "NOT ACCESSIBLE in OpenCode (CareerPilot_Audit.md, CareerPilot_Roadmap.md, CareerPilot_Phase_Tracker.md not provided)",
+    "used_instead": [
+      "docs/audit/2026-12-23-101936-careerpilot-current-state/",
+      "docs/remediation/CURRENT_PROGRESS.md",
+      "docs/remediation/AI_RELIABILITY_BACKLOG.md",
+      "docs/remediation/AI_DAILY_QUOTA_POLICY.md",
+      "docs/remediation/REMEDIATION_TRACKER.md",
+      "docs/remediation/STAGE_03_BATCH_4B2_REPORT.md",
+      "prompt-embedded audit findings A1/A2/A4/A5"
+    ]
+  },
+  "environment": {
+    "postgres": "PostgreSQL 16.8 disposable local runtime, 127.0.0.1:55432 only",
+    "ai_provider": "mocked provider boundary; no live or paid AI calls",
+    "production_access": false,
+    "secrets": "not printed"
+  },
+  "quota_policy_checks": {
+    "configured_daily_limit_default_200": "PASS (backend/config.py llm_daily_call_limit=200)",
+    "per_user_isolation": "PASS (Q07, F09 mentor)",
+    "utc_calendar_day_reset": "PASS (Q10, M13)",
+    "atomic_reservation_before_dispatch": "PASS (Q04/Q05/Q19/Q20; F02 features)",
+    "one_admission_per_logical_invocation": "PASS (Q14, Q15)",
+    "internal_retries_no_extra_slots": "PASS (Q14)",
+    "failed_or_cancelled_admitted_calls_keep_reservation": "PASS (Q11, Q12, Q13)",
+    "exhausted_quota_prevents_provider_dispatch": "PASS (Q02/Q03/Q06; all F04 cases provider_calls=0)",
+    "unauthenticated_consumes_no_quota": "PASS (F01 mentor; auth dependency precedes service)",
+    "direct_http_429": "PARTIAL: mentor now returns 429 with the daily-limit message; interview opening question, gap, roadmap and resume analysis use documented deterministic fallbacks (HTTP 200)",
+    "retry_after_behavior": "PASS via Batch 4A tests (valid honored, malformed bounded, excessive declined)",
+    "accurate_error_fallback_messages": "PARTIAL: mentor fixed; fallback paths carry no AI-skip label"
+  },
+  "feature_matrix": {
+    "call_sites_enumerated": [
+      "backend/services/interviews.py (opening question, follow-up, feedback)",
+      "backend/services/resume_analysis.py",
+      "backend/services/roadmap.py",
+      "backend/services/gap_engine.py",
+      "backend/services/resume_ai.py (resume parsing)",
+      "backend/services/coding_challenges.py",
+      "backend/services/mentor.py",
+      "frontend/lib/llm.ts + frontend/app/api/interview/turn/route.ts (voice chain; outside backend quota)"
+    ],
+    "cases": {
+      "mentor_chat": {"F01": "PASS", "F02": "PASS", "F04": "PASS (429 after fix; was misleading 502)", "F09": "PASS", "F11": "PASS (user message preserved)", "F03/F05/F06/F07/F08/F10": "covered by Q matrix", "F12": "PARTIAL (frontend not exercised in browser)"},
+      "interview_start": {"F02": "PASS", "F04": "PARTIAL (deterministic opening-question fallback, 200, no AI-skip label)", "F12": "PARTIAL"},
+      "interview_answer": {"F02": "PASS", "F04": "PASS (fallback + degraded=true, answer preserved)", "F06": "PASS (answer preserved)", "F12": "PARTIAL"},
+      "gap_analysis": {"F02": "PASS", "F04": "PARTIAL (deterministic-only report, 200, no AI-skip label)"},
+      "roadmap_generation_async": {"F02": "PASS (final persisted state ready)", "F04": "PASS (final persisted state failed with 429 text)"},
+      "resume_analysis": {"F02": "PASS", "F04": "PARTIAL (fallback analysis, 200, no AI-skip label)"},
+      "resume_parsing": {"status": "NOT EXERCISED at HTTP level this batch (guarded by openrouter_api_key; regex fallback exists)", "source": "backend/services/resume_ai.py"},
+      "coding_challenge_generation": {"status": "NOT EXERCISED at HTTP level this batch (guarded; deterministic bank fallback)", "source": "backend/services/coding_challenges.py"},
+      "interview_feedback": {"status": "NOT EXERCISED at HTTP level this batch; deterministic fallback exists", "source": "backend/services/interviews.py"},
+      "voice_interview": {"status": "NOT_APPLICABLE to backend quota (frontend chain, separate DB); tracked as RB-08/RB-12 for Batch 4C and browser E2E in Batch 5"}
+    },
+    "test_file": "backend/tests/test_batch4b3_feature_quota.py (15 tests)"
+  },
+  "sqlite_locking": {
+    "test_file": "backend/tests/test_batch4b3_sqlite_locking.py (3 tests, file-backed disposable DBs)",
+    "L01": "PASS: write-lock contention fails bounded (<10s, timeout=1), no provider call, no quota increment; recovery after release; repeated 3x",
+    "L02": "PASS: 20 concurrent reservations, limit 5 -> exactly 5 admitted, 15 rejected, 0 other errors; repeated 3x",
+    "L03": "PASS: caller rollback after committed reservation does not leak or duplicate",
+    "covered_elsewhere": "Q15 (duplicate finalization), Q16 (rollback), Q04/Q05/Q19 (over-admission)"
+  },
+  "postgres_regression": {
+    "Q01_Q20": "PASS (21 tests, 46.89s; includes Q20 independent OS processes)",
+    "Q20_independent_workers": "PASS (4 processes, distinct PIDs, 5 admitted, 7 rejected, 5 provider calls)",
+    "primary_key_conflict_regression": "covered by Q20 (fixed in 254cadf)",
+    "M01_M20": "PASS (20 tests, 104.50s)",
+    "historical_usage_and_utc_boundaries": "PASS (M12, M13)"
+  },
+  "portability_A2": {
+    "status": "FIXED",
+    "change": "Shared backend/tests/_pg_runtime.py supports CAREERPILOT_PSQL, CAREERPILOT_PG_HOST/PORT/USER/PASSWORD, falls back to `psql` on PATH, keeps Windows temp-runtime defaults; CAREERPILOT_REQUIRE_PG=1 fails instead of skipping.",
+    "updated": [
+      "backend/tests/test_ai_quota_concurrency_pg.py",
+      "backend/tests/test_batch4b2_migration_matrix.py",
+      "backend/tests/test_startup_lifespan_integration.py"
+    ]
+  },
+  "ci_and_dependency_A1": {
+    "ci_file": ".github/workflows/ci.yml",
+    "change": "backend job split into backend-tests (Postgres 16 service; CAREERPILOT_REQUIRE_PG=1; full pytest+coverage) and backend-audit (pip-audit). A dependency failure no longer hides test evidence; both remain mandatory.",
+    "pip_audit_recheck": "1 vulnerability: pillow 13.0.0, CVE-2026-137940, no fix version listed",
+    "pypi_latest_pillow": "13.0.0 (no fixed release available)",
+    "proposed_fix": "Upgrade Pillow to the first release that fixes CVE-2026-137940 when published (transitive via reportlab). No suppression. Requires owner approval to change dependencies.",
+    "remote_run_51266070587": "NOT independently inspected (no remote log access in this pass); local recheck is consistent with an audit-job failure on the unfixed Pillow advisory"
+  },
+  "defects_found_and_fixed": [
+    {
+      "id": "B4B3-D01",
+      "title": "Interview start held a SQLite write transaction, so quota reservation hit 'database is locked' and the AI call was silently skipped",
+      "file": "backend/services/interviews.py (start_session)",
+      "root_cause": "The session row was flushed before the LLM opening question; the quota reservation uses a separate connection and cannot write while the caller transaction holds the SQLite write lock.",
+      "fix": "Generate the opening question before writing the session row.",
+      "regression": "backend/tests/test_batch4b3_feature_quota.py::test_F02_interview_start_consumes_one_slot"
+    },
+    {
+      "id": "B4B3-D02",
+      "title": "Interview answer held a SQLite write transaction during follow-up generation, so quota reservation failed (answer still saved)",
+      "file": "backend/services/interviews.py (submit_answer)",
+      "root_cause": "The student turn was flushed but not committed before the LLM call.",
+      "fix": "Commit the answer before the LLM call (also strengthens the documented answer-preservation contract).",
+      "regression": "backend/tests/test_batch4b3_feature_quota.py::test_F02_interview_answer_consumes_one_slot"
+    },
+    {
+      "id": "B4B3-D03",
+      "title": "Quota exhaustion in mentor chat was reported as 502 'Mentor is busy', not as the daily limit",
+      "file": "backend/api/mentor.py",
+      "root_cause": "HTTPException 429 from call_llm was caught by the generic exception handler.",
+      "fix": "Re-raise HTTPException before the generic mapping (provider errors keep their 502 handling).",
+      "regression": "backend/tests/test_batch4b3_feature_quota.py::test_F04_F11_mentor_quota_exhausted_preserves_user_message"
+    }
+  ],
+  "regression_results": {
+    "backend_full_with_postgres": {"command": ".\\.venv\\Scripts\\python.exe -m pytest -ra", "result": "505 passed, 0 skipped, 0 failed, 2 warnings", "duration": "313.55s", "baseline_4b2": "487 passed"},
+    "coverage": {"command": "pytest backend/tests/ --cov=backend --cov-report=term-missing --cov-fail-under=60 -q", "result": "494 passed", "coverage": "87.88%", "baseline_4b2": "87.38%", "change": "+0.50 points"},
+    "ruff_backend": "PASS (pre-existing lint debt in tests/evaluation/test_run_ai_evaluation.py is outside the standard `ruff check backend/` scope and was not touched)",
+    "frontend": {"lint": "PASS", "typecheck": "PASS", "tests": "136 passed (13 files)", "build": "PASS"},
+    "browser_smoke": "BLOCKED: no wired browser session in this environment (Reticle not connected; wiring requires file changes and consent). Not claimed as executed.",
+    "warnings": "2 third-party deprecations only (starlette/anyio BlockingPortal alias; FastAPI HTTP_422_UNPROCESSABLE_ENTITY). Zero quota-related warnings."
+  },
+  "ai_evaluation": [
+    {"run_id": "batch4b3-final-run1", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL / 0 UNVERIFIED / 0 FAILED", "backend_tests": "116 passed", "frontend_tests": "16 passed", "issues": 0},
+    {"run_id": "batch4b3-final-run2", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL / 0 UNVERIFIED / 0 FAILED", "backend_tests": "116 passed", "frontend_tests": "16 passed", "issues": 0}
+  ],
+  "partial_eval_reconciliation": {
+    "E17": "PARTIAL retained: timeout/retry/deadline/cancellation/SDK-retry assertions now exist (Batch 4A); live provider timeout not exercised offline.",
+    "E18": "PARTIAL retained: Retry-After and classification tests exist; quota messaging is not uniform across features and no live 429 was exercised.",
+    "E19": "MOVED TO VERIFIED: atomic reservation and concurrency proof (Q matrix) now mapped; no remaining limitation after the check-then-call race was fixed.",
+    "R24": "MOVED TO VERIFIED: feature-level mentor persistence on quota exhaustion mapped alongside the bounded orchestrator contract.",
+    "R25": "MOVED TO VERIFIED: feature-level interview answer persistence on provider failure mapped alongside the bounded orchestrator contract.",
+    "carried_forward": {"E20": "Batch 4C", "E14": "Batch 4D", "E15/E16": "Batch 5", "E01/E03": "Batch 6"},
+    "A4": "Q15 tests one invocation; true replay idempotency is NOT claimed. Carried to Batch 4C.",
+    "A5": "Unknown costs/missing usage may appear as zero. Carried to Batch 4C."
+  },
+  "remaining_blockers": [
+    "RB-06..RB-12 open (usage persistence/idempotency, unknown cost, voice accounting, feedback labeling, voice browser E2E)",
+    "8 eval cases remain acceptance-PARTIAL",
+    "Pillow CVE-2026-137940 blocks pip-audit closure (no fixed release on PyPI)",
+    "Remote CI/deploy not verified for latest commits",
+    "DB-004 production read-only verification blocked without authorized access",
+    "Browser smoke not executed (no wired browser session)"
+  ],
+  "verdict": "PASS for local Batch 4B-3 scope; CI acceptance NOT established (not pushed/triggered)"
+}
