@@ -43,3 +43,8 @@
 ## Batch 4B-3 final browser and CI repair (2026-12-23)
 - AI-002 remains PARTIALLY_RESOLVED. Fixed CI-only test failures caused by the missing .env API key (gap/resume/mentor) and the CI skip of cross-runtime jose tests (Node deps now installed). Five quota-test CI failures (Q05/Q07/Q09/Q19/W08) are unreproduced locally and blocked on CI log access. Browser degraded notice and session restoration verified.
 - Evidence: docs/remediation/evidence/stage-03/batch-4b3-repair-results.json; STAGE_03_BATCH_4B3_REPORT.md.
+
+## Batch 4B-3 SQLite CI reconciliation (2026-12-23)
+- AI-002: unchanged status. Five CI SQLite quota failures were caused by the in-memory StaticPool fixture (one shared connection); fixed to file-backed independent connections in both quota test files. No production code changed.
+- Local verification PASS: 519 backend tests, eval x2 45/45. CI re-verification is pending an authorized push.
+- Evidence: docs/remediation/evidence/stage-03/batch-4b3-sqlite-ci-reconciliation.json.

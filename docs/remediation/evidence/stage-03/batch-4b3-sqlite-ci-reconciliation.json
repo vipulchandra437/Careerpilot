@@ -1,0 +1,89 @@
+{
+  "batch": "4B-3 final SQLite CI reconciliation",
+  "date": "2026-12-23",
+  "head_at_start": "5afd0cf",
+  "remote_head_note": "Prompt said verified remote HEAD 9c8b6b0; actual HEAD was 5afd0cf (the browser/CI repair commit pushed after 9c8b6b0).",
+  "ci_evidence_supplied": {
+    "run": "51291342782",
+    "job": "158443087535",
+    "failures": {
+      "Q05": {"expected_admitted": 5, "actual_admitted": 1},
+      "Q07": {"expected_admitted": 2, "actual_admitted": 1},
+      "Q09": {"expected_admitted": 3, "actual_admitted": 1},
+      "Q19": {"expected_admitted": 5, "actual_admitted": 1},
+      "W08": {"expected_admitted": 2, "actual_admitted": 1}
+    },
+    "note": "Logs were supplied by the owner via ChatGPT; GitHub still requires sign-in for direct log access in this environment."
+  },
+  "environment_versions": {
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "sqlalchemy": "2.0.52",
+    "aiosqlite": "0.22.1",
+    "pytest": "9.1.1",
+    "pytest_asyncio": "1.4.0"
+  },
+  "root_cause": {
+    "status": "CONFIRMED (mechanism) for the shared-connection fixture; exact CI scheduling that triggers it is inferred from the supplied expected/actual counts",
+    "statement": "The SQLite quota fixtures used an in-memory database with StaticPool, which hands ONE physical connection to every concurrent session. Concurrent sessions therefore share a single transaction: one session can read another's uncommitted rows, and a rollback in one discards another's writes. Under CI scheduling this collapses the atomic reservation to a single admission (actual=1 for every case).",
+    "mechanism_proof": {
+      "file": "docs/remediation/evidence/stage-03/batch-4b3-sqlite-staticpool-proof.txt",
+      "before": "StaticPool: session B read x=2 while A's update was uncommitted (isolation: False); B's rollback discarded A's write (A saw x=1).",
+      "after": "File-backed SQLite + NullPool: B read x=1 while A's update was uncommitted (isolation: True); B's rollback left A's write intact (A saw x=2)."
+    },
+    "supporting_user_evidence": "'cannot commit transaction - SQL statements in progress' reproduced separately; consistent with shared-connection interference but not treated as sole proof."
+  },
+  "production_impact": "None identified: production uses a file/PostgreSQL database with pooled independent connections. This was a test-harness isolation defect, not an application defect.",
+  "correction": {
+    "files": ["backend/tests/test_ai_quota_concurrency.py", "backend/tests/test_ai_quota_warning_regressions.py"],
+    "change": "sqlite_env fixture now uses a disposable file-backed SQLite database (tmp_path) with NullPool and timeout=30, i.e. independent connections. All assertions and expected counts unchanged; requests are not serialized.",
+    "regression": "The five concurrency tests themselves are the regression proof (they fail on the shared connection under CI scheduling and pass with independent connections)."
+  },
+  "five_sqlite_tests": {
+    "repeats": 5,
+    "result": "5 passed in each repeat (Q05, Q07, Q09, Q19, W08)",
+    "per_case": {
+      "Q05": "PASS (exactly 5 admitted of 20, 15 rejected, 5 provider calls, counter 5)",
+      "Q07": "PASS (2 admitted per independent user, 4 provider calls)",
+      "Q09": "PASS (exactly 3 admitted of 10 with no counter row, counter 3)",
+      "Q19": "PASS (exactly 5 admitted of 50, 45 rejected, 5 provider calls, counter 5)",
+      "W08": "PASS (no over-admission)"
+    }
+  },
+  "four_previous_ci_repairs": {
+    "method": "pytest with a temp plugin forcing openrouter_api_key='' (CI has no .env)",
+    "result": "4 passed (test_gap_engine::test_llm_path_and_usage_log, test_resume_ai::test_llm_path_used_when_successful, test_resume_ai::test_llm_usage_logged_on_success, test_student_journey::test_mentor_failure_preserves_saved_message_api)"
+  },
+  "authentication": {
+    "file": "backend/tests/test_auth_cross_runtime.py",
+    "result": "7 passed locally (5 jose + 2 backend-only)",
+    "ci_non_skip": "CI backend job installs Node 20 + jose; CAREERPILOT-independent skip conditions remain only when node/jose are genuinely missing."
+  },
+  "final_backend_regression": {
+    "command": ".\\.venv\\Scripts\\python.exe -m pytest -ra",
+    "result": "519 passed, 0 skipped, 0 failed, 2 warnings",
+    "duration": "423.77s",
+    "baseline": "518 passed + 1 ownership test added after the previous run",
+    "warnings": "2 third-party deprecations only (anyio BlockingPortal alias; FastAPI HTTP_422_UNPROCESSABLE_ENTITY); zero quota-related warnings"
+  },
+  "unified_eval": [
+    {"run_id": "batch4b3-sqlite-reconcile-run1", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL", "backend_tests": "124 passed", "frontend_tests": "16 passed", "issues": 0},
+    {"run_id": "batch4b3-sqlite-reconcile-run2", "execution": "45/45 PASS", "acceptance": "37 VERIFIED / 8 PARTIAL", "backend_tests": "124 passed", "frontend_tests": "16 passed", "issues": 0}
+  ],
+  "files_changed": [
+    "backend/tests/test_ai_quota_concurrency.py",
+    "backend/tests/test_ai_quota_warning_regressions.py",
+    "docs/remediation/evidence/stage-03/batch-4b3-sqlite-staticpool-proof.txt",
+    "docs/remediation/evidence/stage-03/batch-4b3-sqlite-ci-reconciliation.json",
+    "docs/remediation/CURRENT_PROGRESS.md",
+    "docs/remediation/REMEDIATION_TRACKER.md"
+  ],
+  "remaining_blockers": [
+    "Pillow CVE-2026-137940 (release blocker)",
+    "DB-004 production DB verification",
+    "RB-06..RB-12 for Batch 4C"
+  ],
+  "local_verdict": "PASS",
+  "ci_verification": "PENDING - requires an authorized commit/push and a new CI run to confirm the five SQLite failures are gone.",
+  "readiness_for_batch_4c": "READY on owner go-ahead"
+}

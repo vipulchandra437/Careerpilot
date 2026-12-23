@@ -169,3 +169,12 @@
 - CI: 4/9 failures root-caused and fixed (local .env key assumption in gap/resume/mentor tests); 5 quota failures not reproducible locally and BLOCKED without CI logs. Cross-runtime JWT tests: 7/7 pass locally; CI now installs Node + jose.
 - Regression: 518 backend tests with PG, 88.26% coverage, frontend 140 tests + build PASS, unified eval x2 45/45 execution (37 VERIFIED / 8 PARTIAL).
 - Evidence: docs/remediation/evidence/stage-03/batch-4b3-repair-results.json.
+
+## Batch 4B-3 SQLite CI reconciliation (2026-12-23)
+- Root cause (confirmed mechanism): the SQLite quota fixtures used in-memory SQLite with StaticPool, sharing ONE connection across concurrent sessions; uncommitted writes were visible across sessions and one session's rollback discarded another's. Under CI scheduling this collapsed admission to 1 (expected limit). Production uses independent pooled connections - no production defect.
+- Proof: `docs/remediation/evidence/stage-03/batch-4b3-sqlite-staticpool-proof.txt` (before: no isolation; after: file-backed NullPool isolates correctly).
+- Fix: `sqlite_env` fixtures now use disposable file-backed SQLite with NullPool and timeout=30 in `test_ai_quota_concurrency.py` and `test_ai_quota_warning_regressions.py`. Assertions, expected counts and request concurrency unchanged.
+- Q05/Q07/Q09/Q19/W08: 5 passed in each of 5 repeats. SQLite quota (19) + warning regressions (10) + PostgreSQL matrix (21) + cross-runtime auth (7): 57 passed.
+- The four previously repaired CI-only tests: 4 passed under the no-API-key CI simulation.
+- Final backend regression: 519 passed, 0 skipped, 0 failed, 2 third-party warnings. Unified eval batch4b3-sqlite-reconcile-run1/-run2: 45/45 execution PASS, 37 VERIFIED / 8 PARTIAL, 124 backend + 16 frontend, 0 issues.
+- Evidence: `docs/remediation/evidence/stage-03/batch-4b3-sqlite-ci-reconciliation.json`.

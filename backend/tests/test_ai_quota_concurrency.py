@@ -1,4 +1,4 @@
-"""Batch 4B: atomic daily AI quota (RB-04/RB-05). Mocked provider only, no live AI."""
+﻿"""Batch 4B: atomic daily AI quota (RB-04/RB-05). Mocked provider only, no live AI."""
 import asyncio
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import Date, bindparam, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool
 
 from backend.ai.orchestrator import Orchestrator
 from backend.database import Base
@@ -96,8 +96,16 @@ async def _count_quota(session, user_id, usage_date):
 
 
 @pytest_asyncio.fixture
-async def sqlite_env():
-    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+async def sqlite_env(tmp_path):
+    # File-backed SQLite with independent connections. StaticPool shares ONE
+    # connection across concurrent sessions, so transactions interleave (no
+    # isolation) and CI admitted only 1 request instead of the limit. Real
+    # concurrency needs separate connections like production.
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///{(tmp_path / 'quota.db').as_posix()}",
+        poolclass=NullPool,
+        connect_args={"timeout": 30},
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(engine, expire_on_commit=False)
@@ -472,3 +480,4 @@ async def test_Q19_high_contention_50_concurrent(sqlite_env):
     assert comp.calls == 5
     async with maker() as s:
         assert await _count_quota(s, uid, datetime.now(timezone.utc).date()) == 5
+

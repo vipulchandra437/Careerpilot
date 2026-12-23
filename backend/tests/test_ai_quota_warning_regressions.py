@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool
 
 from backend.ai.orchestrator import Orchestrator
 from backend.database import Base
@@ -63,8 +63,14 @@ async def _count_quota(session, user_id, usage_date):
     return int(row) if row is not None else 0
 
 @pytest_asyncio.fixture
-async def sqlite_env():
-    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+async def sqlite_env(tmp_path):
+    # File-backed SQLite with independent connections (see test_ai_quota_concurrency.py):
+    # StaticPool's single shared connection breaks isolation under concurrency.
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///{(tmp_path / 'quota_warn.db').as_posix()}",
+        poolclass=NullPool,
+        connect_args={"timeout": 30},
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(engine, expire_on_commit=False)
@@ -232,3 +238,4 @@ async def test_W10_no_deprecated_sqlite_date_adapter_warnings_in_quota_path(sqli
     dep += [w for w in recwarn if issubclass(w.category, DeprecationWarning) and "default datetime adapter" in str(w.message).lower()]
     dep += [w for w in recwarn if issubclass(w.category, DeprecationWarning) and "timestamp converter" in str(w.message).lower()]
     assert dep == []
+
